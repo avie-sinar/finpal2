@@ -1,0 +1,155 @@
+import 'package:finance_planner/app/router/app_shell.dart';
+import 'package:finance_planner/core/widgets/placeholder_screen.dart';
+import 'package:finance_planner/features/more/presentation/more_screen.dart';
+import 'package:finance_planner/features/settings/presentation/appearance_screen.dart';
+import 'package:finance_planner/features/settings/presentation/settings_screen.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+final GlobalKey<NavigatorState> rootNavigatorKey =
+    GlobalKey<NavigatorState>(debugLabel: 'root');
+
+/// Route paths, kept in one place so screens never build strings by hand.
+abstract final class AppRoutes {
+  static const dashboard = '/dashboard';
+  static const transactions = '/transactions';
+  static const documents = '/documents';
+  static const commitments = '/commitments';
+  static const more = '/more';
+  static const planner = '/more/planner';
+  static const reports = '/more/reports';
+  static const categories = '/more/categories';
+  static const settings = '/more/settings';
+  static const appearance = '/more/settings/appearance';
+  static const addTransaction = '/add-transaction';
+  static const scanReceipt = '/scan-receipt';
+  static const addCommitment = '/add-commitment';
+}
+
+Widget _placeholder(String title, String phase, String description) =>
+    PlaceholderScreen(title: title, phase: phase, description: description);
+
+final appRouterProvider = Provider<GoRouter>((ref) {
+  return GoRouter(
+    navigatorKey: rootNavigatorKey,
+    initialLocation: AppRoutes.dashboard,
+    routes: [
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, shell) => AppShell(shell: shell),
+        branches: [
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: AppRoutes.dashboard,
+              builder: (context, state) => _placeholder(
+                'Dashboard',
+                'Phase 2 and Phase 6',
+                'A minimal dashboard arrives with transactions; the full '
+                    'dashboard and charts follow in Phase 6.',
+              ),
+            ),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: AppRoutes.transactions,
+              builder: (context, state) => _placeholder(
+                'Transactions',
+                'Phase 2',
+                'Income, expenses, transfers and line items.',
+              ),
+            ),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: AppRoutes.documents,
+              builder: (context, state) => _placeholder(
+                'Documents',
+                'Phase 3',
+                'Receipt and invoice scanning, library and export.',
+              ),
+            ),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: AppRoutes.commitments,
+              builder: (context, state) => _placeholder(
+                'Commitments',
+                'Phase 4',
+                'Recurring obligations, payments and reminders.',
+              ),
+            ),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: AppRoutes.more,
+              builder: (context, state) => const MoreScreen(),
+              routes: [
+                GoRoute(
+                  path: 'planner',
+                  builder: (context, state) => _placeholder(
+                    'Planner',
+                    'Phase 5',
+                    'Monthly plan, budgets, planned vs actual, what-if.',
+                  ),
+                ),
+                GoRoute(
+                  path: 'reports',
+                  builder: (context, state) => _placeholder(
+                    'Reports',
+                    'Phase 6',
+                    'Charts, comparisons and PDF or CSV export.',
+                  ),
+                ),
+                GoRoute(
+                  path: 'categories',
+                  builder: (context, state) => _placeholder(
+                    'Categories',
+                    'Phase 2',
+                    'Default and custom categories with icons and logos.',
+                  ),
+                ),
+                GoRoute(
+                  path: 'settings',
+                  builder: (context, state) => const SettingsScreen(),
+                  routes: [
+                    GoRoute(
+                      path: 'appearance',
+                      builder: (context, state) => const AppearanceScreen(),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ]),
+        ],
+      ),
+      GoRoute(
+        path: AppRoutes.addTransaction,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => _placeholder(
+          'Add transaction',
+          'Phase 2',
+          'Manual entry with line items.',
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.scanReceipt,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => _placeholder(
+          'Scan receipt',
+          'Phase 3',
+          'Camera or file import, on-device OCR and a review screen.',
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.addCommitment,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => _placeholder(
+          'Add commitment',
+          'Phase 4',
+          'Create a recurring or one-time obligation.',
+        ),
+      ),
+    ],
+  );
+});

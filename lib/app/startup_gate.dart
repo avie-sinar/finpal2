@@ -1,0 +1,57 @@
+import 'package:finance_planner/core/database/database_provider.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// Opens the database before the app is shown, so a failure produces a clear
+/// screen instead of a broken first query later.
+final databaseReadyProvider = FutureProvider<void>((ref) async {
+  final database = ref.watch(appDatabaseProvider);
+  await database.customSelect('SELECT 1').get();
+});
+
+class StartupGate extends ConsumerWidget {
+  const StartupGate({required this.child, super.key});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ready = ref.watch(databaseReadyProvider);
+    return ready.when(
+      data: (_) => child,
+      loading: () => const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
+      ),
+      error: (error, stack) => Scaffold(
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(32),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.error_outline, size: 48),
+                const SizedBox(height: 16),
+                Text(
+                  'The app could not open its database.',
+                  style: Theme.of(context).textTheme.titleMedium,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Your data has not been changed. Restart the app; if this '
+                  'continues, restore from a backup.',
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 16),
+                FilledButton(
+                  onPressed: () => ref.invalidate(databaseReadyProvider),
+                  child: const Text('Try again'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

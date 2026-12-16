@@ -1,0 +1,63 @@
+# Finance Planner
+
+Personal finance, receipt manager and commitment planner. Flutter, offline
+first, Android first.
+
+## Status: Phase 1 (foundation), not yet verified
+
+This code was written in a workspace without a Flutter SDK and without access
+to pub.dev, so it has never been compiled, analysed or tested. Treat it as a
+first draft until the steps below pass.
+
+## First run
+
+```sh
+cd finance_planner
+flutter create --platforms=android,ios --project-name finance_planner .
+flutter pub get
+dart run build_runner build --delete-conflicting-outputs
+flutter analyze
+flutter test
+flutter run
+```
+
+* Newer Flutter (3.47+) deprecates `package:flutter/material.dart`. Migrate
+  with `flutter pub add material_ui` and
+  `dart fix --apply --code=migrate_design_widgets`. If `FontFeature` becomes
+  undefined in `money_text.dart`, add `import 'dart:ui' show FontFeature;`.
+* The database tests run against the SQLite library installed on your
+  computer. On Ubuntu or WSL, install it with
+  `sudo apt install libsqlite3-dev` (error: `libsqlite3.so` not found).
+* Delete the template's `test/widget_test.dart`; it tests the template app.
+* `flutter create .` adds the `android/` and `ios/` folders; it keeps the
+  existing `lib/`, `test/` and `pubspec.yaml`. If it overwrites
+  `lib/main.dart`, restore the one from this project.
+* `pubspec.yaml` versions were written from memory. If `pub get` reports a
+  conflict, relax the constraint it names, then tell the assistant what changed.
+* `build_runner` generates `app_database.g.dart`. Without it nothing compiles.
+* After `flutter create`, set `android:allowBackup="false"` on the
+  `<application>` element in `android/app/src/main/AndroidManifest.xml` so the
+  OS does not copy the financial database to cloud backups.
+
+## What exists
+
+| Area | State |
+| --- | --- |
+| Project, lints, folder structure | Done |
+| `Money`, money maths, formatter | Done, unit tested |
+| Hybrid logical clock | Done, unit tested |
+| Drift schema v1 (23 tables), constraints, partial unique indexes | Done, database tests |
+| Migration scaffold | Done (no steps needed at v1) |
+| Theme engine, presets, appearance screen, persistence | Done, unit and widget tests |
+| Router with five-tab shell and quick actions | Done; tab contents are labelled placeholders |
+| Everything else | Later phases (see `docs/adr/` and the architecture proposal) |
+
+## Layout
+
+```
+lib/app/            app root, router, startup gate
+lib/core/           money, database, theme, sync clock, logging, shared widgets
+lib/features/       one folder per feature (more, settings so far)
+test/               mirrors lib/
+docs/adr/           architecture decision records
+```

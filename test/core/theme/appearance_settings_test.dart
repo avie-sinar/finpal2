@@ -1,0 +1,76 @@
+import 'package:finance_planner/core/theme/appearance_settings.dart';
+import 'package:finance_planner/core/theme/contrast.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  group('AppearanceSettings', () {
+    test('defaults', () {
+      const s = AppearanceSettings();
+      expect(s.mode, ThemeModeSetting.system);
+      expect(s.presetId, 'ocean');
+      expect(s.customSeedValue, isNull);
+      expect(s.textScale, 1.0);
+    });
+
+    test('JSON round trip keeps every field', () {
+      const original = AppearanceSettings(
+        mode: ThemeModeSetting.dark,
+        presetId: 'forest',
+        customSeedValue: 0xFF1B8A5A,
+        incomeColorValue: 0xFF00AA00,
+        surfaceStyle: SurfaceStyle.elevated,
+        radius: RadiusScale.round,
+        density: DensitySetting.compact,
+        textScale: 1.15,
+        navLabels: NavLabelStyle.selectedOnly,
+      );
+      final restored = AppearanceSettings.fromJson(original.toJson());
+      expect(restored, original);
+      expect(restored.hashCode, original.hashCode);
+    });
+
+    test('unknown or wrong-typed values fall back to defaults', () {
+      final s = AppearanceSettings.fromJson({
+        'mode': 'sepia',
+        'presetId': 42,
+        'customSeedValue': 'red',
+        'surfaceStyle': null,
+        'radius': 'huge',
+        'textScale': 'big',
+      });
+      expect(s, const AppearanceSettings());
+    });
+
+    test('text scale is clamped', () {
+      expect(AppearanceSettings.fromJson({'textScale': 5.0}).textScale,
+          AppearanceSettings.maxTextScale);
+      expect(AppearanceSettings.fromJson({'textScale': 0.1}).textScale,
+          AppearanceSettings.minTextScale);
+      expect(const AppearanceSettings().copyWith(textScale: 9).textScale,
+          AppearanceSettings.maxTextScale);
+    });
+
+    test('copyWith can clear the custom colour', () {
+      const withSeed = AppearanceSettings(customSeedValue: 0xFF123456);
+      expect(withSeed.copyWith(clearCustomSeed: true).customSeedValue, isNull);
+      expect(withSeed.copyWith(mode: ThemeModeSetting.dark).customSeedValue,
+          0xFF123456);
+    });
+  });
+
+  group('hex colours', () {
+    test('parse', () {
+      expect(parseHexColor('#1B8A5A'), 0xFF1B8A5A);
+      expect(parseHexColor('1b8a5a'), 0xFF1B8A5A);
+      expect(parseHexColor('#801B8A5A'), 0x801B8A5A);
+      expect(parseHexColor('#12345'), isNull);
+      expect(parseHexColor('zzzzzz'), isNull);
+      expect(parseHexColor(''), isNull);
+    });
+
+    test('format', () {
+      expect(toHexColor(0xFF1B8A5A), '#1B8A5A');
+      expect(toHexColor(0xFF000000), '#000000');
+    });
+  });
+}

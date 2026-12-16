@@ -1,0 +1,59 @@
+// ignore_for_file: recursive_getters
+
+import 'package:drift/drift.dart';
+import 'package:finance_planner/core/database/tables/common.dart';
+import 'package:finance_planner/core/database/tables/foundation_tables.dart';
+import 'package:finance_planner/core/database/tables/transaction_tables.dart';
+
+class Documents extends Table with SyncColumns {
+  TextColumn get kind => text().check(
+        kind.isIn(const ['receipt', 'invoice', 'bill', 'other']),
+      )();
+  TextColumn get merchant => text().nullable()();
+  TextColumn get documentNumber => text().nullable()();
+
+  /// `YYYY-MM-DD` as printed on the document; null when not extracted.
+  TextColumn get documentDate => text().nullable()();
+  TextColumn get documentTime => text().nullable()();
+  TextColumn get currencyCode => text().withDefault(const Constant('MYR'))();
+  IntColumn get subtotalMinor => integer().nullable()();
+  IntColumn get taxMinor => integer().nullable()();
+  IntColumn get totalMinor => integer().nullable()();
+
+  /// none | pending | done | failed | manual
+  TextColumn get ocrStatus => text().withDefault(const Constant('none'))();
+
+  /// 0..100, null when OCR was not run.
+  IntColumn get ocrConfidence => integer().nullable()();
+
+  /// SHA-256 of the original file, for exact-duplicate detection.
+  TextColumn get contentHash => text().nullable()();
+  TextColumn get notes => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+class DocumentPages extends Table with SyncColumns {
+  TextColumn get documentId =>
+      text().references(Documents, #id, onDelete: KeyAction.cascade)();
+  IntColumn get pageNo => integer()();
+  TextColumn get fileId =>
+      text().references(AppFiles, #id, onDelete: KeyAction.restrict)();
+  TextColumn get thumbnailFileId => text()
+      .nullable()
+      .references(AppFiles, #id, onDelete: KeyAction.restrict)();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+class TransactionDocuments extends Table with SyncColumns {
+  TextColumn get transactionId =>
+      text().references(Transactions, #id, onDelete: KeyAction.cascade)();
+  TextColumn get documentId =>
+      text().references(Documents, #id, onDelete: KeyAction.cascade)();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}

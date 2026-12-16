@@ -1,0 +1,40 @@
+import 'package:finance_planner/app/router/app_router.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+class MoreScreen extends StatelessWidget {
+  const MoreScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('More')),
+      body: ListView(
+        children: [
+          _tile(context, Icons.account_balance_wallet_outlined, 'Planner',
+              AppRoutes.planner),
+          _tile(
+              context, Icons.bar_chart_outlined, 'Reports', AppRoutes.reports),
+          _tile(context, Icons.category_outlined, 'Categories',
+              AppRoutes.categories),
+          _tile(
+              context, Icons.settings_outlined, 'Settings', AppRoutes.settings),
+        ],
+      ),
+    );
+  }
+
+  Widget _tile(
+    BuildContext context,
+    IconData icon,
+    String title,
+    String route,
+  ) {
+    return ListTile(
+      leading: Icon(icon),
+      title: Text(title),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => context.push(route),
+    );
+  }
+}
