@@ -59,6 +59,14 @@ class Commitments extends Table with SyncColumns {
 
   @override
   Set<Column> get primaryKey => {id};
+
+  // Declared explicitly so SQLite enforces them (see ADR 0001).
+  @override
+  List<String> get customConstraints => const [
+        'FOREIGN KEY (category_id) REFERENCES categories (id) ON DELETE RESTRICT',
+        'FOREIGN KEY (recurrence_rule_id) REFERENCES recurrence_rules (id) ON DELETE RESTRICT',
+        'FOREIGN KEY (account_id) REFERENCES accounts (id) ON DELETE RESTRICT',
+      ];
 }
 
 class CommitmentSchedules extends Table with SyncColumns {
@@ -76,6 +84,12 @@ class CommitmentSchedules extends Table with SyncColumns {
 
   @override
   Set<Column> get primaryKey => {id};
+
+  // Declared explicitly so SQLite enforces them (see ADR 0001).
+  @override
+  List<String> get customConstraints => const [
+        'FOREIGN KEY (commitment_id) REFERENCES commitments (id) ON DELETE CASCADE',
+      ];
 }
 
 class CommitmentPayments extends Table with SyncColumns {
@@ -92,6 +106,13 @@ class CommitmentPayments extends Table with SyncColumns {
 
   @override
   Set<Column> get primaryKey => {id};
+
+  // Declared explicitly so SQLite enforces them (see ADR 0001).
+  @override
+  List<String> get customConstraints => const [
+        'FOREIGN KEY (schedule_id) REFERENCES commitment_schedules (id) ON DELETE RESTRICT',
+        'FOREIGN KEY (transaction_id) REFERENCES transactions (id) ON DELETE RESTRICT',
+      ];
 }
 
 class CommitmentDocuments extends Table with SyncColumns {
@@ -102,4 +123,11 @@ class CommitmentDocuments extends Table with SyncColumns {
 
   @override
   Set<Column> get primaryKey => {id};
+
+  // Declared explicitly so SQLite enforces them (see ADR 0001).
+  @override
+  List<String> get customConstraints => const [
+        'FOREIGN KEY (commitment_id) REFERENCES commitments (id) ON DELETE CASCADE',
+        'FOREIGN KEY (document_id) REFERENCES documents (id) ON DELETE CASCADE',
+      ];
 }

@@ -25,6 +25,13 @@ class BudgetCategories extends Table with SyncColumns {
 
   @override
   Set<Column> get primaryKey => {id};
+
+  // Declared explicitly so SQLite enforces them (see ADR 0001).
+  @override
+  List<String> get customConstraints => const [
+        'FOREIGN KEY (budget_id) REFERENCES budgets (id) ON DELETE CASCADE',
+        'FOREIGN KEY (category_id) REFERENCES categories (id) ON DELETE RESTRICT',
+      ];
 }
 
 /// Planned figures only. Actuals are always computed from transactions.
@@ -54,4 +61,11 @@ class PlannedExpenses extends Table with SyncColumns {
 
   @override
   Set<Column> get primaryKey => {id};
+
+  // Declared explicitly so SQLite enforces them (see ADR 0001).
+  @override
+  List<String> get customConstraints => const [
+        'FOREIGN KEY (plan_id) REFERENCES monthly_plans (id) ON DELETE CASCADE',
+        'FOREIGN KEY (category_id) REFERENCES categories (id) ON DELETE RESTRICT',
+      ];
 }

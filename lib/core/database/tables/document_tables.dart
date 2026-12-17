@@ -46,6 +46,14 @@ class DocumentPages extends Table with SyncColumns {
 
   @override
   Set<Column> get primaryKey => {id};
+
+  // Declared explicitly so SQLite enforces them (see ADR 0001).
+  @override
+  List<String> get customConstraints => const [
+        'FOREIGN KEY (document_id) REFERENCES documents (id) ON DELETE CASCADE',
+        'FOREIGN KEY (file_id) REFERENCES app_files (id) ON DELETE RESTRICT',
+        'FOREIGN KEY (thumbnail_file_id) REFERENCES app_files (id) ON DELETE RESTRICT',
+      ];
 }
 
 class TransactionDocuments extends Table with SyncColumns {
@@ -56,4 +64,11 @@ class TransactionDocuments extends Table with SyncColumns {
 
   @override
   Set<Column> get primaryKey => {id};
+
+  // Declared explicitly so SQLite enforces them (see ADR 0001).
+  @override
+  List<String> get customConstraints => const [
+        'FOREIGN KEY (transaction_id) REFERENCES transactions (id) ON DELETE CASCADE',
+        'FOREIGN KEY (document_id) REFERENCES documents (id) ON DELETE CASCADE',
+      ];
 }

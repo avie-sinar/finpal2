@@ -70,4 +70,11 @@ class Categories extends Table with SyncColumns {
 
   @override
   Set<Column> get primaryKey => {id};
+
+  // Declared explicitly so SQLite enforces them (see ADR 0001).
+  @override
+  List<String> get customConstraints => const [
+        'FOREIGN KEY (parent_id) REFERENCES categories (id) ON DELETE RESTRICT',
+        'FOREIGN KEY (icon_file_id) REFERENCES app_files (id) ON DELETE RESTRICT',
+      ];
 }

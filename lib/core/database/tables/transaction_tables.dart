@@ -49,6 +49,9 @@ class Transactions extends Table with SyncColumns {
 
   @override
   List<String> get customConstraints => const [
+        'FOREIGN KEY (category_id) REFERENCES categories (id) ON DELETE RESTRICT',
+        'FOREIGN KEY (account_id) REFERENCES accounts (id) ON DELETE RESTRICT',
+        'FOREIGN KEY (to_account_id) REFERENCES accounts (id) ON DELETE RESTRICT',
         // A transfer has a destination account; income and expense do not.
         "CHECK ((tx_type = 'transfer') = (to_account_id IS NOT NULL))",
         // A transfer has no category.
@@ -79,4 +82,11 @@ class TransactionItems extends Table with SyncColumns {
 
   @override
   Set<Column> get primaryKey => {id};
+
+  // Declared explicitly so SQLite enforces them (see ADR 0001).
+  @override
+  List<String> get customConstraints => const [
+        'FOREIGN KEY (transaction_id) REFERENCES transactions (id) ON DELETE CASCADE',
+        'FOREIGN KEY (category_id) REFERENCES categories (id) ON DELETE RESTRICT',
+      ];
 }
