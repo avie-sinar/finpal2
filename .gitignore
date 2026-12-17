@@ -5,6 +5,7 @@
 .pub/
 build/
 *.g.dart
+.flutter-plugins-dependencies
 
 # IDE
 .idea/
