@@ -46,3 +46,12 @@ Status: accepted (architecture proposal approved 2026-12-16)
 Phase 1 was written without a Flutter SDK or network access to pub.dev, so
 `flutter pub get`, `build_runner`, `flutter analyze` and `flutter test` have
 **not** been run. See the README for the commands.
+
+## Foreign keys are declared as table constraints
+
+Drift's `.references()` produced no `REFERENCES` clauses in the generated SQL
+in this project (checked with `grep REFERENCES app_database.g.dart`), so
+SQLite never enforced RESTRICT/CASCADE. Every foreign key is therefore also
+declared in the table's `customConstraints` as `FOREIGN KEY (...) REFERENCES
+... ON DELETE ...`. `.references()` stays for Drift's own relation metadata.
+The database tests cover RESTRICT and CASCADE behaviour.
