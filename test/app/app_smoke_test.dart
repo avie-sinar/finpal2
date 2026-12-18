@@ -1,7 +1,14 @@
 import 'package:finance_planner/app/app.dart';
 import 'package:finance_planner/app/startup_gate.dart';
+import 'package:finance_planner/core/money/money.dart';
 import 'package:finance_planner/core/theme/appearance_controller.dart';
 import 'package:finance_planner/core/theme/appearance_settings.dart';
+import 'package:finance_planner/features/accounts/data/account_repository.dart';
+import 'package:finance_planner/features/accounts/domain/finance_account.dart';
+import 'package:finance_planner/features/categories/data/category_repository.dart';
+import 'package:finance_planner/features/dashboard/data/dashboard_providers.dart';
+import 'package:finance_planner/features/dashboard/domain/dashboard_models.dart';
+import 'package:finance_planner/features/transactions/data/transaction_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -17,6 +24,28 @@ Future<ProviderContainer> _pumpApp(WidgetTester tester) async {
         // The database itself is covered by app_database_test.dart; opening
         // a real one inside FakeAsync would hang the widget test.
         databaseReadyProvider.overrideWith((ref) async {}),
+        // Screens read these streams; fixed data keeps the widget test free
+        // of real database I/O, which FakeAsync cannot drive.
+        monthSummaryProvider.overrideWith(
+          (ref) => Stream.value(
+            const MonthSummary(income: Money.zero(), expense: Money.zero()),
+          ),
+        ),
+        topExpenseCategoriesProvider.overrideWith(
+          (ref) => Stream.value(const <CategorySpend>[]),
+        ),
+        recentTransactionsProvider.overrideWith(
+          (ref) => Stream.value(const []),
+        ),
+        transactionListProvider.overrideWith(
+          (ref) => Stream.value(const []),
+        ),
+        categoriesProvider.overrideWith(
+          (ref) => Stream.value(const []),
+        ),
+        accountsWithBalancesProvider.overrideWith(
+          (ref) => Stream.value(const <AccountBalance>[]),
+        ),
       ],
       child: const FinancePlannerApp(),
     ),
@@ -34,6 +63,26 @@ void main() {
     expect(find.byType(NavigationBar), findsOneWidget);
     expect(find.byType(NavigationDestination), findsNWidgets(5));
     expect(find.text('Dashboard'), findsWidgets);
+  });
+
+  testWidgets('the dashboard offers to add a first transaction',
+      (tester) async {
+    // Tall enough that the whole dashboard is built.
+    tester.view.physicalSize = const Size(800, 2000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await _pumpApp(tester);
+    expect(find.text('Nothing recorded yet.'), findsOneWidget);
+    expect(find.text('Add your first transaction'), findsOneWidget);
+    expect(find.text('No spending recorded this month.'), findsOneWidget);
+  });
+
+  testWidgets('the transactions tab shows an empty state', (tester) async {
+    await _pumpApp(tester);
+    await tester.tap(find.text('Transactions'));
+    await tester.pumpAndSettle();
+    expect(find.text('No transactions in this period.'), findsOneWidget);
+    expect(find.byIcon(Icons.search), findsOneWidget);
   });
 
   testWidgets('quick actions open from the add button', (tester) async {

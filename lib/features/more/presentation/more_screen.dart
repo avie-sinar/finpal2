@@ -15,6 +15,8 @@ class MoreScreen extends StatelessWidget {
               AppRoutes.planner),
           _tile(
               context, Icons.bar_chart_outlined, 'Reports', AppRoutes.reports),
+          _tile(context, Icons.account_balance_outlined, 'Accounts',
+              AppRoutes.accounts),
           _tile(context, Icons.category_outlined, 'Categories',
               AppRoutes.categories),
           _tile(

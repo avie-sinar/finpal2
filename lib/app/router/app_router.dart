@@ -1,8 +1,13 @@
 import 'package:finance_planner/app/router/app_shell.dart';
 import 'package:finance_planner/core/widgets/placeholder_screen.dart';
+import 'package:finance_planner/features/accounts/presentation/accounts_screen.dart';
+import 'package:finance_planner/features/categories/presentation/categories_screen.dart';
+import 'package:finance_planner/features/dashboard/presentation/dashboard_screen.dart';
 import 'package:finance_planner/features/more/presentation/more_screen.dart';
 import 'package:finance_planner/features/settings/presentation/appearance_screen.dart';
 import 'package:finance_planner/features/settings/presentation/settings_screen.dart';
+import 'package:finance_planner/features/transactions/presentation/transaction_form_screen.dart';
+import 'package:finance_planner/features/transactions/presentation/transactions_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -20,9 +25,13 @@ abstract final class AppRoutes {
   static const planner = '/more/planner';
   static const reports = '/more/reports';
   static const categories = '/more/categories';
+  static const accounts = '/more/accounts';
   static const settings = '/more/settings';
   static const appearance = '/more/settings/appearance';
   static const addTransaction = '/add-transaction';
+  static const editTransactionPattern = '/transaction/:id';
+
+  static String editTransaction(String id) => '/transaction/$id';
   static const scanReceipt = '/scan-receipt';
   static const addCommitment = '/add-commitment';
 }
@@ -41,22 +50,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(routes: [
             GoRoute(
               path: AppRoutes.dashboard,
-              builder: (context, state) => _placeholder(
-                'Dashboard',
-                'Phase 2 and Phase 6',
-                'A minimal dashboard arrives with transactions; the full '
-                    'dashboard and charts follow in Phase 6.',
-              ),
+              builder: (context, state) => const DashboardScreen(),
             ),
           ]),
           StatefulShellBranch(routes: [
             GoRoute(
               path: AppRoutes.transactions,
-              builder: (context, state) => _placeholder(
-                'Transactions',
-                'Phase 2',
-                'Income, expenses, transfers and line items.',
-              ),
+              builder: (context, state) => const TransactionsScreen(),
             ),
           ]),
           StatefulShellBranch(routes: [
@@ -102,11 +102,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 ),
                 GoRoute(
                   path: 'categories',
-                  builder: (context, state) => _placeholder(
-                    'Categories',
-                    'Phase 2',
-                    'Default and custom categories with icons and logos.',
-                  ),
+                  builder: (context, state) => const CategoriesScreen(),
+                ),
+                GoRoute(
+                  path: 'accounts',
+                  builder: (context, state) => const AccountsScreen(),
                 ),
                 GoRoute(
                   path: 'settings',
@@ -126,10 +126,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.addTransaction,
         parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => _placeholder(
-          'Add transaction',
-          'Phase 2',
-          'Manual entry with line items.',
+        builder: (context, state) => const TransactionFormScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.editTransactionPattern,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => TransactionFormScreen(
+          transactionId: state.pathParameters['id'],
         ),
       ),
       GoRoute(

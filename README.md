@@ -61,3 +61,15 @@ lib/features/       one folder per feature (more, settings so far)
 test/               mirrors lib/
 docs/adr/           architecture decision records
 ```
+
+## Phase 2
+
+Phase 2 adds categories, accounts, transactions, search and a minimal
+dashboard. No schema changed, so after pulling it you only need:
+
+```bash
+flutter analyze && flutter test
+```
+
+See `docs/adr/0002-phase-2-core-finance.md` for the decisions and the points
+to confirm.

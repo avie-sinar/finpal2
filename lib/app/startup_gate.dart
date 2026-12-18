@@ -1,12 +1,14 @@
 import 'package:finance_planner/core/database/database_provider.dart';
+import 'package:finance_planner/features/foundation/data/seeder.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Opens the database before the app is shown, so a failure produces a clear
-/// screen instead of a broken first query later.
+/// Opens the database and creates first-run data before the app is shown, so
+/// a failure produces a clear screen instead of a broken first query later.
 final databaseReadyProvider = FutureProvider<void>((ref) async {
   final database = ref.watch(appDatabaseProvider);
   await database.customSelect('SELECT 1').get();
+  await DatabaseSeeder(database).seedIfNeeded();
 });
 
 class StartupGate extends ConsumerWidget {
