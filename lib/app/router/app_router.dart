@@ -3,6 +3,8 @@ import 'package:finance_planner/core/widgets/placeholder_screen.dart';
 import 'package:finance_planner/features/accounts/presentation/accounts_screen.dart';
 import 'package:finance_planner/features/categories/presentation/categories_screen.dart';
 import 'package:finance_planner/features/dashboard/presentation/dashboard_screen.dart';
+import 'package:finance_planner/features/documents/presentation/document_detail_screen.dart';
+import 'package:finance_planner/features/documents/presentation/documents_screen.dart';
 import 'package:finance_planner/features/more/presentation/more_screen.dart';
 import 'package:finance_planner/features/settings/presentation/appearance_screen.dart';
 import 'package:finance_planner/features/settings/presentation/settings_screen.dart';
@@ -32,6 +34,9 @@ abstract final class AppRoutes {
   static const editTransactionPattern = '/transaction/:id';
 
   static String editTransaction(String id) => '/transaction/$id';
+  static const documentPattern = '/document/:id';
+
+  static String document(String id) => '/document/$id';
   static const scanReceipt = '/scan-receipt';
   static const addCommitment = '/add-commitment';
 }
@@ -62,11 +67,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(routes: [
             GoRoute(
               path: AppRoutes.documents,
-              builder: (context, state) => _placeholder(
-                'Documents',
-                'Phase 3',
-                'Receipt and invoice scanning, library and export.',
-              ),
+              builder: (context, state) => const DocumentsScreen(),
             ),
           ]),
           StatefulShellBranch(routes: [
@@ -133,6 +134,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) => TransactionFormScreen(
           transactionId: state.pathParameters['id'],
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.documentPattern,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => DocumentDetailScreen(
+          documentId: state.pathParameters['id']!,
         ),
       ),
       GoRoute(

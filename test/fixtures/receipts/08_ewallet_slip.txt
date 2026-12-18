@@ -1,0 +1,7 @@
+Payment Successful
+Paid to: MAMAK CORNER SDN BHD
+RM 18.50
+Date: 7 Dec 2026, 20:15
+Transaction ID: 2026120720150099
+Payment method: E-Wallet Balance
+TOTAL RM 18.50

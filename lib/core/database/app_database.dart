@@ -44,7 +44,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   /// Current schema version. Bump together with a [migrationSteps] entry.
-  static const int currentSchemaVersion = 1;
+  static const int currentSchemaVersion = 2;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -57,7 +57,7 @@ class AppDatabase extends _$AppDatabase {
             await customStatement(statement);
           }
         },
-        onUpgrade: (m, from, to) => runMigrations(m, from, to),
+        onUpgrade: (m, from, to) => runMigrations(m, this, from, to),
         beforeOpen: (details) async {
           // SQLite ignores foreign keys unless this is set per connection.
           await customStatement('PRAGMA foreign_keys = ON');
