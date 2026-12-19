@@ -113,3 +113,22 @@ flutter analyze && flutter test
 ```
 
 Existing databases upgrade automatically on first start.
+
+## Phase 3c (first half)
+
+Scan or import a receipt, review what was read, save it as a document and an
+expense. New packages and Android notes:
+
+```bash
+flutter pub add image_picker google_mlkit_text_recognition google_mlkit_document_scanner
+flutter analyze && flutter test
+```
+
+Android needs `minSdkVersion` 21 or higher and a recent `compileSdkVersion`
+(the document scanner plugin lists 36; check `android/app/build.gradle`). See `docs/adr/0003-phase-3-receipts.md`.
+
+### Phase 3c (part 2): PDF import and sharing
+
+New plugins: `flutter pub add pdfx file_picker pdf share_plus`. Import a PDF
+from the scan screen (max 10 pages); share a document as PDF or images from
+its screen.

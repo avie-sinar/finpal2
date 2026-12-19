@@ -516,4 +516,23 @@ void main() {
       expect(report.missing, [p.relativePath]);
     });
   });
+
+  test('pages of one imported PDF share a single original file', () async {
+    final pages = [await page('p1'), await page('p2')];
+    final original = await store.stageBytes(
+      utf8.encode('%PDF shared'),
+      mimeType: 'application/pdf',
+      role: 'original',
+    );
+    final doc = expectOk(
+      await repo.create(input(), pages, originals: [original, original]),
+    );
+    final files = await env.db
+        .customSelect('SELECT COUNT(*) AS c FROM app_files')
+        .getSingle();
+    expect(files.read<int>('c'), 3);
+    final detail = (await repo.get(doc.id))!;
+    expect(detail.document.contentHash, original.sha256);
+    expect(store.resolve(pages[0].relativePath).existsSync(), isTrue);
+  });
 }

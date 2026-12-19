@@ -40,6 +40,11 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Documents')),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => context.push(AppRoutes.scanReceipt),
+        icon: const Icon(Icons.document_scanner_outlined),
+        label: const Text('Add receipt'),
+      ),
       body: Column(
         children: [
           Padding(
@@ -100,8 +105,8 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
                       child: Text(
                         filtered
                             ? 'No documents match.'
-                            : 'No documents yet. Scanning and importing '
-                                'arrive in the next step of this phase.',
+                            : 'No documents yet. Tap "Add receipt" to scan '
+                                'or import one.',
                         textAlign: TextAlign.center,
                       ),
                     ),

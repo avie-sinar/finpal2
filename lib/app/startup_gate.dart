@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:finance_planner/core/database/database_provider.dart';
+import 'package:finance_planner/features/documents/data/document_providers.dart';
 import 'package:finance_planner/features/foundation/data/seeder.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,6 +12,13 @@ final databaseReadyProvider = FutureProvider<void>((ref) async {
   final database = ref.watch(appDatabaseProvider);
   await database.customSelect('SELECT 1').get();
   await DatabaseSeeder(database).seedIfNeeded();
+  // Housekeeping for scanned files. Never blocks or fails startup.
+  unawaited(
+    ref
+        .read(documentRepositoryProvider)
+        .reconcileFiles()
+        .then<void>((_) {}, onError: (Object _) {}),
+  );
 });
 
 class StartupGate extends ConsumerWidget {

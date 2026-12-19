@@ -192,15 +192,25 @@ class DocumentRepository {
     List<StagedFile> pages, {
     List<StagedFile?>? originals,
     String? transactionId,
+    bool discardOnFailure = true,
   }) async {
     final store = await _loadStore();
+    // Several pages may share one original (the pages of an imported PDF),
+    // so each file is listed, stored and moved once.
     final everyFile = <StagedFile>[
-      ...pages,
-      ...?originals?.whereType<StagedFile>(),
+      for (final f in {
+        ...pages,
+        ...?originals?.whereType<StagedFile>(),
+      }.toList())
+        f,
     ];
+    // With [discardOnFailure] false the staged files survive a rejected save,
+    // so the caller can correct the input and try again.
     Future<Result<LedgerDocument>> fail(Failure failure) async {
-      for (final file in everyFile) {
-        await store.discard(file);
+      if (discardOnFailure) {
+        for (final file in everyFile) {
+          await store.discard(file);
+        }
       }
       return Result.err(failure);
     }
@@ -226,16 +236,15 @@ class DocumentRepository {
               _insertCompanion(
                 id,
                 input,
-                combinedContentHash([
-                  for (var i = 0; i < pages.length; i++)
-                    originals?[i]?.sha256 ?? pages[i].sha256,
-                ]),
+                contentHashForPages(pages, originals),
               ),
             );
+        final registered = <String>{};
         for (var i = 0; i < pages.length; i++) {
           final original = originals?[i];
           // The original first: the page row refers to it.
           for (final f in [if (original != null) original, pages[i]]) {
+            if (!registered.add(f.id)) continue;
             await _db.into(_db.appFiles).insert(
                   AppFilesCompanion.insert(
                     id: Value(f.id),

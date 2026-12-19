@@ -5,6 +5,8 @@ import 'package:finance_planner/features/categories/presentation/categories_scre
 import 'package:finance_planner/features/dashboard/presentation/dashboard_screen.dart';
 import 'package:finance_planner/features/documents/presentation/document_detail_screen.dart';
 import 'package:finance_planner/features/documents/presentation/documents_screen.dart';
+import 'package:finance_planner/features/documents/presentation/receipt_review_screen.dart';
+import 'package:finance_planner/features/documents/presentation/scan_receipt_screen.dart';
 import 'package:finance_planner/features/more/presentation/more_screen.dart';
 import 'package:finance_planner/features/settings/presentation/appearance_screen.dart';
 import 'package:finance_planner/features/settings/presentation/settings_screen.dart';
@@ -38,6 +40,7 @@ abstract final class AppRoutes {
 
   static String document(String id) => '/document/$id';
   static const scanReceipt = '/scan-receipt';
+  static const reviewReceipt = '/scan-receipt/review';
   static const addCommitment = '/add-commitment';
 }
 
@@ -146,11 +149,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.scanReceipt,
         parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => _placeholder(
-          'Scan receipt',
-          'Phase 3',
-          'Camera or file import, on-device OCR and a review screen.',
-        ),
+        builder: (context, state) => const ScanReceiptScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.reviewReceipt,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => const ReceiptReviewScreen(),
       ),
       GoRoute(
         path: AppRoutes.addCommitment,

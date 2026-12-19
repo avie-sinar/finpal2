@@ -237,3 +237,17 @@ String combinedContentHash(List<String> pageHashes) {
   if (pageHashes.length == 1) return pageHashes.single;
   return sha256.convert(utf8.encode(pageHashes.join(','))).toString();
 }
+
+/// The content hash for a document being saved: computed from the originals
+/// where a page has one, so pages sharing one original (an imported PDF)
+/// count once and a cropped photo hashes as the photo.
+String contentHashForPages(
+  List<StagedFile> pages,
+  List<StagedFile?>? originals,
+) =>
+    combinedContentHash([
+      ...{
+        for (var i = 0; i < pages.length; i++)
+          originals?[i]?.sha256 ?? pages[i].sha256,
+      },
+    ]);

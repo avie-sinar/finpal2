@@ -1,8 +1,11 @@
+import 'dart:io';
+
 import 'package:finance_planner/app/router/app_router.dart';
 import 'package:finance_planner/core/dates/local_date.dart';
 import 'package:finance_planner/core/money/money.dart';
 import 'package:finance_planner/core/widgets/feedback.dart';
 import 'package:finance_planner/core/widgets/money_text.dart';
+import 'package:finance_planner/features/documents/data/document_exporter.dart';
 import 'package:finance_planner/features/documents/data/document_providers.dart';
 import 'package:finance_planner/features/documents/domain/document_models.dart';
 import 'package:finance_planner/features/documents/presentation/document_editor_sheet.dart';
@@ -46,6 +49,37 @@ class DocumentDetailScreen extends ConsumerWidget {
     );
   }
 
+  /// Shares copies of the document; the app's own files are never handed out.
+  Future<void> _share(
+    BuildContext context,
+    WidgetRef ref,
+    DocumentDetail detail, {
+    required bool asPdf,
+  }) async {
+    final exporter = await ref.read(documentExporterProvider.future);
+    final sharer = ref.read(fileSharerProvider);
+    var files = <File>[];
+    try {
+      files = asPdf
+          ? [await exporter.exportPdf(detail)]
+          : await exporter.exportImages(detail);
+      await sharer.shareFiles(files);
+    } on FormatException {
+      if (context.mounted) {
+        showMessage(
+          context,
+          'This page type cannot be put in a PDF. Share the images instead.',
+        );
+      }
+    } on Object {
+      if (context.mounted) {
+        showMessage(context, 'Could not share the document.');
+      }
+    } finally {
+      await exporter.cleanUp(files);
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final detail = ref.watch(documentDetailProvider(documentId));
@@ -70,6 +104,15 @@ class DocumentDetailScreen extends ConsumerWidget {
           appBar: AppBar(
             title: Text(doc.merchant ?? doc.kind.label),
             actions: [
+              PopupMenuButton<bool>(
+                icon: const Icon(Icons.share_outlined),
+                tooltip: 'Share',
+                onSelected: (asPdf) => _share(context, ref, data, asPdf: asPdf),
+                itemBuilder: (_) => const [
+                  PopupMenuItem(value: true, child: Text('Share as PDF')),
+                  PopupMenuItem(value: false, child: Text('Share images')),
+                ],
+              ),
               IconButton(
                 icon: const Icon(Icons.edit_outlined),
                 tooltip: 'Edit',
@@ -105,12 +148,7 @@ class DocumentDetailScreen extends ConsumerWidget {
               _field('Notes', doc.notes),
               const Divider(),
               _heading(context, 'Pages'),
-              for (final page in data.pages)
-                ListTile(
-                  leading: const Icon(Icons.image_outlined),
-                  title: Text('Page ${page.pageNo}'),
-                  subtitle: Text(page.mimeType),
-                ),
+              for (final page in data.pages) _PageTile(page: page),
               const Divider(),
               _heading(context, 'Attached to'),
               if (data.linkedTransactions.isEmpty)
@@ -163,4 +201,63 @@ class DocumentDetailScreen extends ConsumerWidget {
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
         child: Text(text, style: Theme.of(context).textTheme.titleSmall),
       );
+}
+
+/// A page row with a thumbnail; tapping opens the page full screen.
+class _PageTile extends ConsumerWidget {
+  const _PageTile({required this.page});
+
+  final DocumentPageInfo page;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final store = ref.watch(fileStoreProvider).value;
+    final file = store?.resolve(page.thumbnailPath ?? page.relativePath);
+    return ListTile(
+      leading: SizedBox(
+        width: 48,
+        height: 48,
+        child: file == null
+            ? const Icon(Icons.image_outlined)
+            : Image.file(
+                file,
+                fit: BoxFit.cover,
+                cacheWidth: 144,
+                errorBuilder: (_, __, ___) =>
+                    const Icon(Icons.broken_image_outlined),
+              ),
+      ),
+      title: Text('Page ${page.pageNo}'),
+      subtitle: Text(
+        page.isEdited ? 'Edited (original kept)' : page.mimeType,
+      ),
+      onTap: store == null
+          ? null
+          : () => showDialog<void>(
+                context: context,
+                builder: (_) => Dialog.fullscreen(
+                  child: Stack(
+                    children: [
+                      InteractiveViewer(
+                        maxScale: 6,
+                        child: Center(
+                          child: Image.file(store.resolve(page.relativePath)),
+                        ),
+                      ),
+                      SafeArea(
+                        child: Align(
+                          alignment: Alignment.topRight,
+                          child: IconButton(
+                            icon: const Icon(Icons.close),
+                            tooltip: 'Close',
+                            onPressed: () => Navigator.of(context).pop(),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+    );
+  }
 }

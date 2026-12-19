@@ -133,3 +133,60 @@ edited copy (null means the shown file is itself the original).
   same shape.
 * Generated code changed: run `dart run build_runner build
   --delete-conflicting-outputs` after unzipping.
+
+## 3c, first half: capture, OCR and review
+
+New packages: `image_picker`, `google_mlkit_text_recognition`,
+`google_mlkit_document_scanner`. No schema change.
+
+* **Capture** (`capture_service.dart`): ML Kit document scanner (edge
+  detection and crop, Android), plain camera, or gallery with several images
+  for a multi-page receipt. Behind an interface so it can be faked in tests.
+* **OCR** (`text_recognizer.dart`): ML Kit Latin script, on device. Nothing is
+  uploaded. ML Kit returns a receipt's label column and amount column as
+  separate blocks, so `mergeIntoRows` (pure Dart, tested) rejoins lines that
+  share a visual row before the parser sees them.
+* **Pipeline** (`scan_pipeline.dart`): stage each image, read it, parse, build
+  a draft. An unreadable page does not stop the others; if nothing can be
+  read the draft is blank (status `failed`) and the user can still file the
+  document by hand.
+* **Review screen**: shows the page images, every field, and the items.
+  Fields the parser left empty or was unsure about (below 0.7) say "Please
+  check"; items are always labelled suggestions. Nothing is saved until the
+  user taps Save. Leaving asks for confirmation and discards the staged files.
+* **Saving** (`ReceiptSaveService`): creates the expense first, then the
+  document linked to it; if the document fails the expense is deleted again,
+  and the staged files are kept so the user can retry. Items define the
+  expense total only when they add up exactly to the printed total (with the
+  rounding line); otherwise the printed total is used and the items are kept
+  as detail.
+* **Duplicates**: checked before saving (same file, same number, same
+  merchant/date/total). The user is asked; saving is never blocked.
+* **Startup**: `reconcileFiles` now runs in the background at start and can
+  never delay or fail startup. Missing files are detected but not yet shown.
+* **Foreign currency**: choosing an account in another currency shows the
+  exchange-rate field, prefilled from the latest rate used for that currency.
+
+### Phase 3c, second half: PDF import and sharing
+
+* **PDF import**: a PDF is always rasterised (pdfx, long side about 2200 px,
+  at most 10 pages) and read by the same OCR path as photos. The text layer is
+  not used, so scanned and digital PDFs behave the same. The PDF is stored as
+  the untouched original (`original_file_id`) shared by all its pages; the PNG
+  pages are what the app shows.
+* **Duplicate hash**: computed from the originals, de-duplicated, so
+  re-importing the same PDF is detected as the same file.
+* **Sharing**: from the document screen, as a PDF (one A4 page per image;
+  JPEG/PNG only) or as images. Copies are made in a temporary folder with safe
+  names (letters, digits, spaces, `. _ -`) and deleted after sharing; the
+  app's private files are never handed out.
+* **Document screen**: page thumbnails, full-screen zoomable view, and an
+  "Edited (original kept)" note.
+
+### Not in this delivery
+
+* No in-app crop or rotate: the document scanner crops. Camera and gallery
+  images are stored as they are, so `original_file_id` is not used yet.
+* The review screen and capture screens have no widget tests; they depend on
+  plugins that need a device.
+* Real-world OCR accuracy is unmeasured until real receipt text is available.
