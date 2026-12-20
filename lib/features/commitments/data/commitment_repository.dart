@@ -8,6 +8,7 @@ import 'package:finance_planner/features/categories/domain/category.dart';
 import 'package:finance_planner/features/commitments/domain/commitment_models.dart';
 import 'package:finance_planner/features/commitments/domain/recurrence.dart';
 import 'package:finance_planner/features/foundation/data/profile_repository.dart';
+import 'package:finance_planner/features/reminders/domain/reminder_models.dart';
 import 'package:finance_planner/features/transactions/data/transaction_repository.dart';
 import 'package:finance_planner/features/transactions/domain/ledger_transaction.dart';
 import 'package:finance_planner/features/transactions/domain/transaction_input.dart';
@@ -189,6 +190,40 @@ class CommitmentRepository {
       occurrenceCount: row.readNullable<int>('occurrence_count'),
       untilDate: row.readNullable<String>('until_date'),
     );
+  }
+
+  /// Due dates of active commitments between [from] and [to] (inclusive)
+  /// that still need money: not skipped and not fully paid. These are the
+  /// rows reminders are planned for.
+  Future<List<ReminderCandidate>> reminderCandidates({
+    required DateTime from,
+    required DateTime to,
+  }) async {
+    final rows = await _db.customSelect(
+      'SELECT s.id AS schedule_id, s.commitment_id, s.due_date, c.name, '
+      'c.reminder_json FROM commitment_schedules s '
+      'JOIN commitments c ON c.id = s.commitment_id '
+      'WHERE s.deleted_at IS NULL AND c.deleted_at IS NULL '
+      'AND c.is_active = 1 AND s.skipped = 0 '
+      'AND s.expected_amount_minor > $_paidSubquery '
+      'AND s.due_date BETWEEN ? AND ? ORDER BY s.due_date, s.id',
+      variables: [
+        Variable.withString(formatIsoDate(from)),
+        Variable.withString(formatIsoDate(to)),
+      ],
+    ).get();
+    return [
+      for (final row in rows)
+        ReminderCandidate(
+          scheduleId: row.read<String>('schedule_id'),
+          commitmentId: row.read<String>('commitment_id'),
+          commitmentName: row.read<String>('name'),
+          dueDate: parseIsoDate(row.read<String>('due_date')),
+          prefs: CommitmentReminderPrefs.fromJson(
+            row.readNullable<String>('reminder_json'),
+          ),
+        ),
+    ];
   }
 
   // ------------------------------------------------------------ commitments

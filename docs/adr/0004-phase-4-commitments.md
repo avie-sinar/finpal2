@@ -1,6 +1,6 @@
 # ADR 0004: Phase 4, commitments
 
-Status: in progress (4a, 4b verified; 4c delivered)
+Status: in progress (4a-4c verified; 4d part 1 delivered)
 
 ## Delivery plan
 
@@ -77,3 +77,23 @@ Status: in progress (4a, 4b verified; 4c delivered)
   (failures are ignored; it runs again next start).
 * Not in 4c: dashboard "due soon" card, reminders (4d), documents linked to a
   commitment.
+
+## 4d part 1: reminder planning (no plugin yet)
+
+* `ReminderPlanner` is pure: given the unpaid due dates, the settings and
+  "now", it returns the notifications to schedule. Three kinds, each with its
+  own switch and time (default 09:00): N days before (default 3), on the due
+  date, and the day after (overdue). Per commitment, `reminder_json` can mute
+  it or set its own "days before"; no value means the defaults.
+* Only future times are returned, sorted, and capped at the nearest 50 (iOS
+  keeps 64 pending). The app plans again at every start and after every
+  change, so later reminders are picked up as time passes.
+* Notification text has the commitment name and a date only. Amounts never
+  appear, because notifications can show on a locked screen.
+* Ids are a stable hash of schedule row and kind, so replanning replaces
+  rather than duplicates.
+* Reminders are planned only for active commitments' rows that are not skipped
+  and not fully paid, so paying or skipping a date removes its reminders at
+  the next plan.
+* Times are local wall-clock; the scheduler (part 2) pairs them with the
+  device time zone.
