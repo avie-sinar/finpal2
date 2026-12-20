@@ -76,4 +76,14 @@ void main() {
     await _pump(tester, allowed: true);
     expect(find.textContaining('never amounts'), findsOneWidget);
   });
+
+  testWidgets('has budget alert switches without time controls',
+      (tester) async {
+    await _pump(tester, allowed: true);
+    expect(find.text('Budget alerts'), findsOneWidget);
+    expect(find.text('At 80% of the limit'), findsOneWidget);
+    expect(find.text('When spending passes the limit'), findsOneWidget);
+    // Only the three commitment kinds have a time.
+    expect(find.text('Time'), findsNWidgets(3));
+  });
 }

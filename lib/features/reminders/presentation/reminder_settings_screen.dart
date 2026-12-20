@@ -89,7 +89,7 @@ class ReminderSettingsScreen extends ConsumerWidget {
                   ),
           ),
           const Divider(),
-          for (final kind in NotificationKind.values)
+          for (final kind in NotificationKind.commitmentKinds)
             _KindSection(
               setting: settings.of(kind),
               onChanged: (value) => _save(ref, value),
@@ -97,8 +97,28 @@ class ReminderSettingsScreen extends ConsumerWidget {
             ),
           const Divider(),
           const Padding(
+            padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Text('Budget alerts'),
+          ),
+          for (final kind in NotificationKind.budgetKinds)
+            SwitchListTile(
+              title: Text(kind.label),
+              subtitle: Text(
+                kind == NotificationKind.budgetNearLimit
+                    ? 'At 80% of the limit'
+                    : 'When spending passes the limit',
+              ),
+              value: settings.of(kind).enabled,
+              onChanged: (value) =>
+                  _save(ref, settings.of(kind).copyWith(enabled: value)),
+            ),
+          const Divider(),
+          const Padding(
             padding: EdgeInsets.all(16),
             child: Text(
+              'Budget alerts are shown when you add or change a transaction '
+              'that crosses a line, once per category and level each month, '
+              'and show only the category name. '
               'Reminders show the commitment name and date, never amounts. '
               'Dates that are paid or skipped are not reminded. Android may '
               'deliver a reminder a few minutes late to save battery. You can '

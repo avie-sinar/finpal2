@@ -262,7 +262,7 @@ void main() {
     test('differs by row and by kind', () {
       final ids = {
         for (var i = 0; i < 500; i++)
-          for (final kind in NotificationKind.values)
+          for (final kind in NotificationKind.commitmentKinds)
             reminderId('schedule-$i', kind),
       };
       expect(ids, hasLength(1500));

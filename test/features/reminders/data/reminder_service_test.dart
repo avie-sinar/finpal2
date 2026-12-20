@@ -28,6 +28,18 @@ class _FakeScheduler implements ReminderScheduler {
     if (failWith != null) throw failWith!;
   }
 
+  final List<({int id, String title, String body, String payload})> shown = [];
+
+  @override
+  Future<void> showNow({
+    required int id,
+    required String title,
+    required String body,
+    required String payload,
+  }) async {
+    shown.add((id: id, title: title, body: body, payload: payload));
+  }
+
   @override
   Future<bool> notificationsAllowed() async {
     if (failWith != null) throw failWith!;

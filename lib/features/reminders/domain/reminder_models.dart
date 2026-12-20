@@ -5,11 +5,26 @@ import 'dart:convert';
 enum NotificationKind {
   commitmentUpcoming('commitment_upcoming', 'Before a due date'),
   commitmentDue('commitment_due', 'On the due date'),
-  commitmentOverdue('commitment_overdue', 'When it becomes overdue');
+  commitmentOverdue('commitment_overdue', 'When it becomes overdue'),
+  budgetNearLimit('budget_near_limit', 'A budget is nearly used up'),
+  budgetExceeded('budget_exceeded', 'A budget is exceeded');
 
   const NotificationKind(this.dbName, this.label);
   final String dbName;
   final String label;
+
+  /// The kinds planned ahead from commitment due dates, in display order.
+  static const List<NotificationKind> commitmentKinds = [
+    commitmentUpcoming,
+    commitmentDue,
+    commitmentOverdue,
+  ];
+
+  /// The kinds raised when spending crosses a budget line.
+  static const List<NotificationKind> budgetKinds = [
+    budgetNearLimit,
+    budgetExceeded,
+  ];
 
   static NotificationKind? fromDb(String name) {
     for (final kind in values) {
@@ -18,6 +33,10 @@ enum NotificationKind {
     return null;
   }
 }
+
+/// The payload of a budget notification; tapping it opens the budgets.
+/// (Commitment notifications carry the commitment id, which is never this.)
+const String budgetsPayload = 'budgets';
 
 /// A local time of day, stored as `HH:mm`.
 class ReminderTime {
@@ -80,7 +99,9 @@ class KindSetting {
 class ReminderSettings {
   const ReminderSettings(this._byKind);
 
-  /// 3 days before, on the day and the day after, all at 09:00.
+  /// Commitments: 3 days before, on the day and the day after, all at 09:00.
+  /// Budget alerts are on; they are shown when spending crosses a line, so
+  /// their time is unused.
   factory ReminderSettings.defaults() => ReminderSettings({
         NotificationKind.commitmentUpcoming: const KindSetting(
           kind: NotificationKind.commitmentUpcoming,
@@ -96,6 +117,18 @@ class ReminderSettings {
         ),
         NotificationKind.commitmentOverdue: const KindSetting(
           kind: NotificationKind.commitmentOverdue,
+          enabled: true,
+          leadDays: 0,
+          time: ReminderTime(9, 0),
+        ),
+        NotificationKind.budgetNearLimit: const KindSetting(
+          kind: NotificationKind.budgetNearLimit,
+          enabled: true,
+          leadDays: 0,
+          time: ReminderTime(9, 0),
+        ),
+        NotificationKind.budgetExceeded: const KindSetting(
+          kind: NotificationKind.budgetExceeded,
           enabled: true,
           leadDays: 0,
           time: ReminderTime(9, 0),

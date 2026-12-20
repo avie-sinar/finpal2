@@ -3,10 +3,12 @@ import 'dart:async';
 import 'package:finance_planner/app/router/app_router.dart';
 import 'package:finance_planner/core/database/database_provider.dart';
 import 'package:finance_planner/core/dates/local_date.dart';
+import 'package:finance_planner/features/budgets/data/budget_alert_service.dart';
 import 'package:finance_planner/features/commitments/data/commitment_providers.dart';
 import 'package:finance_planner/features/documents/data/document_providers.dart';
 import 'package:finance_planner/features/foundation/data/seeder.dart';
 import 'package:finance_planner/features/reminders/data/reminder_service.dart';
+import 'package:finance_planner/features/reminders/domain/reminder_models.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -24,14 +26,20 @@ final databaseReadyProvider = FutureProvider<void>((ref) async {
         .extendSchedules(today: dateOnly(DateTime.now()))
         .then<void>((_) {}, onError: (Object _) {}),
   );
-  // Reminder notifications: keep them planned, and open the commitment when
-  // one is tapped. Never blocks or fails startup.
+  // Reminder notifications: keep them planned, and open the commitment (or the
+  // budgets) when one is tapped. Never blocks or fails startup.
   startReminders(
     ref,
-    open: (id) => unawaited(
-      ref.read(appRouterProvider).push<void>(AppRoutes.commitment(id)),
+    open: (payload) => unawaited(
+      ref.read(appRouterProvider).push<void>(
+            payload == budgetsPayload
+                ? AppRoutes.budgets
+                : AppRoutes.commitment(payload),
+          ),
     ),
   );
+  // Budget alerts: shown when spending crosses a line. Never fails startup.
+  startBudgetAlerts(ref);
   // Housekeeping for scanned files. Never blocks or fails startup.
   unawaited(
     ref

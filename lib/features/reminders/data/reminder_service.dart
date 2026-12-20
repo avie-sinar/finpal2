@@ -116,7 +116,8 @@ final reminderAutoSyncProvider = Provider<void>((ref) {
 });
 
 /// Starts reminders after the database is ready: keeps the plan up to date and
-/// calls [open] with the commitment id when a notification is tapped, also
+/// calls [open] with the notification's payload (a commitment id, or
+/// [budgetsPayload]) when one is tapped, also
 /// when it started the app. Never throws.
 void startReminders(Ref ref, {required void Function(String) open}) {
   try {

@@ -5,6 +5,7 @@ import 'package:finance_planner/core/theme/appearance_controller.dart';
 import 'package:finance_planner/core/theme/appearance_settings.dart';
 import 'package:finance_planner/features/accounts/data/account_repository.dart';
 import 'package:finance_planner/features/accounts/domain/finance_account.dart';
+import 'package:finance_planner/features/budgets/data/budget_repository.dart';
 import 'package:finance_planner/features/categories/data/category_repository.dart';
 import 'package:finance_planner/features/commitments/data/commitment_providers.dart';
 import 'package:finance_planner/features/commitments/domain/commitment_models.dart';
@@ -44,6 +45,9 @@ Future<ProviderContainer> _pumpApp(WidgetTester tester) async {
         ),
         categoriesProvider.overrideWith(
           (ref) => Stream.value(const []),
+        ),
+        currentBudgetViewProvider.overrideWith(
+          (ref) => const Stream<BudgetMonthView>.empty(),
         ),
         dueSoonProvider.overrideWith(
           (ref) => Stream.value(const <DueSoonItem>[]),

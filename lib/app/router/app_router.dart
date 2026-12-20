@@ -1,6 +1,7 @@
 import 'package:finance_planner/app/router/app_shell.dart';
 import 'package:finance_planner/core/widgets/placeholder_screen.dart';
 import 'package:finance_planner/features/accounts/presentation/accounts_screen.dart';
+import 'package:finance_planner/features/budgets/presentation/budgets_screen.dart';
 import 'package:finance_planner/features/categories/presentation/categories_screen.dart';
 import 'package:finance_planner/features/commitments/presentation/commitment_detail_screen.dart';
 import 'package:finance_planner/features/commitments/presentation/commitment_form_screen.dart';
@@ -12,6 +13,7 @@ import 'package:finance_planner/features/documents/presentation/missing_files_sc
 import 'package:finance_planner/features/documents/presentation/receipt_review_screen.dart';
 import 'package:finance_planner/features/documents/presentation/scan_receipt_screen.dart';
 import 'package:finance_planner/features/more/presentation/more_screen.dart';
+import 'package:finance_planner/features/planner/presentation/planner_screen.dart';
 import 'package:finance_planner/features/reminders/presentation/reminder_settings_screen.dart';
 import 'package:finance_planner/features/settings/presentation/appearance_screen.dart';
 import 'package:finance_planner/features/settings/presentation/settings_screen.dart';
@@ -32,6 +34,7 @@ abstract final class AppRoutes {
   static const commitments = '/commitments';
   static const more = '/more';
   static const planner = '/more/planner';
+  static const budgets = '/more/budgets';
   static const reports = '/more/reports';
   static const categories = '/more/categories';
   static const accounts = '/more/accounts';
@@ -98,11 +101,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               routes: [
                 GoRoute(
                   path: 'planner',
-                  builder: (context, state) => _placeholder(
-                    'Planner',
-                    'Phase 5',
-                    'Monthly plan, budgets, planned vs actual, what-if.',
-                  ),
+                  builder: (context, state) => const PlannerScreen(),
+                ),
+                GoRoute(
+                  path: 'budgets',
+                  builder: (context, state) => const BudgetsScreen(),
                 ),
                 GoRoute(
                   path: 'reports',

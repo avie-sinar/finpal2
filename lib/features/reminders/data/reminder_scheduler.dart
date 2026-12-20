@@ -12,16 +12,25 @@ abstract interface class ReminderScheduler {
   /// added, changed ones replaced, and any other pending one removed.
   Future<void> replaceAll(List<PlannedReminder> reminders);
 
+  /// Shows a notification immediately (used for budget alerts).
+  Future<void> showNow({
+    required int id,
+    required String title,
+    required String body,
+    required String payload,
+  });
+
   /// Whether the user has allowed notifications for this app.
   Future<bool> notificationsAllowed();
 
   /// Asks the system for permission; returns whether it is now allowed.
   Future<bool> requestPermission();
 
-  /// Commitment ids of notifications tapped while the app is running.
+  /// Payloads of notifications tapped while the app is running: a commitment
+  /// id, or [budgetsPayload].
   Stream<String> get taps;
 
-  /// The commitment id of the notification that started the app, if any.
+  /// The payload of the notification that started the app, if any.
   Future<String?> launchCommitmentId();
 }
 
@@ -42,6 +51,16 @@ class LocalNotificationScheduler implements ReminderScheduler {
       FlutterLocalNotificationsPlugin();
   final StreamController<String> _taps = StreamController<String>.broadcast();
   Future<void>? _initialised;
+
+  static const NotificationDetails _budgetDetails = NotificationDetails(
+    android: AndroidNotificationDetails(
+      'budget_alerts',
+      'Budget alerts',
+      channelDescription: 'When a budget is nearly used up or exceeded',
+      importance: Importance.high,
+      priority: Priority.high,
+    ),
+  );
 
   static const NotificationDetails _details = NotificationDetails(
     android: AndroidNotificationDetails(
@@ -92,6 +111,23 @@ class LocalNotificationScheduler implements ReminderScheduler {
         payload: reminder.commitmentId,
       );
     }
+  }
+
+  @override
+  Future<void> showNow({
+    required int id,
+    required String title,
+    required String body,
+    required String payload,
+  }) async {
+    await _init();
+    await _plugin.show(
+      id: id,
+      title: title,
+      body: body,
+      notificationDetails: _budgetDetails,
+      payload: payload,
+    );
   }
 
   @override

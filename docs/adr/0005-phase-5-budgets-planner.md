@@ -51,3 +51,40 @@
   expenses created by payments against due dates in that month.
 * `copyMonth` starts a month from another and refuses when the target month
   already has a plan, so it never overwrites.
+
+## 5c notes
+
+* More > Budgets and More > Planner (also reachable from the Planner's app bar).
+  Budgets: month switcher, summary, one card per category with progress,
+  status and remaining; tapping a line edits it. A limit is saved either for
+  every month or for the shown month only; saving "every month" while the
+  month has its own limit replaces that limit too, so the screen shows what
+  was typed.
+* Planner: left to spend, income and targets (one editor), unpaid
+  commitments for the month (tap to open), planned expenses, and plan against
+  actual in words ("Spending is under plan by ...").
+* An empty month offers "Copy last month's plan"; it never overwrites.
+* The dashboard shows a Budgets card for the current month when budgets
+  exist: left or over, and how many lines are near or over their limit.
+
+## 5d: budget alerts
+
+* Two new notification kinds, `budget_near_limit` and `budget_exceeded`, both
+  on by default and switchable in Settings > Reminders. They have no time:
+  an alert is shown when spending crosses a line.
+* Alerts are raised **while the app is running**, about a second after the
+  change that crossed the line (and once at start). Nothing is scheduled in
+  the background, because spending only changes when the user changes data in
+  the app. Closing the app between a transaction and the check cannot lose an
+  alert: the next start checks again.
+* Each category gets at most one "near" (80%) and one "over" alert per month.
+  The level already shown is stored in `application_preferences` under
+  `budget_alert:YYYY-MM:<categoryId>`. Raising a limit afterwards does not
+  bring an alert back for the same month.
+* Without notification permission nothing is shown and nothing is marked as
+  sent, so the alert is raised once permission is given.
+* The text is the category name and the level, never an amount. Tapping the
+  notification opens the budgets (payload `budgets`; commitment notifications
+  still carry the commitment id).
+* The plan-ahead reminder scheduler is unchanged apart from a `showNow`
+  method on its interface and a second Android channel, `budget_alerts`.

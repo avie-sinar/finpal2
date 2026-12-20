@@ -280,3 +280,9 @@ final budgetMonthViewProvider = StreamProvider<BudgetMonthView>((ref) {
   final month = ref.watch(budgetMonthProvider);
   return ref.watch(budgetRepositoryProvider).watchMonth(month);
 });
+
+/// The current month's budgets, for the dashboard (independent of the month
+/// the budget screen is showing).
+final currentBudgetViewProvider = StreamProvider<BudgetMonthView>(
+  (ref) => ref.watch(budgetRepositoryProvider).watchMonth(DateTime.now()),
+);
