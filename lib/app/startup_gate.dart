@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:finance_planner/core/database/database_provider.dart';
+import 'package:finance_planner/core/dates/local_date.dart';
+import 'package:finance_planner/features/commitments/data/commitment_providers.dart';
 import 'package:finance_planner/features/documents/data/document_providers.dart';
 import 'package:finance_planner/features/foundation/data/seeder.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,6 +14,14 @@ final databaseReadyProvider = FutureProvider<void>((ref) async {
   final database = ref.watch(appDatabaseProvider);
   await database.customSelect('SELECT 1').get();
   await DatabaseSeeder(database).seedIfNeeded();
+  // Keep every active commitment's schedule 12 months ahead. Never blocks or
+  // fails startup.
+  unawaited(
+    ref
+        .read(commitmentRepositoryProvider)
+        .extendSchedules(today: dateOnly(DateTime.now()))
+        .then<void>((_) {}, onError: (Object _) {}),
+  );
   // Housekeeping for scanned files. Never blocks or fails startup.
   unawaited(
     ref

@@ -2,6 +2,9 @@ import 'package:finance_planner/app/router/app_shell.dart';
 import 'package:finance_planner/core/widgets/placeholder_screen.dart';
 import 'package:finance_planner/features/accounts/presentation/accounts_screen.dart';
 import 'package:finance_planner/features/categories/presentation/categories_screen.dart';
+import 'package:finance_planner/features/commitments/presentation/commitment_detail_screen.dart';
+import 'package:finance_planner/features/commitments/presentation/commitment_form_screen.dart';
+import 'package:finance_planner/features/commitments/presentation/commitments_screen.dart';
 import 'package:finance_planner/features/dashboard/presentation/dashboard_screen.dart';
 import 'package:finance_planner/features/documents/presentation/document_detail_screen.dart';
 import 'package:finance_planner/features/documents/presentation/documents_screen.dart';
@@ -42,6 +45,11 @@ abstract final class AppRoutes {
   static const scanReceipt = '/scan-receipt';
   static const reviewReceipt = '/scan-receipt/review';
   static const addCommitment = '/add-commitment';
+  static const commitmentPattern = '/commitment/:id';
+  static const editCommitmentPattern = '/commitment/:id/edit';
+
+  static String commitment(String id) => '/commitment/$id';
+  static String editCommitment(String id) => '/commitment/$id/edit';
 }
 
 Widget _placeholder(String title, String phase, String description) =>
@@ -76,11 +84,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(routes: [
             GoRoute(
               path: AppRoutes.commitments,
-              builder: (context, state) => _placeholder(
-                'Commitments',
-                'Phase 4',
-                'Recurring obligations, payments and reminders.',
-              ),
+              builder: (context, state) => const CommitmentsScreen(),
             ),
           ]),
           StatefulShellBranch(routes: [
@@ -159,10 +163,20 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.addCommitment,
         parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => _placeholder(
-          'Add commitment',
-          'Phase 4',
-          'Create a recurring or one-time obligation.',
+        builder: (context, state) => const CommitmentFormScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.commitmentPattern,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => CommitmentDetailScreen(
+          commitmentId: state.pathParameters['id']!,
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.editCommitmentPattern,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => CommitmentFormScreen(
+          commitmentId: state.pathParameters['id'],
         ),
       ),
     ],

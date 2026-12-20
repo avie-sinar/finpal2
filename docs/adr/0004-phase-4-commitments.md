@@ -1,6 +1,6 @@
 # ADR 0004: Phase 4, commitments
 
-Status: in progress (4a verified, 4b delivered)
+Status: in progress (4a, 4b verified; 4c delivered)
 
 ## Delivery plan
 
@@ -56,3 +56,24 @@ Status: in progress (4a verified, 4b delivered)
   commitments; it will run at app start (wired in 4c).
 * A skipped row, or one with payments, cannot be moved or have its amount
   changed; a due date cannot move onto a date that already has a row.
+
+## 4c decisions
+
+* **Commitments tab**: grouped into Overdue, Due today, Coming up, Nothing
+  left to pay, and Paused, ordered by next unpaid due date. The next due date
+  is the earliest row that is not skipped and not fully paid, so a part-paid
+  row keeps the commitment in "Overdue" until the rest is paid.
+* **Detail screen**: "To pay" and "History" lists (first 6, then show all).
+  Tapping a row offers record payment, skip/restore, move date, change the
+  amount for that date (hidden once a payment exists), and undo for each
+  payment. Pause/resume, edit and delete (with Undo) are in the app bar.
+* **Pay sheet**: amount starts at what is still outstanding; changing it
+  records a part payment. Accounts offered are those in the commitment's
+  currency. Failures from the repository are shown as written there.
+* **Form**: presets plus a custom "every N days/weeks/months/years"; ends
+  never, on a date, or after N payments. The first due date also sets the
+  day of the month. Editing explains that only future unpaid dates change.
+* **Startup**: `extendSchedules` runs in the background at app start
+  (failures are ignored; it runs again next start).
+* Not in 4c: dashboard "due soon" card, reminders (4d), documents linked to a
+  commitment.
