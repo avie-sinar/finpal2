@@ -9,6 +9,7 @@ import 'package:finance_planner/features/commitments/domain/commitment_models.da
 import 'package:finance_planner/features/commitments/domain/recurrence.dart';
 import 'package:finance_planner/features/commitments/domain/schedule_status.dart';
 import 'package:finance_planner/features/foundation/data/profile_repository.dart';
+import 'package:finance_planner/features/planner/domain/plan_calculator.dart';
 import 'package:finance_planner/features/reminders/domain/reminder_models.dart';
 import 'package:finance_planner/features/transactions/data/transaction_repository.dart';
 import 'package:finance_planner/features/transactions/domain/ledger_transaction.dart';
@@ -299,6 +300,61 @@ class CommitmentRepository {
               limit: limit,
             ),
           );
+
+  /// Unpaid due dates falling in [month] (a part-paid row counts what is
+  /// still to pay), for the monthly plan. Rows in another currency are
+  /// flagged rather than converted.
+  Future<List<PlannedCommitment>> plannedForMonth(DateTime month) async {
+    final first = firstOfMonth(month);
+    final currency = await _profiles.defaultCurrency();
+    final rows = await _db.customSelect(
+      'SELECT s.commitment_id, s.due_date, s.expected_amount_minor, '
+      '$_paidSubquery AS paid, c.name, c.currency_code '
+      'FROM commitment_schedules s '
+      'JOIN commitments c ON c.id = s.commitment_id '
+      'WHERE s.deleted_at IS NULL AND c.deleted_at IS NULL '
+      'AND c.is_active = 1 AND s.skipped = 0 '
+      'AND s.expected_amount_minor > $_paidSubquery '
+      'AND s.due_date >= ? AND s.due_date < ? ORDER BY s.due_date, c.name',
+      variables: [
+        Variable.withString(formatIsoDate(first)),
+        Variable.withString(formatIsoDate(firstOfNextMonth(first))),
+      ],
+    ).get();
+    return [
+      for (final row in rows)
+        PlannedCommitment(
+          commitmentId: row.read<String>('commitment_id'),
+          name: row.read<String>('name'),
+          dueDate: parseIsoDate(row.read<String>('due_date')),
+          outstandingMinor: outstandingMinor(
+            expectedMinor: row.read<int>('expected_amount_minor'),
+            paidMinor: row.read<int>('paid'),
+          ),
+          inDefaultCurrency: row.read<String>('currency_code') == currency,
+        ),
+    ];
+  }
+
+  /// What was paid, in the default currency, against due dates that fall in
+  /// [month]: the base value of the expenses those payments created.
+  Future<int> paidForMonth(DateTime month) async {
+    final first = firstOfMonth(month);
+    final row = await _db.customSelect(
+      'SELECT COALESCE(SUM(t.base_amount_minor), 0) AS total '
+      'FROM commitment_payments p '
+      'JOIN commitment_schedules s ON s.id = p.schedule_id '
+      'JOIN transactions t ON t.id = p.transaction_id '
+      'WHERE p.deleted_at IS NULL AND s.deleted_at IS NULL '
+      'AND t.deleted_at IS NULL AND s.skipped = 0 '
+      'AND s.due_date >= ? AND s.due_date < ?',
+      variables: [
+        Variable.withString(formatIsoDate(first)),
+        Variable.withString(formatIsoDate(firstOfNextMonth(first))),
+      ],
+    ).getSingle();
+    return row.read<int>('total');
+  }
 
   // ------------------------------------------------------------ commitments
 
