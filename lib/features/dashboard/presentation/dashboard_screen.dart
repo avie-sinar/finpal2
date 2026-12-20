@@ -1,10 +1,16 @@
 import 'package:finance_planner/app/router/app_router.dart';
 import 'package:finance_planner/core/dates/local_date.dart';
+import 'package:finance_planner/core/money/money.dart';
 import 'package:finance_planner/core/theme/app_style.dart';
 import 'package:finance_planner/core/widgets/app_card.dart';
 import 'package:finance_planner/core/widgets/category_icons.dart';
 import 'package:finance_planner/core/widgets/money_text.dart';
 import 'package:finance_planner/features/accounts/data/account_repository.dart';
+import 'package:finance_planner/features/budgets/data/budget_repository.dart';
+import 'package:finance_planner/features/budgets/domain/budget_calculator.dart';
+import 'package:finance_planner/features/commitments/data/commitment_providers.dart';
+import 'package:finance_planner/features/commitments/domain/commitment_models.dart';
+import 'package:finance_planner/features/commitments/presentation/commitment_format.dart';
 import 'package:finance_planner/features/dashboard/data/dashboard_providers.dart';
 import 'package:finance_planner/features/dashboard/domain/dashboard_models.dart';
 import 'package:finance_planner/features/transactions/data/transaction_providers.dart';
@@ -26,6 +32,8 @@ class DashboardScreen extends ConsumerWidget {
     final top = ref.watch(topExpenseCategoriesProvider);
     final accounts = ref.watch(accountsWithBalancesProvider);
     final recent = ref.watch(recentTransactionsProvider);
+    final dueSoon = ref.watch(dueSoonProvider).asData?.value ?? const [];
+    final budgets = ref.watch(currentBudgetViewProvider).asData?.value;
     final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
     final gap = context.appStyle.space(16);
@@ -71,6 +79,28 @@ class DashboardScreen extends ConsumerWidget {
               ),
             ),
           ),
+          if (dueSoon.isNotEmpty) ...[
+            SizedBox(height: gap),
+            Row(
+              children: [
+                Text('Due soon', style: text.titleMedium),
+                const Spacer(),
+                TextButton(
+                  onPressed: () => context.push(AppRoutes.commitments),
+                  child: const Text('See all'),
+                ),
+              ],
+            ),
+            AppCard(
+              child: Column(
+                children: [for (final item in dueSoon) _DueSoonRow(item)],
+              ),
+            ),
+          ],
+          if (budgets != null && budgets.data.lines.isNotEmpty) ...[
+            SizedBox(height: gap),
+            _BudgetCard(budgets),
+          ],
           SizedBox(height: gap),
           Text('Where it went', style: text.titleMedium),
           SizedBox(height: gap / 2),
@@ -189,6 +219,92 @@ class _SummaryRow extends StatelessWidget {
         Expanded(child: Text(label)),
         child,
       ],
+    );
+  }
+}
+
+class _BudgetCard extends StatelessWidget {
+  const _BudgetCard(this.view);
+
+  final BudgetMonthView view;
+
+  @override
+  Widget build(BuildContext context) {
+    final data = view.data;
+    final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    final near = data.lines.where((l) => l.status == BudgetStatus.near).length;
+    final over = data.overCount;
+    final left = data.totalRemainingMinor;
+    final progress = data.totalLimitMinor == 0
+        ? 0.0
+        : (data.totalSpentOnBudgetedMinor / data.totalLimitMinor)
+            .clamp(0, 1)
+            .toDouble();
+    final warning = over > 0
+        ? '$over over budget'
+        : near > 0
+            ? '$near near the limit'
+            : 'All on track';
+    return AppCard(
+      onTap: () => context.push(AppRoutes.budgets),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Text('Budgets', style: text.titleSmall),
+                const Spacer(),
+                Text(
+                  warning,
+                  style: text.bodySmall?.copyWith(
+                    color: over > 0 ? scheme.error : null,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            LinearProgressIndicator(value: progress),
+            const SizedBox(height: 8),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(left < 0 ? 'Over by' : 'Left', style: text.bodySmall),
+                MoneyText(
+                  Money(left.abs(), currencyCode: view.currencyCode),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DueSoonRow extends StatelessWidget {
+  const _DueSoonRow(this.item);
+
+  final DueSoonItem item;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = statusColor(context, item.status);
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      dense: true,
+      leading: Icon(statusIcon(item.status), color: color),
+      title: Text(item.name),
+      subtitle: Text(
+        '${item.status.label} · ${formatShortDate(item.dueDate)}',
+        style: TextStyle(color: color),
+      ),
+      trailing: MoneyText(
+        Money(item.outstandingMinor, currencyCode: item.currencyCode),
+      ),
+      onTap: () => context.push(AppRoutes.commitment(item.commitmentId)),
     );
   }
 }

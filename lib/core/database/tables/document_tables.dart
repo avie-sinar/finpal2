@@ -44,6 +44,14 @@ class DocumentPages extends Table with SyncColumns {
       .nullable()
       .references(AppFiles, #id, onDelete: KeyAction.restrict)();
 
+  /// The untouched original when [fileId] is an edited copy (cropped or
+  /// rotated); null when [fileId] is itself the original. Added in schema 2.
+  /// A column-level constraint, because SQLite cannot add a table-level
+  /// foreign key with ALTER TABLE.
+  TextColumn get originalFileId => text().nullable().customConstraint(
+        'NULL REFERENCES app_files (id) ON DELETE RESTRICT',
+      )();
+
   @override
   Set<Column> get primaryKey => {id};
 

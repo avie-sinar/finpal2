@@ -73,3 +73,62 @@ flutter analyze && flutter test
 
 See `docs/adr/0002-phase-2-core-finance.md` for the decisions and the points
 to confirm.
+
+## Phase 3a
+
+Adds the pure-Dart receipt parser (`lib/features/documents/domain/receipt_parser/`),
+12 synthetic fixtures and an accuracy tool. No schema changes and no new
+packages.
+
+```bash
+flutter analyze && flutter test
+dart run tool/receipt_accuracy.dart test/fixtures/receipts   # or a folder of real OCR text
+```
+
+The fixtures are synthetic, so the report is a regression check, not a measure
+of real-world accuracy. See `docs/adr/0003-phase-3-receipts.md`.
+
+## Phase 3b
+
+Adds the file store, document repository (save, search, duplicates, link,
+delete and undo) and the Documents library screens. No schema change, but
+three packages are new:
+
+```bash
+flutter pub add crypto path path_provider
+flutter analyze && flutter test
+```
+
+Adding documents from the app arrives in 3c. See
+`docs/adr/0003-phase-3-receipts.md`.
+
+## Schema 2
+
+Adds `document_pages.original_file_id` (keeps the untouched original of an
+edited page). After unzipping, regenerate the Drift code:
+
+```bash
+dart run build_runner build --delete-conflicting-outputs
+flutter analyze && flutter test
+```
+
+Existing databases upgrade automatically on first start.
+
+## Phase 3c (first half)
+
+Scan or import a receipt, review what was read, save it as a document and an
+expense. New packages and Android notes:
+
+```bash
+flutter pub add image_picker google_mlkit_text_recognition google_mlkit_document_scanner
+flutter analyze && flutter test
+```
+
+Android needs `minSdkVersion` 21 or higher and a recent `compileSdkVersion`
+(the document scanner plugin lists 36; check `android/app/build.gradle`). See `docs/adr/0003-phase-3-receipts.md`.
+
+### Phase 3c (part 2): PDF import and sharing
+
+New plugins: `flutter pub add pdfx file_picker pdf share_plus`. Import a PDF
+from the scan screen (max 10 pages); share a document as PDF or images from
+its screen.

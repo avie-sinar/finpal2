@@ -1,9 +1,20 @@
 import 'package:finance_planner/app/router/app_shell.dart';
 import 'package:finance_planner/core/widgets/placeholder_screen.dart';
 import 'package:finance_planner/features/accounts/presentation/accounts_screen.dart';
+import 'package:finance_planner/features/budgets/presentation/budgets_screen.dart';
 import 'package:finance_planner/features/categories/presentation/categories_screen.dart';
+import 'package:finance_planner/features/commitments/presentation/commitment_detail_screen.dart';
+import 'package:finance_planner/features/commitments/presentation/commitment_form_screen.dart';
+import 'package:finance_planner/features/commitments/presentation/commitments_screen.dart';
 import 'package:finance_planner/features/dashboard/presentation/dashboard_screen.dart';
+import 'package:finance_planner/features/documents/presentation/document_detail_screen.dart';
+import 'package:finance_planner/features/documents/presentation/documents_screen.dart';
+import 'package:finance_planner/features/documents/presentation/missing_files_screen.dart';
+import 'package:finance_planner/features/documents/presentation/receipt_review_screen.dart';
+import 'package:finance_planner/features/documents/presentation/scan_receipt_screen.dart';
 import 'package:finance_planner/features/more/presentation/more_screen.dart';
+import 'package:finance_planner/features/planner/presentation/planner_screen.dart';
+import 'package:finance_planner/features/reminders/presentation/reminder_settings_screen.dart';
 import 'package:finance_planner/features/settings/presentation/appearance_screen.dart';
 import 'package:finance_planner/features/settings/presentation/settings_screen.dart';
 import 'package:finance_planner/features/transactions/presentation/transaction_form_screen.dart';
@@ -23,17 +34,29 @@ abstract final class AppRoutes {
   static const commitments = '/commitments';
   static const more = '/more';
   static const planner = '/more/planner';
+  static const budgets = '/more/budgets';
   static const reports = '/more/reports';
   static const categories = '/more/categories';
   static const accounts = '/more/accounts';
   static const settings = '/more/settings';
   static const appearance = '/more/settings/appearance';
+  static const reminders = '/more/settings/reminders';
+  static const missingFiles = '/more/settings/missing-files';
   static const addTransaction = '/add-transaction';
   static const editTransactionPattern = '/transaction/:id';
 
   static String editTransaction(String id) => '/transaction/$id';
+  static const documentPattern = '/document/:id';
+
+  static String document(String id) => '/document/$id';
   static const scanReceipt = '/scan-receipt';
+  static const reviewReceipt = '/scan-receipt/review';
   static const addCommitment = '/add-commitment';
+  static const commitmentPattern = '/commitment/:id';
+  static const editCommitmentPattern = '/commitment/:id/edit';
+
+  static String commitment(String id) => '/commitment/$id';
+  static String editCommitment(String id) => '/commitment/$id/edit';
 }
 
 Widget _placeholder(String title, String phase, String description) =>
@@ -62,21 +85,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(routes: [
             GoRoute(
               path: AppRoutes.documents,
-              builder: (context, state) => _placeholder(
-                'Documents',
-                'Phase 3',
-                'Receipt and invoice scanning, library and export.',
-              ),
+              builder: (context, state) => const DocumentsScreen(),
             ),
           ]),
           StatefulShellBranch(routes: [
             GoRoute(
               path: AppRoutes.commitments,
-              builder: (context, state) => _placeholder(
-                'Commitments',
-                'Phase 4',
-                'Recurring obligations, payments and reminders.',
-              ),
+              builder: (context, state) => const CommitmentsScreen(),
             ),
           ]),
           StatefulShellBranch(routes: [
@@ -86,11 +101,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               routes: [
                 GoRoute(
                   path: 'planner',
-                  builder: (context, state) => _placeholder(
-                    'Planner',
-                    'Phase 5',
-                    'Monthly plan, budgets, planned vs actual, what-if.',
-                  ),
+                  builder: (context, state) => const PlannerScreen(),
+                ),
+                GoRoute(
+                  path: 'budgets',
+                  builder: (context, state) => const BudgetsScreen(),
                 ),
                 GoRoute(
                   path: 'reports',
@@ -116,6 +131,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                       path: 'appearance',
                       builder: (context, state) => const AppearanceScreen(),
                     ),
+                    GoRoute(
+                      path: 'reminders',
+                      builder: (context, state) =>
+                          const ReminderSettingsScreen(),
+                    ),
+                    GoRoute(
+                      path: 'missing-files',
+                      builder: (context, state) => const MissingFilesScreen(),
+                    ),
                   ],
                 ),
               ],
@@ -136,21 +160,39 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(
+        path: AppRoutes.documentPattern,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => DocumentDetailScreen(
+          documentId: state.pathParameters['id']!,
+        ),
+      ),
+      GoRoute(
         path: AppRoutes.scanReceipt,
         parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => _placeholder(
-          'Scan receipt',
-          'Phase 3',
-          'Camera or file import, on-device OCR and a review screen.',
-        ),
+        builder: (context, state) => const ScanReceiptScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.reviewReceipt,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => const ReceiptReviewScreen(),
       ),
       GoRoute(
         path: AppRoutes.addCommitment,
         parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => _placeholder(
-          'Add commitment',
-          'Phase 4',
-          'Create a recurring or one-time obligation.',
+        builder: (context, state) => const CommitmentFormScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.commitmentPattern,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => CommitmentDetailScreen(
+          commitmentId: state.pathParameters['id']!,
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.editCommitmentPattern,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => CommitmentFormScreen(
+          commitmentId: state.pathParameters['id'],
         ),
       ),
     ],

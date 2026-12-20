@@ -13,6 +13,7 @@ class MoreScreen extends StatelessWidget {
         children: [
           _tile(context, Icons.account_balance_wallet_outlined, 'Planner',
               AppRoutes.planner),
+          _tile(context, Icons.pie_chart_outline, 'Budgets', AppRoutes.budgets),
           _tile(
               context, Icons.bar_chart_outlined, 'Reports', AppRoutes.reports),
           _tile(context, Icons.account_balance_outlined, 'Accounts',

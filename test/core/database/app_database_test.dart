@@ -118,9 +118,9 @@ void main() {
       expect(rows.single.read<int>('foreign_keys'), 1);
     });
 
-    test('schema version is 1 and no migration steps exist yet', () {
-      expect(db.schemaVersion, 1);
-      expect(migrationSteps, isEmpty);
+    test('every version below the current one has a migration step', () {
+      expect(db.schemaVersion, 2);
+      expect(migrationSteps.keys, [1]);
     });
 
     test('Dart inserts generate UUID v7 ids and timestamps', () async {
