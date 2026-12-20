@@ -7,6 +7,7 @@ import 'package:finance_planner/core/errors/result.dart';
 import 'package:finance_planner/features/categories/domain/category.dart';
 import 'package:finance_planner/features/commitments/domain/commitment_models.dart';
 import 'package:finance_planner/features/commitments/domain/recurrence.dart';
+import 'package:finance_planner/features/commitments/domain/schedule_status.dart';
 import 'package:finance_planner/features/foundation/data/profile_repository.dart';
 import 'package:finance_planner/features/reminders/domain/reminder_models.dart';
 import 'package:finance_planner/features/transactions/data/transaction_repository.dart';
@@ -225,6 +226,79 @@ class CommitmentRepository {
         ),
     ];
   }
+
+  /// Unpaid due dates that are overdue or due within [withinDays] days of
+  /// [today], oldest first, at most [limit]. Skipped rows, fully paid rows and
+  /// inactive or deleted commitments are left out. A part-paid row shows what
+  /// is still to pay.
+  Future<List<DueSoonItem>> dueSoon({
+    required DateTime today,
+    int withinDays = 14,
+    int limit = 5,
+  }) async {
+    final last = DateTime(today.year, today.month, today.day + withinDays);
+    final rows = await _db.customSelect(
+      'SELECT s.id AS schedule_id, s.commitment_id, s.due_date, '
+      's.expected_amount_minor, $_paidSubquery AS paid, c.name, '
+      'c.currency_code FROM commitment_schedules s '
+      'JOIN commitments c ON c.id = s.commitment_id '
+      'WHERE s.deleted_at IS NULL AND c.deleted_at IS NULL '
+      'AND c.is_active = 1 AND s.skipped = 0 '
+      'AND s.expected_amount_minor > $_paidSubquery '
+      'AND s.due_date <= ? ORDER BY s.due_date, c.name, s.id LIMIT ?',
+      variables: [
+        Variable.withString(formatIsoDate(last)),
+        Variable.withInt(limit),
+      ],
+    ).get();
+    return [
+      for (final row in rows)
+        () {
+          final due = parseIsoDate(row.read<String>('due_date'));
+          final expected = row.read<int>('expected_amount_minor');
+          final paid = row.read<int>('paid');
+          return DueSoonItem(
+            scheduleId: row.read<String>('schedule_id'),
+            commitmentId: row.read<String>('commitment_id'),
+            name: row.read<String>('name'),
+            currencyCode: row.read<String>('currency_code'),
+            dueDate: due,
+            outstandingMinor:
+                outstandingMinor(expectedMinor: expected, paidMinor: paid),
+            status: deriveScheduleStatus(
+              skipped: false,
+              expectedMinor: expected,
+              paidMinor: paid,
+              dueDate: due,
+              today: today,
+            ),
+          );
+        }(),
+    ];
+  }
+
+  Stream<List<DueSoonItem>> watchDueSoon({
+    required DateTime Function() clock,
+    int withinDays = 14,
+    int limit = 5,
+  }) =>
+      _db
+          .customSelect(
+            'SELECT 1',
+            readsFrom: {
+              _db.commitments,
+              _db.commitmentSchedules,
+              _db.commitmentPayments,
+            },
+          )
+          .watch()
+          .asyncMap(
+            (_) => dueSoon(
+              today: clock(),
+              withinDays: withinDays,
+              limit: limit,
+            ),
+          );
 
   // ------------------------------------------------------------ commitments
 

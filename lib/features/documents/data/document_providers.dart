@@ -53,3 +53,23 @@ final documentDetailProvider =
     StreamProvider.family<DocumentDetail?, String>((ref, id) {
   return ref.watch(documentRepositoryProvider).watchDetail(id);
 });
+
+/// Documents attached to one commitment.
+final commitmentDocumentsProvider =
+    StreamProvider.family<List<LedgerDocument>, String>((ref, commitmentId) {
+  return ref.watch(documentRepositoryProvider).watchForCommitment(commitmentId);
+});
+
+/// Recent documents offered when attaching one to something. Kept apart from
+/// the library's filter so picking never changes what the library shows.
+final documentPickerProvider = StreamProvider.autoDispose<List<LedgerDocument>>(
+  (ref) => ref
+      .watch(documentRepositoryProvider)
+      .watch(const DocumentFilter(limit: 200)),
+);
+
+/// Files that are missing from the device; recomputed each time the screen
+/// opens (and on refresh).
+final missingFilesProvider = FutureProvider.autoDispose<List<MissingFile>>(
+  (ref) => ref.watch(documentRepositoryProvider).findMissingFiles(),
+);

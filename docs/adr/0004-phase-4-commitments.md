@@ -97,3 +97,38 @@ Status: in progress (4a-4c verified; 4d part 1 delivered)
   the next plan.
 * Times are local wall-clock; the scheduler (part 2) pairs them with the
   device time zone.
+
+## 4d part 2: scheduling and settings
+
+* `ReminderScheduler` is a small interface; `LocalNotificationScheduler`
+  wraps `flutter_local_notifications`. `ReminderService` is the only caller
+  and is tested with a fake scheduler.
+* Android reminders use **inexact** alarms. A bill reminder a few minutes
+  late is harmless, and this avoids the exact-alarm permission.
+* Times reach the plugin as absolute UTC instants, so no time-zone database
+  or `flutter_timezone` is needed. A change of device time zone is picked up
+  at the next plan (every app start and every change).
+* The plan runs at startup and, debounced by one second, whenever commitments
+  or reminder settings change. Overlapping runs are merged; the last state
+  wins. Failures in the plugin are swallowed so notifications can never
+  break the ledger.
+* Each plan replaces the pending set: ids no longer wanted are cancelled.
+* Permission is requested after the first commitment with reminders on is
+  saved, or from Settings > Reminders. Refusal leaves the app fully usable.
+* Tapping a notification opens that commitment; so does launching from one.
+* Plugin behaviour (permission prompt, delivery, tap, reboot) can only be
+  verified on a real device; see `docs/android-notifications.md`.
+
+## 4e: dashboard card, document links, missing-file check
+
+* The dashboard shows "Due soon": unpaid due dates that are overdue or fall
+  within 14 days (at most 5, oldest first). Skipped, fully paid, paused and
+  deleted rows are left out; a part-paid row shows what is still to pay.
+  The card is hidden when there is nothing to show.
+* Documents attach to a commitment through the existing
+  `commitment_documents` link table (no schema change). Attaching twice is a
+  no-op; detaching and deleting never remove the other side.
+* Settings > Check stored files lists pages whose image, thumbnail or
+  pre-edit original is no longer on the device. The check is read-only; the
+  user can open the document to delete it or restore a backup. It is separate
+  from the startup `reconcileFiles`, which cleans up and does not report.

@@ -504,6 +504,76 @@ class DocumentRepository {
     );
   }
 
+  /// Documents attached to a commitment, newest document date first.
+  Stream<List<LedgerDocument>> watchForCommitment(String commitmentId) {
+    return _db
+        .customSelect(
+          '${_selectDocument}WHERE d.deleted_at IS NULL AND EXISTS ('
+          'SELECT 1 FROM commitment_documents cd '
+          'WHERE cd.document_id = d.id AND cd.commitment_id = ? '
+          'AND cd.deleted_at IS NULL) '
+          'ORDER BY (d.document_date IS NULL), d.document_date DESC, '
+          'd.created_at DESC',
+          variables: [Variable.withString(commitmentId)],
+          readsFrom: {..._readsFrom, _db.commitmentDocuments},
+        )
+        .watch()
+        .map((rows) => rows.map(_documentFromRow).toList());
+  }
+
+  /// Attaches a document to a commitment (for example a contract or a bill).
+  /// Attaching twice is a no-op.
+  Future<Result<void>> linkCommitment(
+    String documentId,
+    String commitmentId,
+  ) async {
+    if (await _find(documentId) == null) {
+      return const Result.err(
+          NotFoundFailure('That document no longer exists'));
+    }
+    final commitment = await (_db.select(_db.commitments)
+          ..where((c) => c.id.equals(commitmentId) & c.deletedAt.isNull()))
+        .getSingleOrNull();
+    if (commitment == null) {
+      return const Result.err(
+        NotFoundFailure('That commitment no longer exists'),
+      );
+    }
+    final existing = await (_db.select(_db.commitmentDocuments)
+          ..where(
+            (t) =>
+                t.documentId.equals(documentId) &
+                t.commitmentId.equals(commitmentId) &
+                t.deletedAt.isNull(),
+          ))
+        .getSingleOrNull();
+    if (existing != null) return const Result.ok(null);
+    await _db.into(_db.commitmentDocuments).insert(
+          CommitmentDocumentsCompanion.insert(
+            commitmentId: commitmentId,
+            documentId: documentId,
+          ),
+        );
+    return const Result.ok(null);
+  }
+
+  /// Detaches a document from a commitment. Neither is deleted.
+  Future<void> unlinkCommitment(String documentId, String commitmentId) {
+    final now = nowUtcMillis();
+    return _db.customUpdate(
+      'UPDATE commitment_documents SET deleted_at = ?, updated_at = ?, '
+      'rev = rev + 1 WHERE document_id = ? AND commitment_id = ? '
+      'AND deleted_at IS NULL',
+      variables: [
+        Variable.withInt(now),
+        Variable.withInt(now),
+        Variable.withString(documentId),
+        Variable.withString(commitmentId),
+      ],
+      updates: {_db.commitmentDocuments},
+    );
+  }
+
   Future<bool> _transactionExists(String id) async {
     final row = await (_db.select(_db.transactions)
           ..where((t) => t.id.equals(id) & t.deletedAt.isNull()))
@@ -601,6 +671,51 @@ class DocumentRepository {
       for (final r in rows) r.read(_db.appFiles.relativePath)!,
     };
     return store.reconcile(registered, grace: grace);
+  }
+
+  /// Files that records refer to but that are not on disk. Read-only: it
+  /// changes nothing, so it is safe to run whenever the user asks.
+  Future<List<MissingFile>> findMissingFiles() async {
+    final store = await _loadStore();
+    const base = 'SELECT d.id AS document_id, d.kind, d.merchant, p.page_no, '
+        'f.relative_path, ';
+    const from = 'FROM document_pages p '
+        'JOIN documents d ON d.id = p.document_id ';
+    const live = 'WHERE p.deleted_at IS NULL AND d.deleted_at IS NULL';
+    final rows = await _db
+        .customSelect(
+          '${base}0 AS part $from'
+          'JOIN app_files f ON f.id = p.file_id $live '
+          'UNION ALL '
+          '${base}1 AS part $from'
+          'JOIN app_files f ON f.id = p.thumbnail_file_id $live '
+          'UNION ALL '
+          '${base}2 AS part $from'
+          'JOIN app_files f ON f.id = p.original_file_id $live '
+          'ORDER BY 3, 1, 4, 6',
+        )
+        .get();
+    final missing = <MissingFile>[];
+    for (final row in rows) {
+      final path = row.read<String>('relative_path');
+      var exists = false;
+      try {
+        exists = store.resolve(path).existsSync();
+      } on ArgumentError {
+        // An unsafe stored path is never followed; the record is reported.
+      }
+      if (exists) continue;
+      missing.add(
+        MissingFile(
+          documentId: row.read<String>('document_id'),
+          kind: DocumentKind.fromName(row.read<String>('kind')),
+          merchant: row.readNullable<String>('merchant'),
+          pageNo: row.read<int>('page_no'),
+          part: MissingPart.values[row.read<int>('part')],
+        ),
+      );
+    }
+    return missing;
   }
 
   // --------------------------------------------------------------------

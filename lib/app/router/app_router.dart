@@ -8,9 +8,11 @@ import 'package:finance_planner/features/commitments/presentation/commitments_sc
 import 'package:finance_planner/features/dashboard/presentation/dashboard_screen.dart';
 import 'package:finance_planner/features/documents/presentation/document_detail_screen.dart';
 import 'package:finance_planner/features/documents/presentation/documents_screen.dart';
+import 'package:finance_planner/features/documents/presentation/missing_files_screen.dart';
 import 'package:finance_planner/features/documents/presentation/receipt_review_screen.dart';
 import 'package:finance_planner/features/documents/presentation/scan_receipt_screen.dart';
 import 'package:finance_planner/features/more/presentation/more_screen.dart';
+import 'package:finance_planner/features/reminders/presentation/reminder_settings_screen.dart';
 import 'package:finance_planner/features/settings/presentation/appearance_screen.dart';
 import 'package:finance_planner/features/settings/presentation/settings_screen.dart';
 import 'package:finance_planner/features/transactions/presentation/transaction_form_screen.dart';
@@ -35,6 +37,8 @@ abstract final class AppRoutes {
   static const accounts = '/more/accounts';
   static const settings = '/more/settings';
   static const appearance = '/more/settings/appearance';
+  static const reminders = '/more/settings/reminders';
+  static const missingFiles = '/more/settings/missing-files';
   static const addTransaction = '/add-transaction';
   static const editTransactionPattern = '/transaction/:id';
 
@@ -123,6 +127,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                     GoRoute(
                       path: 'appearance',
                       builder: (context, state) => const AppearanceScreen(),
+                    ),
+                    GoRoute(
+                      path: 'reminders',
+                      builder: (context, state) =>
+                          const ReminderSettingsScreen(),
+                    ),
+                    GoRoute(
+                      path: 'missing-files',
+                      builder: (context, state) => const MissingFilesScreen(),
                     ),
                   ],
                 ),

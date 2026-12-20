@@ -248,3 +248,32 @@ class DuplicateMatch {
   final LedgerDocument document;
   final DuplicateReason reason;
 }
+
+/// Which stored file of a page is missing from the device.
+enum MissingPart {
+  page('Page image'),
+  thumbnail('Thumbnail'),
+  original('Original before editing');
+
+  const MissingPart(this.label);
+  final String label;
+}
+
+/// A file a document refers to that is not on the device any more.
+class MissingFile {
+  const MissingFile({
+    required this.documentId,
+    required this.kind,
+    required this.pageNo,
+    required this.part,
+    this.merchant,
+  });
+
+  final String documentId;
+  final DocumentKind kind;
+  final String? merchant;
+  final int pageNo;
+  final MissingPart part;
+
+  String get documentTitle => merchant ?? 'Unnamed ${kind.label.toLowerCase()}';
+}

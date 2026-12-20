@@ -7,8 +7,10 @@ import 'package:finance_planner/core/widgets/money_text.dart';
 import 'package:finance_planner/features/commitments/data/commitment_providers.dart';
 import 'package:finance_planner/features/commitments/domain/commitment_models.dart';
 import 'package:finance_planner/features/commitments/domain/schedule_status.dart';
+import 'package:finance_planner/features/commitments/presentation/commitment_documents_section.dart';
 import 'package:finance_planner/features/commitments/presentation/commitment_format.dart';
 import 'package:finance_planner/features/commitments/presentation/pay_sheet.dart';
+import 'package:finance_planner/features/reminders/domain/reminder_models.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -331,6 +333,7 @@ class _CommitmentDetailScreenState
           _info('Provider', commitment.provider),
           _info('Payment method', commitment.paymentMethod),
           _info('Notes', commitment.description),
+          _info('Reminders', _reminderText(commitment.reminderJson)),
           if (!commitment.isActive)
             const ListTile(
               leading: Icon(Icons.pause_circle_outline),
@@ -349,6 +352,7 @@ class _CommitmentDetailScreenState
                 _showAllToPay ? 'Show fewer' : 'Show all ${toPay.length}',
               ),
             ),
+          CommitmentDocumentsSection(commitmentId: commitment.id),
           if (history.isNotEmpty) ...[
             const Divider(),
             _heading(context, 'History'),
@@ -390,6 +394,15 @@ class _CommitmentDetailScreenState
             ),
       onTap: () => _openRow(commitment, row, today),
     );
+  }
+
+  static String _reminderText(String? json) {
+    final prefs = CommitmentReminderPrefs.fromJson(json);
+    if (!prefs.enabled) return 'Off';
+    final lead = prefs.leadDays;
+    if (lead == null) return 'On';
+    if (lead == 0) return 'On the due date';
+    return lead == 1 ? 'On, 1 day before' : 'On, $lead days before';
   }
 
   static Widget _info(String label, String? value, {Widget? trailing}) =>

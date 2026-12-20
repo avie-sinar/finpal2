@@ -195,5 +195,21 @@ void main() {
       await save(tester);
       expect(find.text('Enter an amount above zero'), findsOneWidget);
     });
+
+    testWidgets('has reminder controls, on by default', (tester) async {
+      await pump(tester);
+      expect(find.text('Remind me'), findsOneWidget);
+      expect(find.text('Early reminder'), findsOneWidget);
+      expect(find.text('Use my default'), findsOneWidget);
+    });
+
+    testWidgets('turning reminders off hides the early reminder', (
+      tester,
+    ) async {
+      await pump(tester);
+      await tester.tap(find.byType(SwitchListTile));
+      await tester.pumpAndSettle();
+      expect(find.text('Early reminder'), findsNothing);
+    });
   });
 }

@@ -134,6 +134,29 @@ class ScheduleItem {
       outstandingMinor(expectedMinor: expectedMinor, paidMinor: paidMinor);
 }
 
+/// An unpaid due date shown on the dashboard.
+class DueSoonItem {
+  const DueSoonItem({
+    required this.scheduleId,
+    required this.commitmentId,
+    required this.name,
+    required this.currencyCode,
+    required this.dueDate,
+    required this.outstandingMinor,
+    required this.status,
+  });
+
+  final String scheduleId;
+  final String commitmentId;
+  final String name;
+  final String currencyCode;
+  final DateTime dueDate;
+
+  /// What is still to pay on this row; above zero.
+  final int outstandingMinor;
+  final ScheduleStatus status;
+}
+
 class CommitmentDetail {
   const CommitmentDetail({required this.commitment, required this.schedules});
 

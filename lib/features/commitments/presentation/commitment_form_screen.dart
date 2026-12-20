@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:finance_planner/core/dates/local_date.dart';
 import 'package:finance_planner/core/money/money.dart';
 import 'package:finance_planner/features/accounts/data/account_repository.dart';
@@ -9,6 +11,8 @@ import 'package:finance_planner/features/commitments/domain/commitment_models.da
 import 'package:finance_planner/features/commitments/domain/recurrence.dart';
 import 'package:finance_planner/features/commitments/presentation/commitment_format.dart';
 import 'package:finance_planner/features/foundation/data/profile_repository.dart';
+import 'package:finance_planner/features/reminders/data/reminder_service.dart';
+import 'package:finance_planner/features/reminders/domain/reminder_models.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -51,6 +55,11 @@ class _CommitmentFormScreenState extends ConsumerState<CommitmentFormScreen> {
   String? _accountId;
   String? _categoryId;
   String? _paymentMethod;
+  bool _remind = true;
+
+  /// Days before the due date for this commitment; null uses the default
+  /// from Settings > Reminders, 0 means no early reminder.
+  int? _leadOverride;
 
   bool _loading = false;
   bool _notFound = false;
@@ -113,6 +122,9 @@ class _CommitmentFormScreenState extends ConsumerState<CommitmentFormScreen> {
       _accountId = c.accountId;
       _categoryId = c.categoryId;
       _paymentMethod = c.paymentMethod;
+      final prefs = CommitmentReminderPrefs.fromJson(c.reminderJson);
+      _remind = prefs.enabled;
+      _leadOverride = prefs.leadDays;
       _loading = false;
     });
   }
@@ -202,6 +214,9 @@ class _CommitmentFormScreenState extends ConsumerState<CommitmentFormScreen> {
       description: _notes.text,
       provider: _provider.text,
       paymentMethod: _paymentMethod,
+      reminderJson:
+          CommitmentReminderPrefs(enabled: _remind, leadDays: _leadOverride)
+              .toJson(),
     );
   }
 
@@ -227,6 +242,10 @@ class _CommitmentFormScreenState extends ConsumerState<CommitmentFormScreen> {
     }
     if (!mounted) return;
     if (message == null) {
+      if (!_editing && _remind) {
+        // Ask for notification permission once the first reminder exists.
+        unawaited(ref.read(reminderServiceProvider).ensurePermission());
+      }
       context.pop();
     } else {
       setState(() {
@@ -524,6 +543,40 @@ class _CommitmentFormScreenState extends ConsumerState<CommitmentFormScreen> {
               border: OutlineInputBorder(),
             ),
           ),
+          const SizedBox(height: 8),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Remind me'),
+            subtitle: const Text('Notifications before and on the due dates'),
+            value: _remind,
+            onChanged: (value) => setState(() => _remind = value),
+          ),
+          if (_remind)
+            DropdownButtonFormField<int?>(
+              key: ValueKey('lead-$_leadOverride'),
+              initialValue: _leadOverride,
+              decoration: const InputDecoration(
+                labelText: 'Early reminder',
+                border: OutlineInputBorder(),
+              ),
+              items: const [
+                DropdownMenuItem<int?>(
+                  value: null,
+                  child: Text('Use my default'),
+                ),
+                DropdownMenuItem<int?>(value: 0, child: Text('None')),
+                DropdownMenuItem<int?>(value: 1, child: Text('1 day before')),
+                DropdownMenuItem<int?>(value: 2, child: Text('2 days before')),
+                DropdownMenuItem<int?>(value: 3, child: Text('3 days before')),
+                DropdownMenuItem<int?>(value: 5, child: Text('5 days before')),
+                DropdownMenuItem<int?>(value: 7, child: Text('7 days before')),
+                DropdownMenuItem<int?>(
+                  value: 14,
+                  child: Text('14 days before'),
+                ),
+              ],
+              onChanged: (value) => setState(() => _leadOverride = value),
+            ),
           if (_error != null) ...[
             const SizedBox(height: 16),
             Text(_error!, style: TextStyle(color: scheme.error)),
