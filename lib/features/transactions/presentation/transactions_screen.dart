@@ -118,6 +118,30 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
               ],
             ),
           ),
+          if (filter.scopeLabel != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 8, 4),
+              child: Row(
+                children: [
+                  Icon(Icons.filter_alt_outlined,
+                      size: 18, color: scheme.outline),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Showing ${filter.scopeLabel}',
+                      style: Theme.of(context).textTheme.labelLarge,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () => ref
+                        .read(transactionFilterProvider.notifier)
+                        .set(filter.copyWith(clearScope: true)),
+                    child: const Text('Clear'),
+                  ),
+                ],
+              ),
+            ),
           Expanded(
             child: transactions.when(
               loading: () => const Center(child: CircularProgressIndicator()),

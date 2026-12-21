@@ -1,5 +1,4 @@
 import 'package:finance_planner/app/router/app_shell.dart';
-import 'package:finance_planner/core/widgets/placeholder_screen.dart';
 import 'package:finance_planner/features/accounts/presentation/accounts_screen.dart';
 import 'package:finance_planner/features/budgets/presentation/budgets_screen.dart';
 import 'package:finance_planner/features/categories/presentation/categories_screen.dart';
@@ -15,6 +14,7 @@ import 'package:finance_planner/features/documents/presentation/scan_receipt_scr
 import 'package:finance_planner/features/more/presentation/more_screen.dart';
 import 'package:finance_planner/features/planner/presentation/planner_screen.dart';
 import 'package:finance_planner/features/reminders/presentation/reminder_settings_screen.dart';
+import 'package:finance_planner/features/reports/presentation/reports_screen.dart';
 import 'package:finance_planner/features/settings/presentation/appearance_screen.dart';
 import 'package:finance_planner/features/settings/presentation/settings_screen.dart';
 import 'package:finance_planner/features/transactions/presentation/transaction_form_screen.dart';
@@ -58,9 +58,6 @@ abstract final class AppRoutes {
   static String commitment(String id) => '/commitment/$id';
   static String editCommitment(String id) => '/commitment/$id/edit';
 }
-
-Widget _placeholder(String title, String phase, String description) =>
-    PlaceholderScreen(title: title, phase: phase, description: description);
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   return GoRouter(
@@ -109,11 +106,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 ),
                 GoRoute(
                   path: 'reports',
-                  builder: (context, state) => _placeholder(
-                    'Reports',
-                    'Phase 6',
-                    'Charts, comparisons and PDF or CSV export.',
-                  ),
+                  builder: (context, state) => const ReportsScreen(),
                 ),
                 GoRoute(
                   path: 'categories',
