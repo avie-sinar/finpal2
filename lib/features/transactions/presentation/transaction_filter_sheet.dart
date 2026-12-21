@@ -51,6 +51,9 @@ class _TransactionFilterSheetState
               from: from,
               to: to,
               limit: _draft.limit,
+              categoryIds: _draft.categoryIds,
+              uncategorisedOnly: _draft.uncategorisedOnly,
+              scopeLabel: _draft.scopeLabel,
             );
     });
   }

@@ -76,6 +76,16 @@ class TransactionRepository {
       where.write(' AND t.category_id = ?');
       variables.add(Variable.withString(filter.categoryId!));
     }
+    if (filter.categoryIds.isNotEmpty) {
+      final marks = List.filled(filter.categoryIds.length, '?').join(', ');
+      where.write(' AND t.category_id IN ($marks)');
+      for (final id in filter.categoryIds) {
+        variables.add(Variable.withString(id));
+      }
+    }
+    if (filter.uncategorisedOnly) {
+      where.write(' AND t.category_id IS NULL');
+    }
     if (filter.accountId != null) {
       where.write(' AND (t.account_id = ? OR t.to_account_id = ?)');
       variables

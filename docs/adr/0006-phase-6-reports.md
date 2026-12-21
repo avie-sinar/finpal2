@@ -55,6 +55,11 @@
   nothing depends on reading a chart.
 * Export (selected month or year) shares via the system share sheet and
   removes the temporary file afterwards. A CSV with no rows is not shared.
-* Not built: drilling from a category into its transactions, and a custom
-  date range (month and year only).
+* Drill-down: tapping a category row opens Transactions filtered to that
+  month's expenses in the category and its direct subcategories (the same
+  rule the report uses). The uncategorised row opens transactions with no
+  category. The "Other" row stands for several categories and is not
+  tappable. The list shows a "Showing <category>" line with a Clear button;
+  Clear removes the category scope and keeps the period and type.
+* Not built: a custom date range (month and year only).
 * Needs `flutter pub add fl_chart`.

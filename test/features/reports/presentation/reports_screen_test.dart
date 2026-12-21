@@ -8,9 +8,12 @@ import 'package:finance_planner/features/reports/data/report_repository.dart';
 import 'package:finance_planner/features/reports/domain/report_calculator.dart';
 import 'package:finance_planner/features/reports/domain/report_models.dart';
 import 'package:finance_planner/features/reports/presentation/reports_screen.dart';
+import 'package:finance_planner/features/transactions/data/transaction_providers.dart';
+import 'package:finance_planner/features/transactions/domain/ledger_transaction.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 final ThemeData _theme =
@@ -28,6 +31,8 @@ const _labels = {
   'fuel': ReportCategoryLabel(name: 'Fuel'),
 };
 
+const _parentOf = {'food': null, 'fuel': null, 'snacks': 'food'};
+
 SpendingReport _spending({bool empty = false}) {
   final byCategory = empty ? <String?, int>{} : {'food': 7500, 'fuel': 2500};
   return SpendingReport(
@@ -35,8 +40,9 @@ SpendingReport _spending({bool empty = false}) {
     toExclusive: DateTime(2027),
     currencyCode: 'MYR',
     totalMinor: empty ? 0 : 10000,
-    slices: spendingSlices(byCategory, const {}),
+    slices: spendingSlices(byCategory, _parentOf),
     labels: _labels,
+    parentOf: _parentOf,
   );
 }
 
@@ -132,10 +138,20 @@ Future<void> _pump(
     if (exporter != null) reportExporterProvider.overrideWithValue(exporter),
     if (sharer != null) fileSharerProvider.overrideWithValue(sharer),
   ];
+  final router = GoRouter(
+    routes: [
+      GoRoute(path: '/', builder: (_, __) => const ReportsScreen()),
+      GoRoute(
+        path: '/transactions',
+        builder: (_, __) => const Text('transactions screen'),
+      ),
+    ],
+  );
+  addTearDown(router.dispose);
   await tester.pumpWidget(
     ProviderScope(
       overrides: overrides,
-      child: MaterialApp(theme: _theme, home: const ReportsScreen()),
+      child: MaterialApp.router(theme: _theme, routerConfig: router),
     ),
   );
   await tester.pumpAndSettle();
@@ -198,6 +214,47 @@ void main() {
     await tester.tap(find.byTooltip('Previous month'));
     await tester.pumpAndSettle();
     expect(find.text('Nov 2026'), findsOneWidget);
+  });
+
+  group('drill-down', () {
+    testWidgets('a category opens its transactions for the month',
+        (tester) async {
+      await _pump(tester);
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(ReportsScreen)),
+      );
+      // The legend row, not the comparison line below it.
+      await tester.tap(find.text('Groceries').first);
+      await tester.pumpAndSettle();
+      expect(find.text('transactions screen'), findsOneWidget);
+      final filter = container.read(transactionFilterProvider);
+      expect(filter.categoryIds, {'food', 'snacks'});
+      expect(filter.scopeLabel, 'Groceries');
+      expect(filter.type, TxType.expense);
+      expect(filter.from, DateTime(2026, 12));
+      expect(filter.to, DateTime(2026, 12, 31));
+    });
+
+    testWidgets('the Other row is not tappable', (tester) async {
+      // Eight categories: six slices shown, the rest folded into Other.
+      final byCategory = {for (var i = 0; i < 8; i++) 'c$i': 1000 - i * 10};
+      final report = SpendingReport(
+        from: _december,
+        toExclusive: DateTime(2027),
+        currencyCode: 'MYR',
+        totalMinor: byCategory.values.fold(0, (a, b) => a + b),
+        slices: spendingSlices(byCategory, const {}),
+        labels: {
+          for (final id in byCategory.keys)
+            id: ReportCategoryLabel(name: 'Category $id'),
+        },
+      );
+      await _pump(tester, spending: report);
+      await tester.tap(find.text('Other'));
+      await tester.pumpAndSettle();
+      expect(find.text('transactions screen'), findsNothing);
+      expect(find.byType(ReportsScreen), findsOneWidget);
+    });
   });
 
   group('export', () {

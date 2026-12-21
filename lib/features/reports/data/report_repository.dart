@@ -59,6 +59,7 @@ class ReportRepository {
       totalMinor: byCategory.values.fold<int>(0, (a, b) => a + b),
       slices: spendingSlices(byCategory, categories.parentOf),
       labels: categories.labels,
+      parentOf: categories.parentOf,
     );
   }
 

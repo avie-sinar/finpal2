@@ -1,3 +1,4 @@
+import 'package:finance_planner/app/router/app_router.dart';
 import 'package:finance_planner/core/dates/local_date.dart';
 import 'package:finance_planner/core/money/money.dart';
 import 'package:finance_planner/core/theme/app_style.dart';
@@ -7,11 +8,14 @@ import 'package:finance_planner/core/widgets/month_switcher.dart';
 import 'package:finance_planner/features/documents/data/document_exporter.dart';
 import 'package:finance_planner/features/reports/data/report_exporter.dart';
 import 'package:finance_planner/features/reports/data/report_repository.dart';
+import 'package:finance_planner/features/reports/domain/drill_down.dart';
 import 'package:finance_planner/features/reports/domain/report_calculator.dart';
 import 'package:finance_planner/features/reports/domain/report_format.dart';
 import 'package:finance_planner/features/reports/domain/report_models.dart';
 import 'package:finance_planner/features/reports/presentation/report_charts.dart';
+import 'package:finance_planner/features/transactions/data/transaction_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 class ReportsScreen extends ConsumerWidget {
@@ -40,7 +44,15 @@ class ReportsScreen extends ConsumerWidget {
           const SizedBox(height: 12),
           _Loaded<SpendingReport>(
             value: spending,
-            builder: (report) => _SpendingCard(report),
+            builder: (report) => _SpendingCard(
+              report,
+              onSlice: (slice) {
+                final filter = drillDownFilter(slice, report);
+                if (filter == null) return;
+                ref.read(transactionFilterProvider.notifier).set(filter);
+                context.go(AppRoutes.transactions);
+              },
+            ),
           ),
           const SizedBox(height: 12),
           _Loaded<TrendReport>(
@@ -144,9 +156,12 @@ class _TotalsCard extends StatelessWidget {
 }
 
 class _SpendingCard extends StatelessWidget {
-  const _SpendingCard(this.report);
+  const _SpendingCard(this.report, {required this.onSlice});
 
   final SpendingReport report;
+
+  /// Called when a legend row is tapped; the "Other" row is not tappable.
+  final void Function(SpendSlice slice) onSlice;
 
   @override
   Widget build(BuildContext context) {
@@ -162,34 +177,50 @@ class _SpendingCard extends StatelessWidget {
             SpendingDonut(slices: report.slices, colors: colors),
             const SizedBox(height: 12),
             for (var i = 0; i < report.slices.length; i++)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                child: Row(
-                  children: [
-                    _Dot(colors[i]),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        sliceLabel(report.slices[i], report.labels),
-                        overflow: TextOverflow.ellipsis,
+              InkWell(
+                onTap: report.slices[i].kind == SliceKind.other
+                    ? null
+                    : () => onSlice(report.slices[i]),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Row(
+                    children: [
+                      _Dot(colors[i]),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          sliceLabel(report.slices[i], report.labels),
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
-                    ),
-                    MoneyText(
-                      Money(
-                        report.slices[i].totalMinor,
-                        currencyCode: report.currencyCode,
+                      MoneyText(
+                        Money(
+                          report.slices[i].totalMinor,
+                          currencyCode: report.currencyCode,
+                        ),
                       ),
-                    ),
-                    SizedBox(
-                      width: 64,
-                      child: Text(
-                        formatShare(report.slices[i].shareBasisPoints),
-                        textAlign: TextAlign.end,
+                      SizedBox(
+                        width: 64,
+                        child: Text(
+                          formatShare(report.slices[i].shareBasisPoints),
+                          textAlign: TextAlign.end,
+                        ),
                       ),
-                    ),
-                  ],
+                      SizedBox(
+                        width: 20,
+                        child: report.slices[i].kind == SliceKind.other
+                            ? null
+                            : const Icon(Icons.chevron_right, size: 18),
+                      ),
+                    ],
+                  ),
                 ),
               ),
+            const SizedBox(height: 4),
+            Text(
+              'Tap a category to see its transactions.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
           ],
         ],
       ),

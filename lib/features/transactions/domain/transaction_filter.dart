@@ -11,6 +11,9 @@ class TransactionFilter {
     this.from,
     this.to,
     this.limit = defaultLimit,
+    this.categoryIds = const {},
+    this.uncategorisedOnly = false,
+    this.scopeLabel,
   });
 
   /// The current calendar month, the list's starting view.
@@ -32,11 +35,24 @@ class TransactionFilter {
   final DateTime? to;
   final int limit;
 
+  /// Any of these categories (used when a report drills into a category and
+  /// its subcategories). Empty means no restriction.
+  final Set<String> categoryIds;
+
+  /// Only transactions with no category.
+  final bool uncategorisedOnly;
+
+  /// What the list says it is showing when opened from a report, such as a
+  /// category name. Display only; it filters nothing by itself.
+  final String? scopeLabel;
+
   bool get isFiltered =>
       query.trim().isNotEmpty ||
       type != null ||
       categoryId != null ||
-      accountId != null;
+      accountId != null ||
+      categoryIds.isNotEmpty ||
+      uncategorisedOnly;
 
   TransactionFilter copyWith({
     String? query,
@@ -50,6 +66,7 @@ class TransactionFilter {
     bool clearCategory = false,
     bool clearAccount = false,
     bool clearDates = false,
+    bool clearScope = false,
   }) {
     return TransactionFilter(
       query: query ?? this.query,
@@ -59,6 +76,9 @@ class TransactionFilter {
       from: clearDates ? null : (from ?? this.from),
       to: clearDates ? null : (to ?? this.to),
       limit: limit ?? this.limit,
+      categoryIds: clearScope ? const {} : categoryIds,
+      uncategorisedOnly: clearScope ? false : uncategorisedOnly,
+      scopeLabel: clearScope ? null : scopeLabel,
     );
   }
 }

@@ -18,6 +18,7 @@ class SpendingReport {
     required this.totalMinor,
     required this.slices,
     required this.labels,
+    this.parentOf = const {},
   });
 
   final DateTime from;
@@ -26,6 +27,9 @@ class SpendingReport {
   final int totalMinor;
   final List<SpendSlice> slices;
   final Map<String, ReportCategoryLabel> labels;
+
+  /// Each category's parent, so a drill-down can include subcategories.
+  final Map<String, String?> parentOf;
 }
 
 /// Income and expense for consecutive months, oldest first.
