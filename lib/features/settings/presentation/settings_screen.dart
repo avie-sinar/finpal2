@@ -26,6 +26,13 @@ class SettingsScreen extends StatelessWidget {
             onTap: () => context.push(AppRoutes.reminders),
           ),
           ListTile(
+            leading: const Icon(Icons.backup_outlined),
+            title: const Text('Backup & restore'),
+            subtitle: const Text('Save everything to a file, or bring it back'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push(AppRoutes.backup),
+          ),
+          ListTile(
             leading: const Icon(Icons.find_in_page_outlined),
             title: const Text('Check stored files'),
             subtitle: const Text('Find receipts whose files are missing'),
