@@ -46,3 +46,16 @@ are not included.
   screen asks the user to close and reopen the app.
 - Password: at least 8 characters, entered twice when making a backup.
 - `BackupHistory` records each attempt (ok or failed, size, schema version).
+
+## 7c notes (Google Drive)
+- Same encrypted file as the local backup, uploaded to Drive's hidden
+  `appDataFolder` (scope `drive.appdata` only). Google never sees the
+  password or readable data.
+- The three newest backups are kept on Drive; older ones are removed after a
+  new upload succeeds. The screen says so.
+- Restore from Drive downloads the chosen file, then goes through the same
+  password check, preview, confirmation and swap-on-restart as a local file.
+  The downloaded copy is deleted afterwards.
+- `DriveAccess` and `DriveBackupClient` are interfaces; only
+  `google_drive_access.dart` touches Google packages, so tests use fakes.
+- Setup of the Google Cloud project: `docs/google-drive-setup.md`.

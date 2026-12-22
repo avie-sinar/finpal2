@@ -190,30 +190,41 @@ class BackupService {
 
   Future<BackupStatus> status() async {
     final paths = await _paths();
-    final rows = await (_db.select(_db.backupHistory)
-          ..where((t) => t.status.equals('ok'))
-          ..orderBy([(t) => OrderingTerm.desc(t.createdAt)])
-          ..limit(1))
-        .get();
     return BackupStatus(
-      lastBackup: rows.isEmpty
-          ? null
-          : LastBackupInfo(
-              atUtcMillis: rows.single.createdAt,
-              sizeBytes: rows.single.sizeBytes,
-            ),
+      lastBackup: await _latest('local'),
+      lastDriveBackup: await _latest('google_drive'),
       restorePending: await hasPendingRestore(paths),
       hasSafetyCopy: await hasSafetyCopy(paths),
       lastRestore: await lastRestoreOutcome(paths),
     );
   }
 
-  Future<void> _record(String status, int size) async {
+  Future<LastBackupInfo?> _latest(String location) async {
+    final rows = await (_db.select(_db.backupHistory)
+          ..where((t) => t.status.equals('ok'))
+          ..where((t) => t.location.equals(location))
+          ..orderBy([(t) => OrderingTerm.desc(t.createdAt)])
+          ..limit(1))
+        .get();
+    if (rows.isEmpty) return null;
+    return LastBackupInfo(
+      atUtcMillis: rows.single.createdAt,
+      sizeBytes: rows.single.sizeBytes,
+    );
+  }
+
+  /// Notes one attempt in the backup history (`local` or `google_drive`,
+  /// `ok` or `failed`). Never throws.
+  Future<void> recordHistory({
+    required String location,
+    required String status,
+    required int sizeBytes,
+  }) async {
     try {
       await _db.into(_db.backupHistory).insert(
             BackupHistoryCompanion.insert(
-              location: 'local',
-              sizeBytes: size,
+              location: location,
+              sizeBytes: sizeBytes,
               schemaVersion: AppDatabase.currentSchemaVersion,
               status: status,
             ),
@@ -222,6 +233,9 @@ class BackupService {
       _log.error('history', e);
     }
   }
+
+  Future<void> _record(String status, int size) =>
+      recordHistory(location: 'local', status: status, sizeBytes: size);
 }
 
 String _two(int n) => n.toString().padLeft(2, '0');

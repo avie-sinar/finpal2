@@ -1,4 +1,4 @@
-package com.example.finance_planner
+package com.aviesinar.finpal
 
 import io.flutter.embedding.android.FlutterActivity
 

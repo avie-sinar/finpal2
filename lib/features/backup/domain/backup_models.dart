@@ -48,12 +48,14 @@ class LastBackupInfo {
 class BackupStatus {
   const BackupStatus({
     this.lastBackup,
+    this.lastDriveBackup,
     this.restorePending = false,
     this.hasSafetyCopy = false,
     this.lastRestore,
   });
 
   final LastBackupInfo? lastBackup;
+  final LastBackupInfo? lastDriveBackup;
 
   /// A restore is prepared and applies the next time the app starts.
   final bool restorePending;

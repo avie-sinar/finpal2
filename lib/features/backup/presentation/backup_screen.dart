@@ -7,7 +7,11 @@ import 'package:finance_planner/core/errors/result.dart';
 import 'package:finance_planner/core/widgets/app_card.dart';
 import 'package:finance_planner/core/widgets/feedback.dart';
 import 'package:finance_planner/features/backup/data/backup_providers.dart';
+import 'package:finance_planner/features/backup/data/drive_backup_service.dart'
+    show driveBackupsKept;
 import 'package:finance_planner/features/backup/data/restore_swap.dart';
+import 'package:finance_planner/features/backup/domain/backup_models.dart';
+import 'package:finance_planner/features/backup/domain/drive_models.dart';
 import 'package:finance_planner/features/backup/presentation/backup_password_dialog.dart';
 import 'package:finance_planner/features/documents/data/document_exporter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -117,23 +121,129 @@ class BackupScreen extends ConsumerWidget {
       case Err(:final failure):
         showMessage(context, failure.message);
       case Ok(:final value):
-        final confirmed = await confirmAction(
-          context,
-          title: 'Replace everything on this phone?',
-          message:
-              'This backup was made on ${formatBackupTime(value.createdAtUtcMillis)} '
-              'and holds ${value.fileCount} stored '
-              '${value.fileCount == 1 ? 'file' : 'files'}.\n\n'
-              'Everything now on this phone is replaced when you next open '
-              'the app. The current data is kept, so you can go back.',
-          confirmLabel: 'Restore',
-        );
-        if (confirmed) {
-          await service.scheduleRestore();
-        } else {
-          await service.cancelRestore();
-        }
-        ref.invalidate(backupStatusProvider);
+        await _confirmAndSchedule(context, ref, value);
+    }
+  }
+
+  Future<void> _confirmAndSchedule(
+    BuildContext context,
+    WidgetRef ref,
+    BackupSummary summary,
+  ) async {
+    final service = ref.read(backupServiceProvider);
+    final confirmed = await confirmAction(
+      context,
+      title: 'Replace everything on this phone?',
+      message:
+          'This backup was made on ${formatBackupTime(summary.createdAtUtcMillis)} '
+          'and holds ${summary.fileCount} stored '
+          '${summary.fileCount == 1 ? 'file' : 'files'}.\n\n'
+          'Everything now on this phone is replaced when you next open '
+          'the app. The current data is kept, so you can go back.',
+      confirmLabel: 'Restore',
+    );
+    if (confirmed) {
+      await service.scheduleRestore();
+    } else {
+      await service.cancelRestore();
+    }
+    ref.invalidate(backupStatusProvider);
+  }
+
+  Future<void> _connectDrive(BuildContext context, WidgetRef ref) async {
+    try {
+      await ref.read(driveAccessProvider).signIn();
+    } on DriveException catch (e) {
+      if (context.mounted) showMessage(context, e.message);
+    }
+    ref.invalidate(driveAccountProvider);
+  }
+
+  Future<void> _disconnectDrive(BuildContext context, WidgetRef ref) async {
+    final confirmed = await confirmAction(
+      context,
+      title: 'Disconnect Google Drive?',
+      message: 'Backups already in Google Drive stay there. You can connect '
+          'again at any time.',
+      confirmLabel: 'Disconnect',
+    );
+    if (!confirmed) return;
+    await ref.read(driveAccessProvider).signOut();
+    ref.invalidate(driveAccountProvider);
+  }
+
+  Future<void> _backUpToDrive(BuildContext context, WidgetRef ref) async {
+    final password = await showBackupPasswordDialog(context, confirm: true);
+    if (password == null || !context.mounted) return;
+    final result = await _withProgress(
+      context,
+      'Making your backup and sending it to Google Drive.',
+      () => ref.read(driveBackupServiceProvider).backUp(password),
+    );
+    ref.invalidate(backupStatusProvider);
+    if (!context.mounted) return;
+    showMessage(
+      context,
+      switch (result) {
+        Err(:final failure) => failure.message,
+        Ok() => 'Backed up to Google Drive.',
+      },
+    );
+  }
+
+  Future<void> _restoreFromDrive(BuildContext context, WidgetRef ref) async {
+    final service = ref.read(driveBackupServiceProvider);
+    final listed = await _withProgress(
+      context,
+      'Looking in Google Drive.',
+      service.list,
+    );
+    if (!context.mounted) return;
+    final List<DriveBackupFile> files;
+    switch (listed) {
+      case Err(:final failure):
+        showMessage(context, failure.message);
+        return;
+      case Ok(:final value):
+        files = value;
+    }
+    if (files.isEmpty) {
+      showMessage(context, 'There are no backups in Google Drive yet.');
+      return;
+    }
+    final chosen = await showModalBottomSheet<DriveBackupFile>(
+      context: context,
+      builder: (sheetContext) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            const ListTile(title: Text('Choose a backup')),
+            for (final file in files)
+              ListTile(
+                leading: const Icon(Icons.cloud_outlined),
+                title: Text(formatBackupTime(file.modifiedUtcMillis)),
+                subtitle: Text(formatBackupSize(file.sizeBytes)),
+                onTap: () => Navigator.of(sheetContext).pop(file),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (chosen == null || !context.mounted) return;
+    final password = await showBackupPasswordDialog(context, confirm: false);
+    if (password == null || !context.mounted) return;
+    final result = await _withProgress(
+      context,
+      'Downloading and checking the backup.',
+      () => service.prepareRestore(chosen, password),
+    );
+    ref.invalidate(backupStatusProvider);
+    if (!context.mounted) return;
+    switch (result) {
+      case Err(:final failure):
+        showMessage(context, failure.message);
+      case Ok(:final value):
+        await _confirmAndSchedule(context, ref, value);
     }
   }
 
@@ -259,8 +369,91 @@ class BackupScreen extends ConsumerWidget {
                 ],
               ),
             ),
+            const SizedBox(height: 12),
+            _DriveCard(
+              status: status,
+              onConnect: () => _connectDrive(context, ref),
+              onDisconnect: () => _disconnectDrive(context, ref),
+              onBackUp: () => _backUpToDrive(context, ref),
+              onRestore: () => _restoreFromDrive(context, ref),
+            ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _DriveCard extends ConsumerWidget {
+  const _DriveCard({
+    required this.status,
+    required this.onConnect,
+    required this.onDisconnect,
+    required this.onBackUp,
+    required this.onRestore,
+  });
+
+  final BackupStatus status;
+  final VoidCallback onConnect;
+  final VoidCallback onDisconnect;
+  final VoidCallback onBackUp;
+  final VoidCallback onRestore;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final textTheme = Theme.of(context).textTheme;
+    final account = ref.watch(driveAccountProvider).value;
+    final last = status.lastDriveBackup;
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Google Drive', style: textTheme.titleMedium),
+          const SizedBox(height: 4),
+          Text(
+            'Keep backups in a hidden folder in your Google Drive that only '
+            'this app can see. The file is locked with your password before '
+            'it leaves the phone, and the $driveBackupsKept most recent '
+            'backups are kept.',
+            style: textTheme.bodySmall,
+          ),
+          const SizedBox(height: 8),
+          if (account == null)
+            OutlinedButton.icon(
+              onPressed: onConnect,
+              icon: const Icon(Icons.login),
+              label: const Text('Connect Google Drive'),
+            )
+          else ...[
+            Text('Connected as $account'),
+            if (last != null)
+              Text(
+                'Last Drive backup: ${formatBackupTime(last.atUtcMillis)}',
+                style: textTheme.bodySmall,
+              ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                FilledButton.icon(
+                  onPressed: onBackUp,
+                  icon: const Icon(Icons.cloud_upload_outlined),
+                  label: const Text('Back up to Drive'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: onRestore,
+                  icon: const Icon(Icons.cloud_download_outlined),
+                  label: const Text('Restore from Drive'),
+                ),
+                TextButton(
+                  onPressed: onDisconnect,
+                  child: const Text('Disconnect'),
+                ),
+              ],
+            ),
+          ],
+        ],
       ),
     );
   }
