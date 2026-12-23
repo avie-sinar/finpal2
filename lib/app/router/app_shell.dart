@@ -4,8 +4,9 @@ import 'package:finance_planner/core/theme/app_style.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Index of the "More" tab, which does not show the quick-action button.
-const int _moreTabIndex = 4;
+/// Tabs that show no quick-action button: Documents has its own "Add receipt"
+/// button (two buttons would overlap) and More has nothing to add.
+const Set<int> _tabsWithoutQuickAction = {2, 4};
 
 class AppShell extends StatelessWidget {
   const AppShell({required this.shell, super.key});
@@ -16,7 +17,7 @@ class AppShell extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       body: shell,
-      floatingActionButton: shell.currentIndex == _moreTabIndex
+      floatingActionButton: _tabsWithoutQuickAction.contains(shell.currentIndex)
           ? null
           : FloatingActionButton(
               tooltip: 'Quick actions',
