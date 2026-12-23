@@ -103,9 +103,9 @@ class _Heading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: Text(text, style: Theme.of(context).textTheme.titleMedium),
-      );
+    padding: const EdgeInsets.only(bottom: 12),
+    child: Text(text, style: Theme.of(context).textTheme.titleMedium),
+  );
 }
 
 class _Dot extends StatelessWidget {
@@ -115,10 +115,10 @@ class _Dot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        width: 12,
-        height: 12,
-        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-      );
+    width: 12,
+    height: 12,
+    decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+  );
 }
 
 class _TotalsCard extends StatelessWidget {
@@ -130,19 +130,19 @@ class _TotalsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final totals = report.points.last;
     Widget column(String label, int minor, MoneyTone tone) => Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(label, style: Theme.of(context).textTheme.labelMedium),
-              const SizedBox(height: 4),
-              MoneyText(
-                Money(minor, currencyCode: report.currencyCode),
-                tone: tone,
-                style: Theme.of(context).textTheme.titleSmall,
-              ),
-            ],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: Theme.of(context).textTheme.labelMedium),
+          const SizedBox(height: 4),
+          MoneyText(
+            Money(minor, currencyCode: report.currencyCode),
+            tone: tone,
+            style: Theme.of(context).textTheme.titleSmall,
           ),
-        );
+        ],
+      ),
+    );
     return AppCard(
       child: Row(
         children: [
@@ -343,7 +343,7 @@ class _ComparisonCard extends StatelessWidget {
                             change.categoryId == null
                                 ? 'Uncategorised'
                                 : report.labels[change.categoryId]?.name ??
-                                    'Unknown',
+                                      'Unknown',
                             overflow: TextOverflow.ellipsis,
                           ),
                           Text(
@@ -364,8 +364,8 @@ class _ComparisonCard extends StatelessWidget {
                           color: change.changeMinor > 0
                               ? finance.expense
                               : change.changeMinor < 0
-                                  ? finance.income
-                                  : null,
+                              ? finance.income
+                              : null,
                         ),
                       ),
                     ),

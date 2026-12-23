@@ -7,8 +7,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-final ThemeData _theme =
-    AppTheme.build(const AppearanceSettings(), Brightness.light);
+final ThemeData _theme = AppTheme.build(
+  const AppearanceSettings(),
+  Brightness.light,
+);
 
 Future<void> _pump(
   WidgetTester tester, {
@@ -77,8 +79,9 @@ void main() {
     expect(find.textContaining('never amounts'), findsOneWidget);
   });
 
-  testWidgets('has budget alert switches without time controls',
-      (tester) async {
+  testWidgets('has budget alert switches without time controls', (
+    tester,
+  ) async {
     await _pump(tester, allowed: true);
     expect(find.text('Budget alerts'), findsOneWidget);
     expect(find.text('At 80% of the limit'), findsOneWidget);

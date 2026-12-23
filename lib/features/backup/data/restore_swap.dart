@@ -110,8 +110,9 @@ Future<RestoreOutcome?> lastRestoreOutcome(BackupPaths paths) async {
   try {
     final json = jsonDecode(await paths.outcomeFile.readAsString());
     if (json is! Map<String, Object?>) return null;
-    final status =
-        RestoreStatus.values.firstWhere((s) => s.name == json['status']);
+    final status = RestoreStatus.values.firstWhere(
+      (s) => s.name == json['status'],
+    );
     final at = json['at'];
     return at is int ? RestoreOutcome(status, at) : null;
   } on Object {
@@ -134,8 +135,10 @@ Future<RestoreOutcome?> applyPendingRestore(
   final clock = now ?? DateTime.now;
 
   Future<RestoreOutcome> finish(RestoreStatus status) async {
-    final outcome =
-        RestoreOutcome(status, clock().toUtc().millisecondsSinceEpoch);
+    final outcome = RestoreOutcome(
+      status,
+      clock().toUtc().millisecondsSinceEpoch,
+    );
     try {
       await paths.outcomeFile.writeAsString(
         jsonEncode({'status': status.name, 'at': outcome.atUtcMillis}),
@@ -199,10 +202,7 @@ Future<RestoreOutcome?> applyPendingRestore(
 
     await onStep?.call('install');
     await paths.database.parent.create(recursive: true);
-    await _move(
-      File(p.join(sourceDir.path, _dbName)),
-      paths.database.path,
-    );
+    await _move(File(p.join(sourceDir.path, _dbName)), paths.database.path);
     final store = Directory(p.join(sourceDir.path, _storeName));
     if (await store.exists()) await _move(store, paths.filesRoot.path);
 
@@ -221,11 +221,13 @@ Future<RestoreOutcome?> applyPendingRestore(
 }
 
 Future<void> _writeMarker(
-        BackupPaths paths, RestoreSource source, String phase) =>
-    paths.marker.writeAsString(
-      jsonEncode({'source': source.name, 'phase': phase}),
-      flush: true,
-    );
+  BackupPaths paths,
+  RestoreSource source,
+  String phase,
+) => paths.marker.writeAsString(
+  jsonEncode({'source': source.name, 'phase': phase}),
+  flush: true,
+);
 
 /// After a successful swap: the data that was live becomes the safety copy
 /// (replacing the older one) and the used source folder goes away.

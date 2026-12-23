@@ -3,11 +3,7 @@ import 'dart:ui';
 /// A named starting colour. The full light and dark colour schemes are
 /// derived from [seed] with Material 3 tonal palettes.
 class ThemePreset {
-  const ThemePreset({
-    required this.id,
-    required this.name,
-    required this.seed,
-  });
+  const ThemePreset({required this.id, required this.name, required this.seed});
 
   final String id;
   final String name;

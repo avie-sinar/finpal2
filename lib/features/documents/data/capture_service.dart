@@ -30,7 +30,7 @@ abstract interface class ReceiptCaptureService {
 
 class PluginCaptureService implements ReceiptCaptureService {
   PluginCaptureService({ImagePicker? picker})
-      : _picker = picker ?? ImagePicker();
+    : _picker = picker ?? ImagePicker();
 
   final ImagePicker _picker;
 

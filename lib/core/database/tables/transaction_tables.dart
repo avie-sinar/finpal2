@@ -7,9 +7,8 @@ import 'package:finance_planner/core/database/tables/foundation_tables.dart';
 @DataClassName('TransactionRow')
 class Transactions extends Table with SyncColumns {
   TextColumn get title => text()();
-  TextColumn get txType => text().check(
-        txType.isIn(const ['income', 'expense', 'transfer']),
-      )();
+  TextColumn get txType =>
+      text().check(txType.isIn(const ['income', 'expense', 'transfer']))();
 
   /// Amount in [currencyCode]'s minor units. Stored independently of items.
   IntColumn get amountMinor =>
@@ -17,10 +16,9 @@ class Transactions extends Table with SyncColumns {
   TextColumn get currencyCode => text().withDefault(const Constant('MYR'))();
 
   /// Rate to the user's default currency, in millionths (1.0 = 1000000).
-  IntColumn get exchangeRateMicro =>
-      integer().withDefault(const Constant(1000000)).check(
-            exchangeRateMicro.isBiggerThanValue(0),
-          )();
+  IntColumn get exchangeRateMicro => integer()
+      .withDefault(const Constant(1000000))
+      .check(exchangeRateMicro.isBiggerThanValue(0))();
 
   /// Value in the default currency, used by reports and budgets.
   IntColumn get baseAmountMinor =>
@@ -35,28 +33,34 @@ class Transactions extends Table with SyncColumns {
 
   /// Local calendar day, `YYYY-MM-DD`.
   TextColumn get occurredOn => text()();
-  TextColumn get categoryId => text()
-      .nullable()
-      .references(Categories, #id, onDelete: KeyAction.restrict)();
-  TextColumn get accountId => text()
-      .nullable()
-      .references(Accounts, #id, onDelete: KeyAction.restrict)();
-  TextColumn get toAccountId => text()
-      .nullable()
-      .references(Accounts, #id, onDelete: KeyAction.restrict)();
+  TextColumn get categoryId => text().nullable().references(
+    Categories,
+    #id,
+    onDelete: KeyAction.restrict,
+  )();
+  TextColumn get accountId => text().nullable().references(
+    Accounts,
+    #id,
+    onDelete: KeyAction.restrict,
+  )();
+  TextColumn get toAccountId => text().nullable().references(
+    Accounts,
+    #id,
+    onDelete: KeyAction.restrict,
+  )();
   TextColumn get paymentMethod => text().nullable()();
   TextColumn get notes => text().nullable()();
 
   @override
   List<String> get customConstraints => const [
-        'FOREIGN KEY (category_id) REFERENCES categories (id) ON DELETE RESTRICT',
-        'FOREIGN KEY (account_id) REFERENCES accounts (id) ON DELETE RESTRICT',
-        'FOREIGN KEY (to_account_id) REFERENCES accounts (id) ON DELETE RESTRICT',
-        // A transfer has a destination account; income and expense do not.
-        "CHECK ((tx_type = 'transfer') = (to_account_id IS NOT NULL))",
-        // A transfer has no category.
-        "CHECK (tx_type <> 'transfer' OR category_id IS NULL)",
-      ];
+    'FOREIGN KEY (category_id) REFERENCES categories (id) ON DELETE RESTRICT',
+    'FOREIGN KEY (account_id) REFERENCES accounts (id) ON DELETE RESTRICT',
+    'FOREIGN KEY (to_account_id) REFERENCES accounts (id) ON DELETE RESTRICT',
+    // A transfer has a destination account; income and expense do not.
+    "CHECK ((tx_type = 'transfer') = (to_account_id IS NOT NULL))",
+    // A transfer has no category.
+    "CHECK (tx_type <> 'transfer' OR category_id IS NULL)",
+  ];
 
   @override
   Set<Column> get primaryKey => {id};
@@ -75,9 +79,11 @@ class TransactionItems extends Table with SyncColumns {
   IntColumn get totalMinor => integer()();
 
   /// Null means "inherits the parent transaction's category" in reports.
-  TextColumn get categoryId => text()
-      .nullable()
-      .references(Categories, #id, onDelete: KeyAction.restrict)();
+  TextColumn get categoryId => text().nullable().references(
+    Categories,
+    #id,
+    onDelete: KeyAction.restrict,
+  )();
   TextColumn get notes => text().nullable()();
 
   @override
@@ -86,7 +92,7 @@ class TransactionItems extends Table with SyncColumns {
   // Declared explicitly so SQLite enforces them (see ADR 0001).
   @override
   List<String> get customConstraints => const [
-        'FOREIGN KEY (transaction_id) REFERENCES transactions (id) ON DELETE CASCADE',
-        'FOREIGN KEY (category_id) REFERENCES categories (id) ON DELETE RESTRICT',
-      ];
+    'FOREIGN KEY (transaction_id) REFERENCES transactions (id) ON DELETE CASCADE',
+    'FOREIGN KEY (category_id) REFERENCES categories (id) ON DELETE RESTRICT',
+  ];
 }

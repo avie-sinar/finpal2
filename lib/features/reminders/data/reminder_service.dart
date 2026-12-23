@@ -19,10 +19,10 @@ class ReminderService {
     required CommitmentRepository commitments,
     required ReminderScheduler scheduler,
     DateTime Function()? clock,
-  })  : _settings = settings,
-        _commitments = commitments,
-        _scheduler = scheduler,
-        _clock = clock ?? DateTime.now;
+  }) : _settings = settings,
+       _commitments = commitments,
+       _scheduler = scheduler,
+       _clock = clock ?? DateTime.now;
 
   /// How far ahead due dates are considered. The planner then keeps only the
   /// nearest reminders, so this just bounds the query.
@@ -104,8 +104,10 @@ final reminderAutoSyncProvider = Provider<void>((ref) {
   Timer? timer;
   void schedule() {
     timer?.cancel();
-    timer =
-        Timer(const Duration(seconds: 1), () => unawaited(service.replan()));
+    timer = Timer(
+      const Duration(seconds: 1),
+      () => unawaited(service.replan()),
+    );
   }
 
   ref
@@ -126,15 +128,11 @@ void startReminders(Ref ref, {required void Function(String) open}) {
     final subscription = scheduler.taps.listen(open);
     ref.onDispose(subscription.cancel);
     unawaited(
-      scheduler.launchCommitmentId().then<void>(
-        (id) {
-          if (id == null) return;
-          // Let the first frame build so the router can take the push.
-          Future<void>.delayed(
-              const Duration(milliseconds: 300), () => open(id));
-        },
-        onError: (Object _) {},
-      ),
+      scheduler.launchCommitmentId().then<void>((id) {
+        if (id == null) return;
+        // Let the first frame build so the router can take the push.
+        Future<void>.delayed(const Duration(milliseconds: 300), () => open(id));
+      }, onError: (Object _) {}),
     );
   } on Object {
     // Reminders are optional; the app works without them.

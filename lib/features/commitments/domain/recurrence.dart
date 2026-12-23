@@ -12,9 +12,9 @@ enum RecurrenceUnit {
   final String dbName;
 
   static RecurrenceUnit fromDb(String name) => RecurrenceUnit.values.firstWhere(
-        (u) => u.dbName == name,
-        orElse: () => throw FormatException('Unknown recurrence unit', name),
-      );
+    (u) => u.dbName == name,
+    orElse: () => throw FormatException('Unknown recurrence unit', name),
+  );
 }
 
 /// The label shown for a commitment's frequency (`commitments.frequency`).
@@ -58,19 +58,19 @@ class RecurrenceRule {
     this.byWeekday,
     this.occurrenceCount,
     this.untilDate,
-  })  : assert(interval >= 1, 'interval must be at least 1'),
-        assert(
-          byMonthDay == null || (byMonthDay >= 1 && byMonthDay <= 31),
-          'byMonthDay must be 1..31',
-        ),
-        assert(
-          byWeekday == null || (byWeekday >= 1 && byWeekday <= 7),
-          'byWeekday must be 1..7',
-        ),
-        assert(
-          occurrenceCount == null || occurrenceCount >= 1,
-          'occurrenceCount must be at least 1',
-        );
+  }) : assert(interval >= 1, 'interval must be at least 1'),
+       assert(
+         byMonthDay == null || (byMonthDay >= 1 && byMonthDay <= 31),
+         'byMonthDay must be 1..31',
+       ),
+       assert(
+         byWeekday == null || (byWeekday >= 1 && byWeekday <= 7),
+         'byWeekday must be 1..7',
+       ),
+       assert(
+         occurrenceCount == null || occurrenceCount >= 1,
+         'occurrenceCount must be at least 1',
+       );
 
   const RecurrenceRule.oneTime() : this(unit: RecurrenceUnit.oneTime);
 
@@ -85,15 +85,15 @@ class RecurrenceRule {
   }) {
     final untilDate = until == null ? null : formatIsoDate(until);
     RecurrenceRule make(RecurrenceUnit unit, int interval) => RecurrenceRule(
-          unit: unit,
-          interval: interval,
-          byMonthDay:
-              unit == RecurrenceUnit.monthly || unit == RecurrenceUnit.yearly
-                  ? dueDay
-                  : null,
-          occurrenceCount: occurrenceCount,
-          untilDate: untilDate,
-        );
+      unit: unit,
+      interval: interval,
+      byMonthDay:
+          unit == RecurrenceUnit.monthly || unit == RecurrenceUnit.yearly
+          ? dueDay
+          : null,
+      occurrenceCount: occurrenceCount,
+      untilDate: untilDate,
+    );
     return switch (frequency) {
       CommitmentFrequency.oneTime => const RecurrenceRule.oneTime(),
       CommitmentFrequency.weekly => make(RecurrenceUnit.weekly, 1),
@@ -102,8 +102,9 @@ class RecurrenceRule {
       CommitmentFrequency.quarterly => make(RecurrenceUnit.monthly, 3),
       CommitmentFrequency.halfYearly => make(RecurrenceUnit.monthly, 6),
       CommitmentFrequency.yearly => make(RecurrenceUnit.yearly, 1),
-      CommitmentFrequency.custom => custom ??
-          (throw ArgumentError('A custom frequency needs its own rule')),
+      CommitmentFrequency.custom =>
+        custom ??
+            (throw ArgumentError('A custom frequency needs its own rule')),
     };
   }
 
@@ -128,13 +129,13 @@ class RecurrenceRule {
 
   @override
   int get hashCode => Object.hash(
-        unit,
-        interval,
-        byMonthDay,
-        byWeekday,
-        occurrenceCount,
-        untilDate,
-      );
+    unit,
+    interval,
+    byMonthDay,
+    byWeekday,
+    occurrenceCount,
+    untilDate,
+  );
 }
 
 /// Adds [months] to [date], clamping the day to the target month's length.

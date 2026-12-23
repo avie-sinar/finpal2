@@ -23,25 +23,28 @@ void main() {
   var clock = DateTime.utc(2026, 12, 22, 8, 30);
 
   BackupService service({BackgroundRunner runner = _inPlace}) => BackupService(
-        database: db,
-        paths: () async => paths,
-        runner: runner,
-        kdfIterations: 1000,
-        chunkSize: 4096,
-        now: () => clock,
+    database: db,
+    paths: () async => paths,
+    runner: runner,
+    kdfIterations: 1000,
+    chunkSize: 4096,
+    now: () => clock,
+  );
+
+  Future<void> setPref(AppDatabase d, String key, String value) => d
+      .into(d.applicationPreferences)
+      .insert(
+        ApplicationPreferencesCompanion.insert(key: key, valueJson: value),
+        mode: InsertMode.insertOrReplace,
       );
 
-  Future<void> setPref(AppDatabase d, String key, String value) =>
-      d.into(d.applicationPreferences).insert(
-            ApplicationPreferencesCompanion.insert(key: key, valueJson: value),
-            mode: InsertMode.insertOrReplace,
-          );
-
   Future<String?> pref(AppDatabase d, String key) async {
-    final rows = await d.customSelect(
-      'SELECT value_json FROM application_preferences WHERE "key" = ?',
-      variables: [Variable.withString(key)],
-    ).get();
+    final rows = await d
+        .customSelect(
+          'SELECT value_json FROM application_preferences WHERE "key" = ?',
+          variables: [Variable.withString(key)],
+        )
+        .get();
     return rows.isEmpty ? null : rows.single.read<String>('value_json');
   }
 
@@ -92,10 +95,7 @@ void main() {
       );
       expect(made.fileCount, 1);
       expect(made.sizeBytes, File(made.path).lengthSync());
-      expect(
-        made.createdAtUtcMillis,
-        clock.millisecondsSinceEpoch,
-      );
+      expect(made.createdAtUtcMillis, clock.millisecondsSinceEpoch);
       expect(Directory('${paths.workRoot.path}/tmp').existsSync(), isFalse);
 
       final status = await service().status();
@@ -160,9 +160,10 @@ void main() {
     test('preparing changes nothing until it is scheduled', () async {
       final file = await makeBackup();
       await setPref(db, 'greeting', '"changed"');
-      final summary = ((await service().prepareRestore(file, _password))
-              as Ok<BackupSummary>)
-          .value;
+      final summary =
+          ((await service().prepareRestore(file, _password))
+                  as Ok<BackupSummary>)
+              .value;
       expect(summary.fileCount, 1);
       expect(summary.createdAtUtcMillis, clock.millisecondsSinceEpoch);
       expect(await pref(db, 'greeting'), '"changed"');

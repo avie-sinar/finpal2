@@ -11,10 +11,12 @@ const _parents = <String, String?>{
 void main() {
   group('rollUp', () {
     test('subcategories are reported under their parent', () {
-      final rolled = rollUp(
-        {'food': 5000, 'cafe': 3000, 'fuel': 1000, null: 200},
-        _parents,
-      );
+      final rolled = rollUp({
+        'food': 5000,
+        'cafe': 3000,
+        'fuel': 1000,
+        null: 200,
+      }, _parents);
       expect(rolled, {'food': 8000, 'fuel': 1000, null: 200});
     });
 
@@ -25,10 +27,11 @@ void main() {
 
   group('spendingSlices', () {
     test('largest first, with shares of the whole', () {
-      final slices = spendingSlices(
-        {'food': 6000, 'fuel': 3000, 'fun': 1000},
-        _parents,
-      );
+      final slices = spendingSlices({
+        'food': 6000,
+        'fuel': 3000,
+        'fun': 1000,
+      }, _parents);
       expect(slices.map((s) => s.categoryId), ['food', 'fuel', 'fun']);
       expect(slices.map((s) => s.shareBasisPoints), [6000, 3000, 1000]);
       expect(slices.every((s) => s.kind == SliceKind.category), isTrue);

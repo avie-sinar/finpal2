@@ -12,8 +12,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-final ThemeData _theme =
-    AppTheme.build(const AppearanceSettings(), Brightness.light);
+final ThemeData _theme = AppTheme.build(
+  const AppearanceSettings(),
+  Brightness.light,
+);
 
 class _FakeAccess implements DriveAccess {
   _FakeAccess(this.account);
@@ -92,14 +94,16 @@ void main() {
       await _open(
         tester,
         BackupStatus(
-            lastBackup: LastBackupInfo(atUtcMillis: at, sizeBytes: 2048)),
+          lastBackup: LastBackupInfo(atUtcMillis: at, sizeBytes: 2048),
+        ),
       );
       expect(find.textContaining('Last backup:'), findsOneWidget);
       expect(find.textContaining('2 KB'), findsOneWidget);
     });
 
-    testWidgets('a prepared restore asks for a restart and can be cancelled',
-        (tester) async {
+    testWidgets('a prepared restore asks for a restart and can be cancelled', (
+      tester,
+    ) async {
       final service = await _open(
         tester,
         const BackupStatus(restorePending: true, hasSafetyCopy: true),
@@ -133,8 +137,9 @@ void main() {
   });
 
   group('Google Drive', () {
-    testWidgets('offers to connect when no account is connected',
-        (tester) async {
+    testWidgets('offers to connect when no account is connected', (
+      tester,
+    ) async {
       await _open(tester, const BackupStatus());
       expect(find.text('Connect Google Drive'), findsOneWidget);
       expect(find.text('Back up to Drive'), findsNothing);
@@ -162,8 +167,10 @@ void main() {
   });
 
   group('the password dialog', () {
-    Future<void> openDialog(WidgetTester tester,
-        {required bool confirm}) async {
+    Future<void> openDialog(
+      WidgetTester tester, {
+      required bool confirm,
+    }) async {
       await tester.pumpWidget(
         MaterialApp(
           home: Builder(
@@ -182,7 +189,9 @@ void main() {
     testWidgets('a short password is refused', (tester) async {
       await openDialog(tester, confirm: true);
       await tester.enterText(
-          find.widgetWithText(TextField, 'Password'), 'short');
+        find.widgetWithText(TextField, 'Password'),
+        'short',
+      );
       await tester.tap(find.text('Make backup'));
       await tester.pumpAndSettle();
       expect(find.text('Use at least 8 characters.'), findsOneWidget);
@@ -191,9 +200,13 @@ void main() {
     testWidgets('two different passwords are refused', (tester) async {
       await openDialog(tester, confirm: true);
       await tester.enterText(
-          find.widgetWithText(TextField, 'Password'), 'long enough one');
+        find.widgetWithText(TextField, 'Password'),
+        'long enough one',
+      );
       await tester.enterText(
-          find.widgetWithText(TextField, 'Password again'), 'long enough two');
+        find.widgetWithText(TextField, 'Password again'),
+        'long enough two',
+      );
       await tester.tap(find.text('Make backup'));
       await tester.pumpAndSettle();
       expect(find.text('The two passwords are not the same.'), findsOneWidget);
@@ -202,16 +215,21 @@ void main() {
     testWidgets('matching passwords close the dialog', (tester) async {
       await openDialog(tester, confirm: true);
       await tester.enterText(
-          find.widgetWithText(TextField, 'Password'), 'long enough one');
+        find.widgetWithText(TextField, 'Password'),
+        'long enough one',
+      );
       await tester.enterText(
-          find.widgetWithText(TextField, 'Password again'), 'long enough one');
+        find.widgetWithText(TextField, 'Password again'),
+        'long enough one',
+      );
       await tester.tap(find.text('Make backup'));
       await tester.pumpAndSettle();
       expect(find.byType(AlertDialog), findsNothing);
     });
 
-    testWidgets('opening a backup asks once and needs something',
-        (tester) async {
+    testWidgets('opening a backup asks once and needs something', (
+      tester,
+    ) async {
       await openDialog(tester, confirm: false);
       expect(find.widgetWithText(TextField, 'Password again'), findsNothing);
       await tester.tap(find.text('Open'));

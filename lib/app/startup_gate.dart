@@ -31,7 +31,9 @@ final databaseReadyProvider = FutureProvider<void>((ref) async {
   startReminders(
     ref,
     open: (payload) => unawaited(
-      ref.read(appRouterProvider).push<void>(
+      ref
+          .read(appRouterProvider)
+          .push<void>(
             payload == budgetsPayload
                 ? AppRoutes.budgets
                 : AppRoutes.commitment(payload),
@@ -59,9 +61,8 @@ class StartupGate extends ConsumerWidget {
     final ready = ref.watch(databaseReadyProvider);
     return ready.when(
       data: (_) => child,
-      loading: () => const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      ),
+      loading: () =>
+          const Scaffold(body: Center(child: CircularProgressIndicator())),
       error: (error, stack) => Scaffold(
         body: Center(
           child: Padding(

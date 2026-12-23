@@ -28,21 +28,28 @@ void main() {
     });
 
     test('reads a label whose amount is on the next line', () {
-      expect(_parse(['SHOP ONE', 'GRAND TOTAL', 'RM 12.30']).totalMinor?.value,
-          1230);
+      expect(
+        _parse(['SHOP ONE', 'GRAND TOTAL', 'RM 12.30']).totalMinor?.value,
+        1230,
+      );
     });
   });
 
   group('total', () {
     test('does not mistake "TOTAL QTY" for the total', () {
       expect(
-          _parse(['SHOP ONE', 'TOTAL QTY 3', 'TOTAL 8.00']).totalMinor?.value,
-          800);
+        _parse(['SHOP ONE', 'TOTAL QTY 3', 'TOTAL 8.00']).totalMinor?.value,
+        800,
+      );
     });
 
     test('falls back to cash minus change with low confidence', () {
-      final r =
-          _parse(['SHOP ONE', 'ITEM A 5.00', 'CASH 10.00', 'CHANGE 4.50']);
+      final r = _parse([
+        'SHOP ONE',
+        'ITEM A 5.00',
+        'CASH 10.00',
+        'CHANGE 4.50',
+      ]);
       expect(r.totalMinor?.value, 550);
       expect(r.totalMinor!.confidence, lessThan(0.7));
     });
@@ -163,8 +170,10 @@ void main() {
     });
 
     test('rejects a one- or two-digit "number"', () {
-      expect(_parse(['SHOP ONE', 'Order no 12', 'TOTAL 1.00']).documentNumber,
-          isNull);
+      expect(
+        _parse(['SHOP ONE', 'Order no 12', 'TOTAL 1.00']).documentNumber,
+        isNull,
+      );
     });
 
     test('prefers the "Paid to" line for the merchant', () {
@@ -202,8 +211,12 @@ void main() {
     });
 
     test('gives a single-amount item only middling confidence', () {
-      final r =
-          _parse(['SHOP ONE', 'ITEM A 5.00', 'CASH 10.00', 'CHANGE 4.50']);
+      final r = _parse([
+        'SHOP ONE',
+        'ITEM A 5.00',
+        'CASH 10.00',
+        'CHANGE 4.50',
+      ]);
       expect(r.items.single.confidence, lessThan(0.7));
     });
   });

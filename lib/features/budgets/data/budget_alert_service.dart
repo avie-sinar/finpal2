@@ -25,11 +25,16 @@ class BudgetAlertStore {
 
   Future<Map<String, BudgetStatus>> sentFor(String month) async {
     final prefix = _prefix(month);
-    final rows = await _db.customSelect(
-      'SELECT "key", value_json FROM application_preferences '
-      'WHERE deleted_at IS NULL AND substr("key", 1, ?) = ?',
-      variables: [Variable.withInt(prefix.length), Variable.withString(prefix)],
-    ).get();
+    final rows = await _db
+        .customSelect(
+          'SELECT "key", value_json FROM application_preferences '
+          'WHERE deleted_at IS NULL AND substr("key", 1, ?) = ?',
+          variables: [
+            Variable.withInt(prefix.length),
+            Variable.withString(prefix),
+          ],
+        )
+        .get();
     final result = <String, BudgetStatus>{};
     for (final row in rows) {
       final categoryId = row.read<String>('key').substring(prefix.length);
@@ -50,13 +55,17 @@ class BudgetAlertStore {
   ) async {
     final key = '${_prefix(month)}$categoryId';
     final value = '"${status.name}"';
-    final existing = await _db.customSelect(
-      'SELECT id FROM application_preferences '
-      'WHERE "key" = ? AND deleted_at IS NULL',
-      variables: [Variable.withString(key)],
-    ).getSingleOrNull();
+    final existing = await _db
+        .customSelect(
+          'SELECT id FROM application_preferences '
+          'WHERE "key" = ? AND deleted_at IS NULL',
+          variables: [Variable.withString(key)],
+        )
+        .getSingleOrNull();
     if (existing == null) {
-      await _db.into(_db.applicationPreferences).insert(
+      await _db
+          .into(_db.applicationPreferences)
+          .insert(
             ApplicationPreferencesCompanion.insert(key: key, valueJson: value),
           );
     } else {
@@ -84,11 +93,11 @@ class BudgetAlertService {
     required BudgetAlertStore store,
     required ReminderScheduler scheduler,
     DateTime Function()? clock,
-  })  : _budgets = budgets,
-        _settings = settings,
-        _store = store,
-        _scheduler = scheduler,
-        _clock = clock ?? DateTime.now;
+  }) : _budgets = budgets,
+       _settings = settings,
+       _store = store,
+       _scheduler = scheduler,
+       _clock = clock ?? DateTime.now;
 
   final BudgetRepository _budgets;
   final NotificationSettingsRepository _settings;

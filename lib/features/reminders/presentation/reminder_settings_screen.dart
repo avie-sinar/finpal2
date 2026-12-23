@@ -52,7 +52,8 @@ class ReminderSettingsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final settings = ref.watch(reminderSettingsProvider).value ??
+    final settings =
+        ref.watch(reminderSettingsProvider).value ??
         ReminderSettings.defaults();
     final allowed = ref.watch(notificationsAllowedProvider);
     final scheme = Theme.of(context).colorScheme;
@@ -156,7 +157,7 @@ class _KindSection extends StatelessWidget {
           subtitle: Text(
             upcoming
                 ? '$lead day${lead == 1 ? '' : 's'} before, at '
-                    '${setting.time.format()}'
+                      '${setting.time.format()}'
                 : 'At ${setting.time.format()}',
           ),
           value: setting.enabled,

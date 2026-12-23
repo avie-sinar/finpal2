@@ -17,7 +17,7 @@ abstract interface class ReceiptTextRecognizer {
 /// English and Malay). The image never leaves the phone.
 class MlKitTextRecognizer implements ReceiptTextRecognizer {
   MlKitTextRecognizer()
-      : _recognizer = TextRecognizer(script: TextRecognitionScript.latin);
+    : _recognizer = TextRecognizer(script: TextRecognitionScript.latin);
 
   final TextRecognizer _recognizer;
 

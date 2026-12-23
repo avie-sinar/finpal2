@@ -4,12 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 /// Card surface that follows the user's corner radius and surface style.
 class AppCard extends StatelessWidget {
-  const AppCard({
-    required this.child,
-    this.padding,
-    this.onTap,
-    super.key,
-  });
+  const AppCard({required this.child, this.padding, this.onTap, super.key});
 
   final Widget child;
   final EdgeInsetsGeometry? padding;

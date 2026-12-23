@@ -14,7 +14,9 @@ void main() {
     const remote = Hlc(1000, 5, 'b');
     expect(local.receive(remote, 500), const Hlc(1000, 6, 'a'));
     expect(
-        local.receive(const Hlc(3000, 2, 'b'), 500), const Hlc(3000, 3, 'a'));
+      local.receive(const Hlc(3000, 2, 'b'), 500),
+      const Hlc(3000, 3, 'a'),
+    );
     expect(local.receive(remote, 9000), const Hlc(9000, 0, 'a'));
   });
 
@@ -29,8 +31,10 @@ void main() {
       const Hlc(1000, 3, 'b'),
       const Hlc(1000, 0, 'z'),
     ]..sort();
-    expect(ordered.map((h) => h.encode()).toList(),
-        ([...ordered.map((h) => h.encode())]..sort()));
+    expect(
+      ordered.map((h) => h.encode()).toList(),
+      ([...ordered.map((h) => h.encode())]..sort()),
+    );
   });
 
   test('parse rejects malformed values', () {

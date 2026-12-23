@@ -29,9 +29,9 @@ class BudgetCategories extends Table with SyncColumns {
   // Declared explicitly so SQLite enforces them (see ADR 0001).
   @override
   List<String> get customConstraints => const [
-        'FOREIGN KEY (budget_id) REFERENCES budgets (id) ON DELETE CASCADE',
-        'FOREIGN KEY (category_id) REFERENCES categories (id) ON DELETE RESTRICT',
-      ];
+    'FOREIGN KEY (budget_id) REFERENCES budgets (id) ON DELETE CASCADE',
+    'FOREIGN KEY (category_id) REFERENCES categories (id) ON DELETE RESTRICT',
+  ];
 }
 
 /// Planned figures only. Actuals are always computed from transactions.
@@ -52,9 +52,11 @@ class MonthlyPlans extends Table with SyncColumns {
 class PlannedExpenses extends Table with SyncColumns {
   TextColumn get planId =>
       text().references(MonthlyPlans, #id, onDelete: KeyAction.cascade)();
-  TextColumn get categoryId => text()
-      .nullable()
-      .references(Categories, #id, onDelete: KeyAction.restrict)();
+  TextColumn get categoryId => text().nullable().references(
+    Categories,
+    #id,
+    onDelete: KeyAction.restrict,
+  )();
   TextColumn get name => text()();
   IntColumn get amountMinor =>
       integer().check(amountMinor.isBiggerOrEqualValue(0))();
@@ -65,7 +67,7 @@ class PlannedExpenses extends Table with SyncColumns {
   // Declared explicitly so SQLite enforces them (see ADR 0001).
   @override
   List<String> get customConstraints => const [
-        'FOREIGN KEY (plan_id) REFERENCES monthly_plans (id) ON DELETE CASCADE',
-        'FOREIGN KEY (category_id) REFERENCES categories (id) ON DELETE RESTRICT',
-      ];
+    'FOREIGN KEY (plan_id) REFERENCES monthly_plans (id) ON DELETE CASCADE',
+    'FOREIGN KEY (category_id) REFERENCES categories (id) ON DELETE RESTRICT',
+  ];
 }

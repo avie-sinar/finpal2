@@ -10,16 +10,15 @@ void main() {
     String start,
     String to, {
     String? from,
-  }) =>
-      [
-        for (final d in service.expand(
-          rule,
-          start: parseIsoDate(start),
-          to: parseIsoDate(to),
-          from: from == null ? null : parseIsoDate(from),
-        ))
-          formatIsoDate(d),
-      ];
+  }) => [
+    for (final d in service.expand(
+      rule,
+      start: parseIsoDate(start),
+      to: parseIsoDate(to),
+      from: from == null ? null : parseIsoDate(from),
+    ))
+      formatIsoDate(d),
+  ];
 
   group('monthly', () {
     test('keeps the same day each month', () {
@@ -202,10 +201,9 @@ void main() {
         CommitmentFrequency.monthly,
         occurrenceCount: 3,
       );
-      expect(
-        dates(rule, '2026-01-10', '2030-01-01', from: '2026-03-01'),
-        ['2026-03-10'],
-      );
+      expect(dates(rule, '2026-01-10', '2030-01-01', from: '2026-03-01'), [
+        '2026-03-10',
+      ]);
       expect(
         dates(rule, '2026-01-10', '2030-01-01', from: '2026-06-01'),
         isEmpty,
@@ -233,10 +231,7 @@ void main() {
       );
       const custom = RecurrenceRule(unit: RecurrenceUnit.monthly, interval: 2);
       expect(
-        RecurrenceRule.forFrequency(
-          CommitmentFrequency.custom,
-          custom: custom,
-        ),
+        RecurrenceRule.forFrequency(CommitmentFrequency.custom, custom: custom),
         custom,
       );
     });
@@ -310,7 +305,9 @@ void main() {
     test('addMonthsClamped keeps within the month', () {
       expect(addMonthsClamped(DateTime(2026, 8, 31), 6), DateTime(2027, 2, 28));
       expect(
-          addMonthsClamped(DateTime(2026, 1, 31), -2), DateTime(2025, 11, 30));
+        addMonthsClamped(DateTime(2026, 1, 31), -2),
+        DateTime(2025, 11, 30),
+      );
     });
   });
 }

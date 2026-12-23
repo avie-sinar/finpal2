@@ -12,16 +12,17 @@ class TransactionFilterNotifier extends Notifier<TransactionFilter> {
 
   void setQuery(String query) => state = state.copyWith(query: query);
 
-  void loadMore() => state =
-      state.copyWith(limit: state.limit + TransactionFilter.defaultLimit);
+  void loadMore() => state = state.copyWith(
+    limit: state.limit + TransactionFilter.defaultLimit,
+  );
 
   void reset() => state = TransactionFilter.thisMonth(DateTime.now());
 }
 
 final transactionFilterProvider =
     NotifierProvider<TransactionFilterNotifier, TransactionFilter>(
-  TransactionFilterNotifier.new,
-);
+      TransactionFilterNotifier.new,
+    );
 
 final transactionListProvider = StreamProvider<List<LedgerTransaction>>((ref) {
   final filter = ref.watch(transactionFilterProvider);

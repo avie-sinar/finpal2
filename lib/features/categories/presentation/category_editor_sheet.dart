@@ -86,8 +86,9 @@ class _CategoryEditorSheetState extends ConsumerState<CategoryEditorSheet> {
       _busy = true;
       _error = null;
     });
-    final result =
-        await ref.read(categoryRepositoryProvider).delete(widget.category!.id);
+    final result = await ref
+        .read(categoryRepositoryProvider)
+        .delete(widget.category!.id);
     if (!mounted) return;
     result.when(
       ok: (_) => Navigator.of(context).pop(),
@@ -109,7 +110,8 @@ class _CategoryEditorSheetState extends ConsumerState<CategoryEditorSheet> {
             candidate.id != widget.category?.id)
           candidate,
     ];
-    final hasChildren = _editing &&
+    final hasChildren =
+        _editing &&
         all.any((candidate) => candidate.parentId == widget.category!.id);
 
     return Padding(

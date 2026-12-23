@@ -41,13 +41,16 @@ class ReportExporter {
       toExclusive.month,
       toExclusive.day - 1,
     );
-    final name = 'Transactions ${formatIsoDate(from)} to '
+    final name =
+        'Transactions ${formatIsoDate(from)} to '
         '${formatIsoDate(lastDay)}.csv';
     final file = await _newFile(name);
-    await file.writeAsBytes(
-      [0xEF, 0xBB, 0xBF, ...utf8.encode(buildTransactionsCsv(rows))],
-      flush: true,
-    );
+    await file.writeAsBytes([
+      0xEF,
+      0xBB,
+      0xBF,
+      ...utf8.encode(buildTransactionsCsv(rows)),
+    ], flush: true);
     return ExportedFile(file: file, rowCount: rows.length);
   }
 
@@ -55,7 +58,8 @@ class ReportExporter {
   Future<ExportedFile> exportSummaryPdf(DateTime month) async {
     final report = await _repository.summary(month);
     final bytes = await buildSummaryPdf(report);
-    final key = '${month.year.toString().padLeft(4, '0')}-'
+    final key =
+        '${month.year.toString().padLeft(4, '0')}-'
         '${month.month.toString().padLeft(2, '0')}';
     final file = await _newFile('Summary $key.pdf');
     await file.writeAsBytes(bytes, flush: true);

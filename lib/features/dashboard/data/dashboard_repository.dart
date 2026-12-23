@@ -88,9 +88,9 @@ class DashboardRepository {
   }
 
   List<Variable<Object>> _monthBounds(DateTime month) => [
-        Variable.withString(formatIsoDate(firstOfMonth(month))),
-        Variable.withString(formatIsoDate(firstOfNextMonth(month))),
-      ];
+    Variable.withString(formatIsoDate(firstOfMonth(month))),
+    Variable.withString(formatIsoDate(firstOfNextMonth(month))),
+  ];
 }
 
 final dashboardRepositoryProvider = Provider<DashboardRepository>(

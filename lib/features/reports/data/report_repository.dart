@@ -21,10 +21,7 @@ class ReportRepository {
 
   /// Re-runs [load] whenever transactions or categories change.
   Stream<T> _watching<T>(Future<T> Function() load) => _db
-      .customSelect(
-        'SELECT 1',
-        readsFrom: {_db.transactions, _db.categories},
-      )
+      .customSelect('SELECT 1', readsFrom: {_db.transactions, _db.categories})
       .watch()
       .asyncMap((_) => load());
 
@@ -71,16 +68,18 @@ class ReportRepository {
     final currency = await _profiles.defaultCurrency();
     final end = firstOfMonth(endMonth);
     final start = DateTime(end.year, end.month - (months - 1));
-    final rows = await _db.customSelect(
-      'SELECT substr(occurred_on, 1, 7) AS month, tx_type, '
-      'SUM(base_amount_minor) AS total FROM transactions '
-      "WHERE deleted_at IS NULL AND tx_type IN ('income', 'expense') "
-      'AND occurred_on >= ? AND occurred_on < ? GROUP BY month, tx_type',
-      variables: [
-        Variable.withString(formatIsoDate(start)),
-        Variable.withString(formatIsoDate(firstOfNextMonth(end))),
-      ],
-    ).get();
+    final rows = await _db
+        .customSelect(
+          'SELECT substr(occurred_on, 1, 7) AS month, tx_type, '
+          'SUM(base_amount_minor) AS total FROM transactions '
+          "WHERE deleted_at IS NULL AND tx_type IN ('income', 'expense') "
+          'AND occurred_on >= ? AND occurred_on < ? GROUP BY month, tx_type',
+          variables: [
+            Variable.withString(formatIsoDate(start)),
+            Variable.withString(formatIsoDate(firstOfNextMonth(end))),
+          ],
+        )
+        .get();
     final income = <String, int>{};
     final expense = <String, int>{};
     for (final row in rows) {
@@ -104,8 +103,10 @@ class ReportRepository {
     final current = firstOfMonth(month);
     final previous = DateTime(current.year, current.month - 1);
     final now = await _expenseByCategory(current, firstOfNextMonth(current));
-    final before =
-        await _expenseByCategory(previous, firstOfNextMonth(previous));
+    final before = await _expenseByCategory(
+      previous,
+      firstOfNextMonth(previous),
+    );
     final categories = await _categories();
     final changes = compareMonths(
       current: now,
@@ -151,23 +152,25 @@ class ReportRepository {
     required DateTime toExclusive,
   }) async {
     final currency = await _profiles.defaultCurrency();
-    final rows = await _db.customSelect(
-      'SELECT t.occurred_on, t.title, t.tx_type, t.amount_minor, '
-      't.currency_code, t.base_amount_minor, t.notes, '
-      'c.name AS category_name, p.name AS parent_name, '
-      'a.name AS account_name, ta.name AS to_account_name '
-      'FROM transactions t '
-      'LEFT JOIN categories c ON c.id = t.category_id '
-      'LEFT JOIN categories p ON p.id = c.parent_id '
-      'LEFT JOIN accounts a ON a.id = t.account_id '
-      'LEFT JOIN accounts ta ON ta.id = t.to_account_id '
-      'WHERE t.deleted_at IS NULL AND t.occurred_on >= ? AND t.occurred_on < ? '
-      'ORDER BY t.occurred_on, t.created_at, t.id',
-      variables: [
-        Variable.withString(formatIsoDate(from)),
-        Variable.withString(formatIsoDate(toExclusive)),
-      ],
-    ).get();
+    final rows = await _db
+        .customSelect(
+          'SELECT t.occurred_on, t.title, t.tx_type, t.amount_minor, '
+          't.currency_code, t.base_amount_minor, t.notes, '
+          'c.name AS category_name, p.name AS parent_name, '
+          'a.name AS account_name, ta.name AS to_account_name '
+          'FROM transactions t '
+          'LEFT JOIN categories c ON c.id = t.category_id '
+          'LEFT JOIN categories p ON p.id = c.parent_id '
+          'LEFT JOIN accounts a ON a.id = t.account_id '
+          'LEFT JOIN accounts ta ON ta.id = t.to_account_id '
+          'WHERE t.deleted_at IS NULL AND t.occurred_on >= ? AND t.occurred_on < ? '
+          'ORDER BY t.occurred_on, t.created_at, t.id',
+          variables: [
+            Variable.withString(formatIsoDate(from)),
+            Variable.withString(formatIsoDate(toExclusive)),
+          ],
+        )
+        .get();
     return [
       for (final row in rows)
         CsvTransactionRow(
@@ -199,16 +202,18 @@ class ReportRepository {
     DateTime from,
     DateTime toExclusive,
   ) async {
-    final rows = await _db.customSelect(
-      'SELECT category_id, SUM(base_amount_minor) AS total '
-      'FROM transactions '
-      "WHERE deleted_at IS NULL AND tx_type = 'expense' "
-      'AND occurred_on >= ? AND occurred_on < ? GROUP BY category_id',
-      variables: [
-        Variable.withString(formatIsoDate(from)),
-        Variable.withString(formatIsoDate(toExclusive)),
-      ],
-    ).get();
+    final rows = await _db
+        .customSelect(
+          'SELECT category_id, SUM(base_amount_minor) AS total '
+          'FROM transactions '
+          "WHERE deleted_at IS NULL AND tx_type = 'expense' "
+          'AND occurred_on >= ? AND occurred_on < ? GROUP BY category_id',
+          variables: [
+            Variable.withString(formatIsoDate(from)),
+            Variable.withString(formatIsoDate(toExclusive)),
+          ],
+        )
+        .get();
     return {
       for (final row in rows)
         row.readNullable<String>('category_id'): row.read<int>('total'),
@@ -218,10 +223,9 @@ class ReportRepository {
   /// All categories, deleted ones included: old transactions keep pointing
   /// at them and their names still belong on a report.
   Future<
-      ({
-        Map<String, String?> parentOf,
-        Map<String, ReportCategoryLabel> labels
-      })> _categories() async {
+    ({Map<String, String?> parentOf, Map<String, ReportCategoryLabel> labels})
+  >
+  _categories() async {
     final rows = await _db
         .customSelect('SELECT id, name, parent_id, color_value FROM categories')
         .get();
@@ -249,8 +253,9 @@ class ReportMonthNotifier extends Notifier<DateTime> {
   void next() => state = DateTime(state.year, state.month + 1);
 }
 
-final reportMonthProvider =
-    NotifierProvider<ReportMonthNotifier, DateTime>(ReportMonthNotifier.new);
+final reportMonthProvider = NotifierProvider<ReportMonthNotifier, DateTime>(
+  ReportMonthNotifier.new,
+);
 
 final reportSpendingProvider = StreamProvider<SpendingReport>((ref) {
   final month = ref.watch(reportMonthProvider);

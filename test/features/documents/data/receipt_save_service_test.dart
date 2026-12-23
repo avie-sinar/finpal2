@@ -35,9 +35,9 @@ void main() {
   });
 
   Future<StagedFile> page() => store.stageBytes(
-        utf8.encode('page ${counter++}'),
-        mimeType: 'image/jpeg',
-      );
+    utf8.encode('page ${counter++}'),
+    mimeType: 'image/jpeg',
+  );
 
   const document = DocumentInput(
     kind: DocumentKind.receipt,
@@ -143,13 +143,15 @@ void main() {
     expect(File(p.tempPath).existsSync(), isTrue);
   });
 
-  test('the duplicate check sees a receipt saved through the service',
-      () async {
-    final p = await page();
-    expectOk(await service.save(document: document, pages: [p]));
-    final matches = await documents.findDuplicates(
-      DuplicateQuery(contentHash: p.sha256),
-    );
-    expect(matches, hasLength(1));
-  });
+  test(
+    'the duplicate check sees a receipt saved through the service',
+    () async {
+      final p = await page();
+      expectOk(await service.save(document: document, pages: [p]));
+      final matches = await documents.findDuplicates(
+        DuplicateQuery(contentHash: p.sha256),
+      );
+      expect(matches, hasLength(1));
+    },
+  );
 }

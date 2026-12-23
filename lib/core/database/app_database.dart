@@ -51,16 +51,16 @@ class AppDatabase extends _$AppDatabase {
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-        onCreate: (m) async {
-          await m.createAll();
-          for (final statement in customIndexStatements) {
-            await customStatement(statement);
-          }
-        },
-        onUpgrade: (m, from, to) => runMigrations(m, this, from, to),
-        beforeOpen: (details) async {
-          // SQLite ignores foreign keys unless this is set per connection.
-          await customStatement('PRAGMA foreign_keys = ON');
-        },
-      );
+    onCreate: (m) async {
+      await m.createAll();
+      for (final statement in customIndexStatements) {
+        await customStatement(statement);
+      }
+    },
+    onUpgrade: (m, from, to) => runMigrations(m, this, from, to),
+    beforeOpen: (details) async {
+      // SQLite ignores foreign keys unless this is set per connection.
+      await customStatement('PRAGMA foreign_keys = ON');
+    },
+  );
 }

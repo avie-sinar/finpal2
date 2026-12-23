@@ -21,7 +21,9 @@ void main() {
       expect(() => Money.parse('abc'), throwsFormatException);
       expect(() => Money.parse(''), throwsFormatException);
       expect(
-          () => Money.parse('1.5', currencyCode: 'JPY'), throwsFormatException);
+        () => Money.parse('1.5', currencyCode: 'JPY'),
+        throwsFormatException,
+      );
     });
   });
 
@@ -45,7 +47,9 @@ void main() {
 
     test('share of total in basis points', () {
       expect(
-          const Money(120000).shareOfInBasisPoints(const Money(500000)), 2400);
+        const Money(120000).shareOfInBasisPoints(const Money(500000)),
+        2400,
+      );
       expect(const Money(1).shareOfInBasisPoints(const Money.zero()), 0);
     });
 
@@ -57,8 +61,10 @@ void main() {
 
     test('conversion uses a user-entered rate in millionths', () {
       expect(
-        const Money(10000, currencyCode: 'USD')
-            .convertTo('MYR', rateMicro: 4500000),
+        const Money(
+          10000,
+          currencyCode: 'USD',
+        ).convertTo('MYR', rateMicro: 4500000),
         const Money(45000),
       );
     });

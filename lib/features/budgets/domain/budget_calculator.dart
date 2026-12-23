@@ -53,8 +53,7 @@ class BudgetLine {
 Map<String, int> resolveLimits({
   required Map<String, int> recurring,
   required Map<String, int> overrides,
-}) =>
-    {...recurring, ...overrides};
+}) => {...recurring, ...overrides};
 
 /// Spending for [categoryId] including its direct subcategories.
 ///
@@ -130,7 +129,8 @@ BudgetMonth buildBudgetMonth({
   var offBudget = uncategorisedMinor;
   for (final entry in spentByCategory.entries) {
     final parent = parentOf[entry.key];
-    final covered = limits.containsKey(entry.key) ||
+    final covered =
+        limits.containsKey(entry.key) ||
         (parent != null && limits.containsKey(parent));
     if (covered) {
       onBudget += entry.value;

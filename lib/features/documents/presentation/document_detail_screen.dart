@@ -171,36 +171,37 @@ class DocumentDetailScreen extends ConsumerWidget {
   }
 
   static String _ocrLabel(LedgerDocument doc) => switch (doc.ocrStatus) {
-        OcrStatus.none => 'Not run',
-        OcrStatus.pending => 'In progress',
-        OcrStatus.done => doc.ocrConfidence == null
-            ? 'Read automatically'
-            : 'Read automatically (${doc.ocrConfidence}% confidence)',
-        OcrStatus.failed => 'Failed',
-        OcrStatus.manual => 'Entered by hand',
-      };
+    OcrStatus.none => 'Not run',
+    OcrStatus.pending => 'In progress',
+    OcrStatus.done =>
+      doc.ocrConfidence == null
+          ? 'Read automatically'
+          : 'Read automatically (${doc.ocrConfidence}% confidence)',
+    OcrStatus.failed => 'Failed',
+    OcrStatus.manual => 'Entered by hand',
+  };
 
   static Widget _field(String label, String? value) => ListTile(
-        dense: true,
-        title: Text(label),
-        trailing: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 220),
-          child: Text(value ?? '-', textAlign: TextAlign.end),
-        ),
-      );
+    dense: true,
+    title: Text(label),
+    trailing: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 220),
+      child: Text(value ?? '-', textAlign: TextAlign.end),
+    ),
+  );
 
   static Widget _money(String label, int? minor, String currency) => ListTile(
-        dense: true,
-        title: Text(label),
-        trailing: minor == null
-            ? const Text('-')
-            : MoneyText(Money(minor, currencyCode: currency)),
-      );
+    dense: true,
+    title: Text(label),
+    trailing: minor == null
+        ? const Text('-')
+        : MoneyText(Money(minor, currencyCode: currency)),
+  );
 
   static Widget _heading(BuildContext context, String text) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-        child: Text(text, style: Theme.of(context).textTheme.titleSmall),
-      );
+    padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+    child: Text(text, style: Theme.of(context).textTheme.titleSmall),
+  );
 }
 
 /// A page row with a thumbnail; tapping opens the page full screen.
@@ -228,36 +229,34 @@ class _PageTile extends ConsumerWidget {
               ),
       ),
       title: Text('Page ${page.pageNo}'),
-      subtitle: Text(
-        page.isEdited ? 'Edited (original kept)' : page.mimeType,
-      ),
+      subtitle: Text(page.isEdited ? 'Edited (original kept)' : page.mimeType),
       onTap: store == null
           ? null
           : () => showDialog<void>(
-                context: context,
-                builder: (_) => Dialog.fullscreen(
-                  child: Stack(
-                    children: [
-                      InteractiveViewer(
-                        maxScale: 6,
-                        child: Center(
-                          child: Image.file(store.resolve(page.relativePath)),
+              context: context,
+              builder: (_) => Dialog.fullscreen(
+                child: Stack(
+                  children: [
+                    InteractiveViewer(
+                      maxScale: 6,
+                      child: Center(
+                        child: Image.file(store.resolve(page.relativePath)),
+                      ),
+                    ),
+                    SafeArea(
+                      child: Align(
+                        alignment: Alignment.topRight,
+                        child: IconButton(
+                          icon: const Icon(Icons.close),
+                          tooltip: 'Close',
+                          onPressed: () => Navigator.of(context).pop(),
                         ),
                       ),
-                      SafeArea(
-                        child: Align(
-                          alignment: Alignment.topRight,
-                          child: IconButton(
-                            icon: const Icon(Icons.close),
-                            tooltip: 'Close',
-                            onPressed: () => Navigator.of(context).pop(),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
+            ),
     );
   }
 }

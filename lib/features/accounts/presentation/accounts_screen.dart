@@ -37,11 +37,11 @@ class AccountsScreen extends ConsumerWidget {
           }
           final active = [
             for (final i in items)
-              if (!i.account.isArchived) i
+              if (!i.account.isArchived) i,
           ];
           final archived = [
             for (final i in items)
-              if (i.account.isArchived) i
+              if (i.account.isArchived) i,
           ];
           return ListView(
             padding: const EdgeInsets.only(bottom: 96),
@@ -79,10 +79,10 @@ class AccountsScreen extends ConsumerWidget {
   }
 
   IconData _iconFor(AccountType type) => switch (type) {
-        AccountType.cash => Icons.payments_outlined,
-        AccountType.bank => Icons.account_balance_outlined,
-        AccountType.ewallet => Icons.phone_android_outlined,
-        AccountType.card => Icons.credit_card_outlined,
-        AccountType.savings => Icons.savings_outlined,
-      };
+    AccountType.cash => Icons.payments_outlined,
+    AccountType.bank => Icons.account_balance_outlined,
+    AccountType.ewallet => Icons.phone_android_outlined,
+    AccountType.card => Icons.credit_card_outlined,
+    AccountType.savings => Icons.savings_outlined,
+  };
 }

@@ -6,9 +6,8 @@ import 'package:finance_planner/core/database/tables/foundation_tables.dart';
 import 'package:finance_planner/core/database/tables/transaction_tables.dart';
 
 class Documents extends Table with SyncColumns {
-  TextColumn get kind => text().check(
-        kind.isIn(const ['receipt', 'invoice', 'bill', 'other']),
-      )();
+  TextColumn get kind =>
+      text().check(kind.isIn(const ['receipt', 'invoice', 'bill', 'other']))();
   TextColumn get merchant => text().nullable()();
   TextColumn get documentNumber => text().nullable()();
 
@@ -40,17 +39,19 @@ class DocumentPages extends Table with SyncColumns {
   IntColumn get pageNo => integer()();
   TextColumn get fileId =>
       text().references(AppFiles, #id, onDelete: KeyAction.restrict)();
-  TextColumn get thumbnailFileId => text()
-      .nullable()
-      .references(AppFiles, #id, onDelete: KeyAction.restrict)();
+  TextColumn get thumbnailFileId => text().nullable().references(
+    AppFiles,
+    #id,
+    onDelete: KeyAction.restrict,
+  )();
 
   /// The untouched original when [fileId] is an edited copy (cropped or
   /// rotated); null when [fileId] is itself the original. Added in schema 2.
   /// A column-level constraint, because SQLite cannot add a table-level
   /// foreign key with ALTER TABLE.
   TextColumn get originalFileId => text().nullable().customConstraint(
-        'NULL REFERENCES app_files (id) ON DELETE RESTRICT',
-      )();
+    'NULL REFERENCES app_files (id) ON DELETE RESTRICT',
+  )();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -58,10 +59,10 @@ class DocumentPages extends Table with SyncColumns {
   // Declared explicitly so SQLite enforces them (see ADR 0001).
   @override
   List<String> get customConstraints => const [
-        'FOREIGN KEY (document_id) REFERENCES documents (id) ON DELETE CASCADE',
-        'FOREIGN KEY (file_id) REFERENCES app_files (id) ON DELETE RESTRICT',
-        'FOREIGN KEY (thumbnail_file_id) REFERENCES app_files (id) ON DELETE RESTRICT',
-      ];
+    'FOREIGN KEY (document_id) REFERENCES documents (id) ON DELETE CASCADE',
+    'FOREIGN KEY (file_id) REFERENCES app_files (id) ON DELETE RESTRICT',
+    'FOREIGN KEY (thumbnail_file_id) REFERENCES app_files (id) ON DELETE RESTRICT',
+  ];
 }
 
 class TransactionDocuments extends Table with SyncColumns {
@@ -76,7 +77,7 @@ class TransactionDocuments extends Table with SyncColumns {
   // Declared explicitly so SQLite enforces them (see ADR 0001).
   @override
   List<String> get customConstraints => const [
-        'FOREIGN KEY (transaction_id) REFERENCES transactions (id) ON DELETE CASCADE',
-        'FOREIGN KEY (document_id) REFERENCES documents (id) ON DELETE CASCADE',
-      ];
+    'FOREIGN KEY (transaction_id) REFERENCES transactions (id) ON DELETE CASCADE',
+    'FOREIGN KEY (document_id) REFERENCES documents (id) ON DELETE CASCADE',
+  ];
 }

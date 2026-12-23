@@ -33,9 +33,9 @@ void main() {
   });
 
   Future<StagedFile> page([String? content]) => store.stageBytes(
-        utf8.encode(content ?? 'page ${counter++}'),
-        mimeType: 'image/jpeg',
-      );
+    utf8.encode(content ?? 'page ${counter++}'),
+    mimeType: 'image/jpeg',
+  );
 
   DocumentInput input({
     String? merchant = 'Kedai Ali',
@@ -44,15 +44,14 @@ void main() {
     int? total = 1250,
     DocumentKind kind = DocumentKind.receipt,
     String? notes,
-  }) =>
-      DocumentInput(
-        kind: kind,
-        merchant: merchant,
-        documentNumber: number,
-        documentDate: date ?? DateTime(2026, 12, 17),
-        totalMinor: total,
-        notes: notes,
-      );
+  }) => DocumentInput(
+    kind: kind,
+    merchant: merchant,
+    documentNumber: number,
+    documentDate: date ?? DateTime(2026, 12, 17),
+    totalMinor: total,
+    notes: notes,
+  );
 
   Future<LedgerDocument> create([
     DocumentInput? doc,
@@ -79,8 +78,7 @@ void main() {
 
   Future<List<LedgerDocument>> list([
     DocumentFilter filter = const DocumentFilter(),
-  ]) =>
-      repo.watch(filter).first;
+  ]) => repo.watch(filter).first;
 
   Future<int> count(String sql) async {
     final row = await env.db.customSelect(sql).getSingle();
@@ -117,13 +115,18 @@ void main() {
       final cropped = await page('cropped copy');
       final plain = await page('plain page');
       final doc = expectOk(
-        await repo
-            .create(input(), [cropped, plain], originals: [original, null]),
+        await repo.create(
+          input(),
+          [cropped, plain],
+          originals: [original, null],
+        ),
       );
 
       expect(doc.pageCount, 2);
-      expect(doc.contentHash,
-          combinedContentHash([original.sha256, plain.sha256]));
+      expect(
+        doc.contentHash,
+        combinedContentHash([original.sha256, plain.sha256]),
+      );
       final pages = (await repo.get(doc.id))!.pages;
       expect(pages[0].isEdited, isTrue);
       expect(pages[0].relativePath, cropped.relativePath);
@@ -149,9 +152,7 @@ void main() {
       final cropped = await page('crop');
       File(original.tempPath).deleteSync();
       expect(
-        expectErr(
-          await repo.create(input(), [cropped], originals: [original]),
-        ),
+        expectErr(await repo.create(input(), [cropped], originals: [original])),
         isA<StorageFailure>(),
       );
       expect(await count('SELECT COUNT(*) AS c FROM app_files'), 0);
@@ -244,20 +245,21 @@ void main() {
       await create(input(merchant: 'A', date: DateTime(2026, 11, 5)));
       await create(
         input(
-            merchant: 'B',
-            kind: DocumentKind.bill,
-            date: DateTime(2026, 12, 5)),
+          merchant: 'B',
+          kind: DocumentKind.bill,
+          date: DateTime(2026, 12, 5),
+        ),
       );
-      expectOk(await repo.create(
-        input(merchant: 'C', date: DateTime(2026, 12, 9)),
-        [await page()],
-        transactionId: tx,
-      ));
+      expectOk(
+        await repo.create(input(merchant: 'C', date: DateTime(2026, 12, 9)), [
+          await page(),
+        ], transactionId: tx),
+      );
 
       expect(
-        (await list(const DocumentFilter(kind: DocumentKind.bill)))
-            .single
-            .merchant,
+        (await list(
+          const DocumentFilter(kind: DocumentKind.bill),
+        )).single.merchant,
         'B',
       );
       final december = await list(
@@ -284,9 +286,12 @@ void main() {
       );
       expect(updated.merchant, 'Renamed');
       expect(updated.totalMinor, 999);
-      final row = await env.db.customSelect(
-          'SELECT rev FROM documents WHERE id = ?',
-          variables: [Variable.withString(doc.id)]).getSingle();
+      final row = await env.db
+          .customSelect(
+            'SELECT rev FROM documents WHERE id = ?',
+            variables: [Variable.withString(doc.id)],
+          )
+          .getSingle();
       expect(row.read<int>('rev'), 2);
     });
 
@@ -337,31 +342,29 @@ void main() {
   });
 
   group('delete and restore', () {
-    test('delete hides the document but never touches its transaction',
-        () async {
-      final tx = await makeTransaction();
-      final doc = expectOk(
-        await repo.create(input(), [await page()], transactionId: tx),
-      );
-      expectOk(await repo.delete(doc.id));
+    test(
+      'delete hides the document but never touches its transaction',
+      () async {
+        final tx = await makeTransaction();
+        final doc = expectOk(
+          await repo.create(input(), [await page()], transactionId: tx),
+        );
+        expectOk(await repo.delete(doc.id));
 
-      expect(await list(), isEmpty);
-      expect(await repo.get(doc.id), isNull);
-      expect(await env.transactions.getById(tx), isNotNull);
-      expect(
-        expectErr(await repo.delete(doc.id)),
-        isA<NotFoundFailure>(),
-      );
-    });
+        expect(await list(), isEmpty);
+        expect(await repo.get(doc.id), isNull);
+        expect(await env.transactions.getById(tx), isNotNull);
+        expect(expectErr(await repo.delete(doc.id)), isA<NotFoundFailure>());
+      },
+    );
 
     test('restore brings back the pages and links removed with it', () async {
       final tx = await makeTransaction();
       final doc = expectOk(
-        await repo.create(
-          input(),
-          [await page('a'), await page('b')],
-          transactionId: tx,
-        ),
+        await repo.create(input(), [
+          await page('a'),
+          await page('b'),
+        ], transactionId: tx),
       );
       expectOk(await repo.delete(doc.id));
       final restored = expectOk(await repo.restore(doc.id));
@@ -371,26 +374,25 @@ void main() {
       expect((await list()).length, 1);
     });
 
-    test('a link removed before the delete stays removed after restore',
-        () async {
-      final tx = await makeTransaction();
-      final doc = expectOk(
-        await repo.create(input(), [await page()], transactionId: tx),
-      );
-      await Future<void>.delayed(const Duration(milliseconds: 2));
-      await repo.unlinkTransaction(doc.id, tx);
-      await Future<void>.delayed(const Duration(milliseconds: 2));
-      expectOk(await repo.delete(doc.id));
-      final restored = expectOk(await repo.restore(doc.id));
-      expect(restored.linkedTransactionCount, 0);
-    });
+    test(
+      'a link removed before the delete stays removed after restore',
+      () async {
+        final tx = await makeTransaction();
+        final doc = expectOk(
+          await repo.create(input(), [await page()], transactionId: tx),
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 2));
+        await repo.unlinkTransaction(doc.id, tx);
+        await Future<void>.delayed(const Duration(milliseconds: 2));
+        expectOk(await repo.delete(doc.id));
+        final restored = expectOk(await repo.restore(doc.id));
+        expect(restored.linkedTransactionCount, 0);
+      },
+    );
 
     test('restore fails for a document that is not deleted', () async {
       final doc = await create();
-      expect(
-        expectErr(await repo.restore(doc.id)),
-        isA<NotFoundFailure>(),
-      );
+      expect(expectErr(await repo.restore(doc.id)), isA<NotFoundFailure>());
     });
 
     test('files stay on disk after delete', () async {
@@ -413,18 +415,20 @@ void main() {
       expect(matches.single.reason, DuplicateReason.sameFile);
     });
 
-    test('finds same merchant, date and total, ignoring case and spaces',
-        () async {
-      await create(input(merchant: 'Kedai Ali', total: 1250));
-      final matches = await repo.findDuplicates(
-        DuplicateQuery(
-          merchant: '  kedai ali ',
-          documentDate: DateTime(2026, 12, 17),
-          totalMinor: 1250,
-        ),
-      );
-      expect(matches.single.reason, DuplicateReason.sameDetails);
-    });
+    test(
+      'finds same merchant, date and total, ignoring case and spaces',
+      () async {
+        await create(input(merchant: 'Kedai Ali', total: 1250));
+        final matches = await repo.findDuplicates(
+          DuplicateQuery(
+            merchant: '  kedai ali ',
+            documentDate: DateTime(2026, 12, 17),
+            totalMinor: 1250,
+          ),
+        );
+        expect(matches.single.reason, DuplicateReason.sameDetails);
+      },
+    );
 
     test('a different total is not a duplicate', () async {
       await create(input(total: 1250));
@@ -474,12 +478,14 @@ void main() {
         totalMinor: 1250,
       );
       expect(
-        await repo.findDuplicates(DuplicateQuery(
-          merchant: query.merchant,
-          documentDate: query.documentDate,
-          totalMinor: query.totalMinor,
-          excludeId: doc.id,
-        )),
+        await repo.findDuplicates(
+          DuplicateQuery(
+            merchant: query.merchant,
+            documentDate: query.documentDate,
+            totalMinor: query.totalMinor,
+            excludeId: doc.id,
+          ),
+        ),
         isEmpty,
       );
       expectOk(await repo.delete(doc.id));
@@ -488,25 +494,27 @@ void main() {
   });
 
   group('reconcileFiles', () {
-    test('keeps files of live and deleted documents, removes orphans',
-        () async {
-      final live = await page('live');
-      final gone = await page('gone');
-      await create(input(), [live]);
-      final deleted = await create(input(), [gone]);
-      expectOk(await repo.delete(deleted.id));
+    test(
+      'keeps files of live and deleted documents, removes orphans',
+      () async {
+        final live = await page('live');
+        final gone = await page('gone');
+        await create(input(), [live]);
+        final deleted = await create(input(), [gone]);
+        expectOk(await repo.delete(deleted.id));
 
-      final orphan = await page('orphan');
-      await store.commit(orphan);
+        final orphan = await page('orphan');
+        await store.commit(orphan);
 
-      final report = await repo.reconcileFiles(grace: Duration.zero);
+        final report = await repo.reconcileFiles(grace: Duration.zero);
 
-      expect(report.removedOrphans, 1);
-      expect(report.missing, isEmpty);
-      expect(store.resolve(live.relativePath).existsSync(), isTrue);
-      expect(store.resolve(gone.relativePath).existsSync(), isTrue);
-      expect(store.resolve(orphan.relativePath).existsSync(), isFalse);
-    });
+        expect(report.removedOrphans, 1);
+        expect(report.missing, isEmpty);
+        expect(store.resolve(live.relativePath).existsSync(), isTrue);
+        expect(store.resolve(gone.relativePath).existsSync(), isTrue);
+        expect(store.resolve(orphan.relativePath).existsSync(), isFalse);
+      },
+    );
 
     test('reports a registered file that is missing', () async {
       final p = await page();

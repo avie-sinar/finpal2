@@ -13,8 +13,10 @@ enum DocumentKind {
   const DocumentKind(this.label);
   final String label;
 
-  static DocumentKind fromName(String name) => DocumentKind.values
-      .firstWhere((k) => k.name == name, orElse: () => DocumentKind.other);
+  static DocumentKind fromName(String name) => DocumentKind.values.firstWhere(
+    (k) => k.name == name,
+    orElse: () => DocumentKind.other,
+  );
 }
 
 enum OcrStatus {
@@ -24,8 +26,10 @@ enum OcrStatus {
   failed,
   manual;
 
-  static OcrStatus fromName(String name) => OcrStatus.values
-      .firstWhere((s) => s.name == name, orElse: () => OcrStatus.none);
+  static OcrStatus fromName(String name) => OcrStatus.values.firstWhere(
+    (s) => s.name == name,
+    orElse: () => OcrStatus.none,
+  );
 }
 
 /// A document as shown in the library.
@@ -196,15 +200,14 @@ class DocumentFilter {
     bool clearDates = false,
     bool? unlinkedOnly,
     int? limit,
-  }) =>
-      DocumentFilter(
-        query: query ?? this.query,
-        kind: clearKind ? null : (kind ?? this.kind),
-        from: clearDates ? null : (from ?? this.from),
-        to: clearDates ? null : (to ?? this.to),
-        unlinkedOnly: unlinkedOnly ?? this.unlinkedOnly,
-        limit: limit ?? this.limit,
-      );
+  }) => DocumentFilter(
+    query: query ?? this.query,
+    kind: clearKind ? null : (kind ?? this.kind),
+    from: clearDates ? null : (from ?? this.from),
+    to: clearDates ? null : (to ?? this.to),
+    unlinkedOnly: unlinkedOnly ?? this.unlinkedOnly,
+    limit: limit ?? this.limit,
+  );
 }
 
 /// What to compare against when checking for a duplicate.

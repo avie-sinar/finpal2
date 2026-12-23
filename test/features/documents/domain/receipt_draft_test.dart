@@ -10,16 +10,15 @@ ParsedReceipt _parsed({
   bool withTotal = true,
   List<ParsedItem> items = const [],
   int? rounding,
-}) =>
-    ParsedReceipt(
-      kind: const ParsedField(ParsedDocumentKind.invoice, 0.7),
-      merchant: ParsedField('Kedai Ali', merchantConf),
-      date: ParsedField(DateTime.utc(2026, 12, 17), 0.85),
-      totalMinor: withTotal ? const ParsedField(1250, 0.85) : null,
-      taxMinor: taxConf == null ? null : ParsedField(70, taxConf),
-      roundingMinor: rounding == null ? null : ParsedField(rounding, 0.7),
-      items: items,
-    );
+}) => ParsedReceipt(
+  kind: const ParsedField(ParsedDocumentKind.invoice, 0.7),
+  merchant: ParsedField('Kedai Ali', merchantConf),
+  date: ParsedField(DateTime.utc(2026, 12, 17), 0.85),
+  totalMinor: withTotal ? const ParsedField(1250, 0.85) : null,
+  taxMinor: taxConf == null ? null : ParsedField(70, taxConf),
+  roundingMinor: rounding == null ? null : ParsedField(rounding, 0.7),
+  items: items,
+);
 
 const _soap = ParsedItem(
   name: 'SOAP',
@@ -48,15 +47,14 @@ void main() {
 
     test('flags a missing total and date but not missing optional fields', () {
       final seeded = ReceiptDraft.fromParsed(
-        const ParsedReceipt(
-          kind: ParsedField(ParsedDocumentKind.receipt, 0.4),
-        ),
+        const ParsedReceipt(kind: ParsedField(ParsedDocumentKind.receipt, 0.4)),
         currencyCode: 'MYR',
       );
-      expect(
-        seeded.check,
-        {DraftField.merchant, DraftField.date, DraftField.total},
-      );
+      expect(seeded.check, {
+        DraftField.merchant,
+        DraftField.date,
+        DraftField.total,
+      });
     });
 
     test('always flags items as suggestions', () {
@@ -87,14 +85,14 @@ void main() {
 
   group('itemsReconcile', () {
     ReceiptDraft draft(int? total, {int? rounding}) => ReceiptDraft(
-          kind: DocumentKind.receipt,
-          currencyCode: 'MYR',
-          totalMinor: total,
-          roundingMinor: rounding,
-          items: const [
-            DraftItem(name: 'SOAP', quantityMilli: 2000, unitPriceMinor: 500),
-          ],
-        );
+      kind: DocumentKind.receipt,
+      currencyCode: 'MYR',
+      totalMinor: total,
+      roundingMinor: rounding,
+      items: const [
+        DraftItem(name: 'SOAP', quantityMilli: 2000, unitPriceMinor: 500),
+      ],
+    );
 
     test('true when items add up to the total', () {
       expect(draft(1000).itemsReconcile, isTrue);

@@ -80,13 +80,17 @@ String buildTransactionsCsv(List<CsvTransactionRow> rows) {
         csvText(row.account),
         csvText(row.toAccount),
         csvRaw(
-          Money(row.amountMinor, currencyCode: row.currencyCode)
-              .toDecimalString(),
+          Money(
+            row.amountMinor,
+            currencyCode: row.currencyCode,
+          ).toDecimalString(),
         ),
         csvRaw(row.currencyCode),
         csvRaw(
-          Money(row.baseAmountMinor, currencyCode: row.baseCurrencyCode)
-              .toDecimalString(),
+          Money(
+            row.baseAmountMinor,
+            currencyCode: row.baseCurrencyCode,
+          ).toDecimalString(),
         ),
         csvRaw(row.baseCurrencyCode),
         csvText(row.notes),

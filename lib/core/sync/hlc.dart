@@ -29,8 +29,11 @@ class Hlc implements Comparable<Hlc> {
 
   /// Merges a timestamp received from another device.
   Hlc receive(Hlc remote, int nowMillis) {
-    final maxWall = [nowMillis, wallMillis, remote.wallMillis]
-        .reduce((a, b) => a > b ? a : b);
+    final maxWall = [
+      nowMillis,
+      wallMillis,
+      remote.wallMillis,
+    ].reduce((a, b) => a > b ? a : b);
     if (maxWall == wallMillis && maxWall == remote.wallMillis) {
       final c = counter > remote.counter ? counter : remote.counter;
       return Hlc(maxWall, c + 1, nodeId);
@@ -42,7 +45,8 @@ class Hlc implements Comparable<Hlc> {
     return Hlc(maxWall, 0, nodeId);
   }
 
-  String encode() => '${wallMillis.toString().padLeft(15, '0')}-'
+  String encode() =>
+      '${wallMillis.toString().padLeft(15, '0')}-'
       '${counter.toString().padLeft(5, '0')}-$nodeId';
 
   @override

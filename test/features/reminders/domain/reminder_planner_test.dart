@@ -7,14 +7,13 @@ ReminderCandidate _candidate(
   DateTime due, {
   String name = 'Electricity',
   CommitmentReminderPrefs prefs = const CommitmentReminderPrefs(),
-}) =>
-    ReminderCandidate(
-      scheduleId: id,
-      commitmentId: 'c-$id',
-      commitmentName: name,
-      dueDate: due,
-      prefs: prefs,
-    );
+}) => ReminderCandidate(
+  scheduleId: id,
+  commitmentId: 'c-$id',
+  commitmentName: name,
+  dueDate: due,
+  prefs: prefs,
+);
 
 void main() {
   const planner = ReminderPlanner();
@@ -26,13 +25,12 @@ void main() {
     ReminderSettings? settings,
     DateTime? at,
     int limit = ReminderPlanner.defaultLimit,
-  }) =>
-      planner.plan(
-        candidates: candidates,
-        settings: settings ?? defaults,
-        now: at ?? now,
-        limit: limit,
-      );
+  }) => planner.plan(
+    candidates: candidates,
+    settings: settings ?? defaults,
+    now: at ?? now,
+    limit: limit,
+  );
 
   group('default settings', () {
     test('three reminders per due date, at 09:00', () {
@@ -68,10 +66,9 @@ void main() {
       final settings = defaults.overriddenBy([
         defaults.of(NotificationKind.commitmentUpcoming).copyWith(leadDays: 1),
       ]);
-      final result = plan(
-        [_candidate('s1', DateTime(2026, 12, 25))],
-        settings: settings,
-      );
+      final result = plan([
+        _candidate('s1', DateTime(2026, 12, 25)),
+      ], settings: settings);
       expect(result.first.body, 'Due tomorrow, 25 Dec 2026');
     });
 
@@ -144,8 +141,9 @@ void main() {
               .copyWith(time: const ReminderTime(18, 30)),
         ),
       );
-      final due =
-          result.firstWhere((r) => r.kind == NotificationKind.commitmentDue);
+      final due = result.firstWhere(
+        (r) => r.kind == NotificationKind.commitmentDue,
+      );
       expect(due.at, DateTime(2026, 12, 25, 18, 30));
     });
   });
@@ -202,16 +200,13 @@ void main() {
             .of(NotificationKind.commitmentUpcoming)
             .copyWith(enabled: false),
       ]);
-      final result = plan(
-        [
-          _candidate(
-            's1',
-            DateTime(2026, 12, 25),
-            prefs: const CommitmentReminderPrefs(leadDays: 7),
-          ),
-        ],
-        settings: settings,
-      );
+      final result = plan([
+        _candidate(
+          's1',
+          DateTime(2026, 12, 25),
+          prefs: const CommitmentReminderPrefs(leadDays: 7),
+        ),
+      ], settings: settings);
       expect(
         result.any((r) => r.kind == NotificationKind.commitmentUpcoming),
         isFalse,
@@ -290,7 +285,7 @@ void main() {
         '[]',
         '{"enabled":"yes","leadDays":-2}',
         '{"leadDays":99}',
-        ''
+        '',
       ]) {
         final prefs = CommitmentReminderPrefs.fromJson(bad);
         expect(prefs.enabled, isTrue, reason: bad);

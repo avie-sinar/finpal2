@@ -24,10 +24,10 @@ class DriveBackupService {
     required DriveAccess access,
     required Future<BackupPaths> Function() paths,
     int keep = driveBackupsKept,
-  })  : _backups = backups,
-        _access = access,
-        _paths = paths,
-        _keep = keep;
+  }) : _backups = backups,
+       _access = access,
+       _paths = paths,
+       _keep = keep;
 
   final BackupService _backups;
   final DriveAccess _access;

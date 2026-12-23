@@ -11,20 +11,22 @@ const String receiptPageSeparator = '===PAGE===';
 /// A sibling `NAME.expected.json` supplies expectations; without one the case
 /// is parsed but not scored (useful for dumping real OCR text with `--show`).
 List<ReceiptCase> loadReceiptCases(String directory) {
-  final files = Directory(directory)
-      .listSync()
-      .whereType<File>()
-      .where((f) => f.path.endsWith('.txt'))
-      .toList()
-    ..sort((a, b) => a.path.compareTo(b.path));
+  final files =
+      Directory(directory)
+          .listSync()
+          .whereType<File>()
+          .where((f) => f.path.endsWith('.txt'))
+          .toList()
+        ..sort((a, b) => a.path.compareTo(b.path));
 
   return [
     for (final file in files)
       ReceiptCase(
         name: file.uri.pathSegments.last,
         pages: [
-          for (final page
-              in file.readAsStringSync().split(receiptPageSeparator))
+          for (final page in file.readAsStringSync().split(
+            receiptPageSeparator,
+          ))
             page.split('\n'),
         ],
         expected: _readExpected(

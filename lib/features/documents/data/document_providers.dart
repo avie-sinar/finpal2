@@ -41,24 +41,28 @@ class DocumentFilterNotifier extends Notifier<DocumentFilter> {
 
 final documentFilterProvider =
     NotifierProvider<DocumentFilterNotifier, DocumentFilter>(
-  DocumentFilterNotifier.new,
-);
+      DocumentFilterNotifier.new,
+    );
 
 final documentListProvider = StreamProvider<List<LedgerDocument>>((ref) {
   final filter = ref.watch(documentFilterProvider);
   return ref.watch(documentRepositoryProvider).watch(filter);
 });
 
-final documentDetailProvider =
-    StreamProvider.family<DocumentDetail?, String>((ref, id) {
+final documentDetailProvider = StreamProvider.family<DocumentDetail?, String>((
+  ref,
+  id,
+) {
   return ref.watch(documentRepositoryProvider).watchDetail(id);
 });
 
 /// Documents attached to one commitment.
 final commitmentDocumentsProvider =
     StreamProvider.family<List<LedgerDocument>, String>((ref, commitmentId) {
-  return ref.watch(documentRepositoryProvider).watchForCommitment(commitmentId);
-});
+      return ref
+          .watch(documentRepositoryProvider)
+          .watchForCommitment(commitmentId);
+    });
 
 /// Recent documents offered when attaching one to something. Kept apart from
 /// the library's filter so picking never changes what the library shows.

@@ -35,10 +35,10 @@ class _ItemDraft {
     String price = '',
     String discount = '',
     this.categoryId,
-  })  : name = TextEditingController(text: name),
-        quantity = TextEditingController(text: quantity),
-        price = TextEditingController(text: price),
-        discount = TextEditingController(text: discount);
+  }) : name = TextEditingController(text: name),
+       quantity = TextEditingController(text: quantity),
+       price = TextEditingController(text: price),
+       discount = TextEditingController(text: discount);
 
   final String? id;
   final TextEditingController name;
@@ -146,8 +146,10 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
       _amount.text = tx.amount.toDecimalString();
       _rounding.text = tx.roundingAdjustmentMinor == 0
           ? ''
-          : Money(tx.roundingAdjustmentMinor, currencyCode: currency)
-              .toDecimalString();
+          : Money(
+              tx.roundingAdjustmentMinor,
+              currencyCode: currency,
+            ).toDecimalString();
       if (currency != base) {
         _rate.text = formatExchangeRate(
           tx.exchangeRateMicro,
@@ -161,12 +163,16 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
             id: item.id,
             name: item.name,
             quantity: formatQuantityMilli(item.quantityMilli),
-            price: Money(item.unitPriceMinor, currencyCode: currency)
-                .toDecimalString(),
+            price: Money(
+              item.unitPriceMinor,
+              currencyCode: currency,
+            ).toDecimalString(),
             discount: item.discountMinor == 0
                 ? ''
-                : Money(item.discountMinor, currencyCode: currency)
-                    .toDecimalString(),
+                : Money(
+                    item.discountMinor,
+                    currencyCode: currency,
+                  ).toDecimalString(),
             categoryId: item.categoryId,
           ),
         );
@@ -284,8 +290,9 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
           return null;
         }
         final discountText = draft.discount.text.trim();
-        final discount =
-            discountText.isEmpty ? 0 : _tryMinor(discountText, currency);
+        final discount = discountText.isEmpty
+            ? 0
+            : _tryMinor(discountText, currency);
         if (discount == null) {
           fail('Item $row has an invalid discount');
           return null;
@@ -443,7 +450,8 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
     final text = Theme.of(context).textTheme;
     final base =
         ref.watch(defaultCurrencyProvider).value ?? fallbackDefaultCurrency;
-    final allAccounts = ref.watch(accountsWithBalancesProvider).value ??
+    final allAccounts =
+        ref.watch(accountsWithBalancesProvider).value ??
         const <AccountBalance>[];
     final categories =
         ref.watch(categoriesProvider).value ?? const <FinanceCategory>[];
@@ -480,8 +488,8 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
     final categoryOptions = _categoryOptions(categories, kinds);
     final validCategory =
         categoryOptions.any((option) => option.category.id == _categoryId)
-            ? _categoryId
-            : null;
+        ? _categoryId
+        : null;
 
     final subtotal = _itemsSubtotal(currency);
     final roundingMinor = _tryMinor(_rounding.text, currency) ?? 0;
@@ -507,11 +515,11 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
             onPressed: _busy || accountId == null
                 ? null
                 : () => _save(
-                      accountId: accountId,
-                      currency: currency,
-                      base: base,
-                      categories: categories,
-                    ),
+                    accountId: accountId,
+                    currency: currency,
+                    base: base,
+                    categories: categories,
+                  ),
             child: Text(_editing ? 'Save changes' : 'Save'),
           ),
         ),
@@ -542,8 +550,9 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
               key: ValueKey('account-$accountId-${accounts.length}'),
               initialValue: accountId,
               decoration: InputDecoration(
-                labelText:
-                    _type == TxType.transfer ? 'From account' : 'Account',
+                labelText: _type == TxType.transfer
+                    ? 'From account'
+                    : 'Account',
                 border: const OutlineInputBorder(),
               ),
               items: [
@@ -595,8 +604,9 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
           if (!fromItems)
             TextField(
               controller: _amount,
-              keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
               onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
                 labelText: 'Amount ($currency)',
@@ -607,8 +617,9 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
             const SizedBox(height: 16),
             TextField(
               controller: _rate,
-              keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
               onChanged: (_) => setState(() {
                 _rateTouched = true;
                 _rateAutoFilled = false;
@@ -617,7 +628,7 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
                 labelText: '1 $currency = ? $base',
                 helperText: _rateAutoFilled
                     ? 'From your latest $currency transaction. '
-                        'Change it if the rate is different today.'
+                          'Change it if the rate is different today.'
                     : 'Your own rate, up to 6 decimal places',
                 border: const OutlineInputBorder(),
               ),
@@ -739,12 +750,15 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
                   suffixIcon: currency == 'MYR'
                       ? TextButton(
                           onPressed: () => setState(() {
-                            final adjustment =
-                                malaysianCashRoundingAdjustment(subtotal);
+                            final adjustment = malaysianCashRoundingAdjustment(
+                              subtotal,
+                            );
                             _rounding.text = adjustment == 0
                                 ? ''
-                                : Money(adjustment, currencyCode: currency)
-                                    .toDecimalString();
+                                : Money(
+                                    adjustment,
+                                    currencyCode: currency,
+                                  ).toDecimalString();
                           }),
                           child: const Text('5 sen'),
                         )
@@ -903,8 +917,8 @@ class _ItemEditor extends StatelessWidget {
               key: ValueKey('item-cat-$number-${draft.categoryId}'),
               initialValue:
                   categoryOptions.any((o) => o.category.id == draft.categoryId)
-                      ? draft.categoryId
-                      : null,
+                  ? draft.categoryId
+                  : null,
               isExpanded: true,
               decoration: const InputDecoration(
                 labelText: 'Category (optional)',

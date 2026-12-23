@@ -14,9 +14,8 @@ import 'package:finance_planner/features/backup/domain/backup_models.dart';
 import 'package:path/path.dart' as p;
 
 /// Runs slow work away from the screen. Tests run it in place.
-typedef BackgroundRunner = Future<R> Function<R>(
-  FutureOr<R> Function() computation,
-);
+typedef BackgroundRunner =
+    Future<R> Function<R>(FutureOr<R> Function() computation);
 
 Future<R> _inIsolate<R>(FutureOr<R> Function() computation) =>
     Isolate.run(computation);
@@ -39,18 +38,17 @@ Future<BackupSummary> _runStage(
   File backup,
   String password,
   BackupPaths paths,
-) =>
-    run(() async {
-      final manifest = await stageBackup(
-        backup: backup,
-        password: password,
-        paths: paths,
-      );
-      return BackupSummary(
-        createdAtUtcMillis: manifest.createdAtUtcMillis,
-        fileCount: manifest.fileCount,
-      );
-    });
+) => run(() async {
+  final manifest = await stageBackup(
+    backup: backup,
+    password: password,
+    paths: paths,
+  );
+  return BackupSummary(
+    createdAtUtcMillis: manifest.createdAtUtcMillis,
+    fileCount: manifest.fileCount,
+  );
+});
 
 /// Makes backups and prepares restores. Screens use this and never touch the
 /// engine directly.
@@ -62,12 +60,12 @@ class BackupService {
     int kdfIterations = defaultKdfIterations,
     int chunkSize = defaultChunkSize,
     DateTime Function()? now,
-  })  : _db = database,
-        _paths = paths,
-        _runner = runner,
-        _kdfIterations = kdfIterations,
-        _chunkSize = chunkSize,
-        _now = now ?? DateTime.now;
+  }) : _db = database,
+       _paths = paths,
+       _runner = runner,
+       _kdfIterations = kdfIterations,
+       _chunkSize = chunkSize,
+       _now = now ?? DateTime.now;
 
   final AppDatabase _db;
   final Future<BackupPaths> Function() _paths;
@@ -200,12 +198,13 @@ class BackupService {
   }
 
   Future<LastBackupInfo?> _latest(String location) async {
-    final rows = await (_db.select(_db.backupHistory)
-          ..where((t) => t.status.equals('ok'))
-          ..where((t) => t.location.equals(location))
-          ..orderBy([(t) => OrderingTerm.desc(t.createdAt)])
-          ..limit(1))
-        .get();
+    final rows =
+        await (_db.select(_db.backupHistory)
+              ..where((t) => t.status.equals('ok'))
+              ..where((t) => t.location.equals(location))
+              ..orderBy([(t) => OrderingTerm.desc(t.createdAt)])
+              ..limit(1))
+            .get();
     if (rows.isEmpty) return null;
     return LastBackupInfo(
       atUtcMillis: rows.single.createdAt,
@@ -221,7 +220,9 @@ class BackupService {
     required int sizeBytes,
   }) async {
     try {
-      await _db.into(_db.backupHistory).insert(
+      await _db
+          .into(_db.backupHistory)
+          .insert(
             BackupHistoryCompanion.insert(
               location: location,
               sizeBytes: sizeBytes,

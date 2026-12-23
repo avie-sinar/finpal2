@@ -109,7 +109,8 @@ class FileStore {
     final digest = await sha256.bind(temp.openRead()).first;
     final size = await temp.length();
     final now = _now().toUtc();
-    final relative = '$_filesDir/${now.year.toString().padLeft(4, '0')}/'
+    final relative =
+        '$_filesDir/${now.year.toString().padLeft(4, '0')}/'
         '${now.month.toString().padLeft(2, '0')}/'
         '$id.${extensionForMime(mimeType)}';
     return StagedFile(
@@ -155,7 +156,8 @@ class FileStore {
   /// [root] (absolute paths, `..`, empty segments).
   File resolve(String relativePath) {
     final parts = relativePath.split('/');
-    final bad = relativePath.isEmpty ||
+    final bad =
+        relativePath.isEmpty ||
         relativePath.startsWith('/') ||
         relativePath.contains(r'\') ||
         parts.any((s) => s.isEmpty || s == '.' || s == '..');
@@ -196,8 +198,9 @@ class FileStore {
     if (await files.exists()) {
       await for (final entity in files.list(recursive: true)) {
         if (entity is! File) continue;
-        final relative =
-            p.split(p.relative(entity.path, from: root.path)).join('/');
+        final relative = p
+            .split(p.relative(entity.path, from: root.path))
+            .join('/');
         if (registered.contains(relative)) {
           onDisk.add(relative);
         } else if (old(entity)) {
@@ -222,13 +225,13 @@ class FileStore {
 
 /// File extension (without the dot) for a MIME type.
 String extensionForMime(String mimeType) => switch (mimeType.toLowerCase()) {
-      'image/jpeg' || 'image/jpg' => 'jpg',
-      'image/png' => 'png',
-      'image/webp' => 'webp',
-      'image/heic' => 'heic',
-      'application/pdf' => 'pdf',
-      _ => 'bin',
-    };
+  'image/jpeg' || 'image/jpg' => 'jpg',
+  'image/png' => 'png',
+  'image/webp' => 'webp',
+  'image/heic' => 'heic',
+  'application/pdf' => 'pdf',
+  _ => 'bin',
+};
 
 /// The hash stored in `documents.content_hash`: the file's own SHA-256 for a
 /// single page, otherwise the SHA-256 of the page hashes joined by commas, in
@@ -244,10 +247,9 @@ String combinedContentHash(List<String> pageHashes) {
 String contentHashForPages(
   List<StagedFile> pages,
   List<StagedFile?>? originals,
-) =>
-    combinedContentHash([
-      ...{
-        for (var i = 0; i < pages.length; i++)
-          originals?[i]?.sha256 ?? pages[i].sha256,
-      },
-    ]);
+) => combinedContentHash([
+  ...{
+    for (var i = 0; i < pages.length; i++)
+      originals?[i]?.sha256 ?? pages[i].sha256,
+  },
+]);

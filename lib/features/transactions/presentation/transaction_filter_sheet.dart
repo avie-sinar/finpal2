@@ -120,17 +120,12 @@ class _TransactionFilterSheetState
             children: [
               ActionChip(
                 label: const Text('This month'),
-                onPressed: () => _setRange(
-                  firstOfMonth(now),
-                  lastOfMonth(now),
-                ),
+                onPressed: () => _setRange(firstOfMonth(now), lastOfMonth(now)),
               ),
               ActionChip(
                 label: const Text('Last month'),
-                onPressed: () => _setRange(
-                  firstOfMonth(lastMonth),
-                  lastOfMonth(lastMonth),
-                ),
+                onPressed: () =>
+                    _setRange(firstOfMonth(lastMonth), lastOfMonth(lastMonth)),
               ),
               ActionChip(
                 label: const Text('Last 30 days'),
@@ -217,8 +212,11 @@ class _TransactionFilterSheetState
               const Spacer(),
               FilledButton(
                 onPressed: () {
-                  ref.read(transactionFilterProvider.notifier).set(
-                      _draft.copyWith(limit: TransactionFilter.defaultLimit));
+                  ref
+                      .read(transactionFilterProvider.notifier)
+                      .set(
+                        _draft.copyWith(limit: TransactionFilter.defaultLimit),
+                      );
                   Navigator.of(context).pop();
                 },
                 child: const Text('Apply'),

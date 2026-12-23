@@ -26,17 +26,17 @@ class BackupManifest {
   final int totalBytes;
 
   Uint8List toBytes() => Uint8List.fromList(
-        utf8.encode(
-          jsonEncode({
-            'app': backupAppId,
-            'formatVersion': backupFormatVersion,
-            'schemaVersion': schemaVersion,
-            'createdAt': createdAtUtcMillis,
-            'fileCount': fileCount,
-            'totalBytes': totalBytes,
-          }),
-        ),
-      );
+    utf8.encode(
+      jsonEncode({
+        'app': backupAppId,
+        'formatVersion': backupFormatVersion,
+        'schemaVersion': schemaVersion,
+        'createdAt': createdAtUtcMillis,
+        'fileCount': fileCount,
+        'totalBytes': totalBytes,
+      }),
+    ),
+  );
 
   static BackupManifest fromBytes(Uint8List bytes) {
     const damaged = BackupFormatException('The backup file is damaged.');

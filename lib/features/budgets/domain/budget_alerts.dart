@@ -50,8 +50,9 @@ List<BudgetAlert> decideBudgetAlerts({
 /// (FNV-1a).
 int budgetAlertId(String monthKey, String categoryId, BudgetStatus status) {
   var hash = 0x811c9dc5;
-  for (final byte
-      in utf8.encode('budget:$monthKey:$categoryId:${status.name}')) {
+  for (final byte in utf8.encode(
+    'budget:$monthKey:$categoryId:${status.name}',
+  )) {
     hash ^= byte;
     hash = (hash * 0x01000193) & 0xffffffff;
   }
@@ -60,10 +61,11 @@ int budgetAlertId(String monthKey, String categoryId, BudgetStatus status) {
 
 /// Text for an alert: the category name and the level, never an amount.
 ({String title, String body}) budgetAlertText(
-        String category, BudgetStatus s) =>
-    (
-      title: '$category budget',
-      body: s == BudgetStatus.over
-          ? 'Over budget this month'
-          : 'Nearly used up this month',
-    );
+  String category,
+  BudgetStatus s,
+) => (
+  title: '$category budget',
+  body: s == BudgetStatus.over
+      ? 'Over budget this month'
+      : 'Nearly used up this month',
+);

@@ -19,8 +19,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-final ThemeData _theme =
-    AppTheme.build(const AppearanceSettings(), Brightness.light);
+final ThemeData _theme = AppTheme.build(
+  const AppearanceSettings(),
+  Brightness.light,
+);
 
 class _FakeCapture implements ReceiptCaptureService {
   _FakeCapture(this.files);
@@ -42,27 +44,27 @@ class _FakePipeline implements ScanPipeline {
   final currencies = <String>[];
 
   static ScanResult result() => ScanResult(
-        pages: const [
-          StagedFile(
-            id: 'f1',
-            tempPath: '/tmp/none/a.jpg',
-            relativePath: 'documents/a.jpg',
-            sha256: 'abc',
-            sizeBytes: 3,
-            mimeType: 'image/jpeg',
-            role: 'page',
-          ),
-        ],
-        draft: const ReceiptDraft(
-          kind: DocumentKind.receipt,
-          currencyCode: 'MYR',
-          merchant: 'KEDAI ALI',
-          totalMinor: 1250,
-        ),
-        check: const {DraftField.date},
-        warnings: const [],
-        ocrStatus: OcrStatus.done,
-      );
+    pages: const [
+      StagedFile(
+        id: 'f1',
+        tempPath: '/tmp/none/a.jpg',
+        relativePath: 'documents/a.jpg',
+        sha256: 'abc',
+        sizeBytes: 3,
+        mimeType: 'image/jpeg',
+        role: 'page',
+      ),
+    ],
+    draft: const ReceiptDraft(
+      kind: DocumentKind.receipt,
+      currencyCode: 'MYR',
+      merchant: 'KEDAI ALI',
+      totalMinor: 1250,
+    ),
+    check: const {DraftField.date},
+    warnings: const [],
+    ocrStatus: OcrStatus.done,
+  );
 
   @override
   Future<ScanResult> process(
@@ -134,14 +136,9 @@ ProviderContainer _container(WidgetTester tester) =>
     ProviderScope.containerOf(tester.element(find.byType(ScanReceiptScreen)));
 
 void main() {
-  testWidgets(
-      'offers the four ways to add a receipt and says nothing is '
+  testWidgets('offers the four ways to add a receipt and says nothing is '
       'uploaded', (tester) async {
-    await _pump(
-      tester,
-      capture: _FakeCapture([]),
-      pipeline: _FakePipeline(),
-    );
+    await _pump(tester, capture: _FakeCapture([]), pipeline: _FakePipeline());
     expect(find.text('Scan'), findsOneWidget);
     expect(find.text('Take a photo'), findsOneWidget);
     expect(find.text('Choose from gallery'), findsOneWidget);
@@ -152,8 +149,9 @@ void main() {
     );
   });
 
-  testWidgets('a photo is read, handed to the review screen and opened',
-      (tester) async {
+  testWidgets('a photo is read, handed to the review screen and opened', (
+    tester,
+  ) async {
     final capture = _FakeCapture([File('/tmp/none/a.jpg')]);
     final pipeline = _FakePipeline();
     await _pump(tester, capture: capture, pipeline: pipeline);
@@ -175,8 +173,9 @@ void main() {
     expect(session.pages, hasLength(1));
   });
 
-  testWidgets('each option asks the capture service for its source',
-      (tester) async {
+  testWidgets('each option asks the capture service for its source', (
+    tester,
+  ) async {
     final capture = _FakeCapture([]);
     await _pump(tester, capture: capture, pipeline: _FakePipeline());
     for (final label in [
@@ -217,8 +216,9 @@ void main() {
     expect(find.text('review screen'), findsOneWidget);
   });
 
-  testWidgets('shows a progress message while the receipt is being read',
-      (tester) async {
+  testWidgets('shows a progress message while the receipt is being read', (
+    tester,
+  ) async {
     final gate = Completer<ScanResult>();
     final pipeline = _FakePipeline()..onProcess = () => gate.future;
     await _pump(

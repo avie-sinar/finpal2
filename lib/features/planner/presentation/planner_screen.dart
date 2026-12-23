@@ -57,7 +57,8 @@ class PlannerScreen extends ConsumerWidget {
   }
 
   List<Widget> _sections(BuildContext context, WidgetRef ref, PlanMonthView v) {
-    final empty = v.figures.salaryMinor == 0 &&
+    final empty =
+        v.figures.salaryMinor == 0 &&
         v.figures.extraIncomeMinor == 0 &&
         v.figures.savingsTargetMinor == 0 &&
         v.figures.investmentTargetMinor == 0 &&
@@ -72,7 +73,9 @@ class PlannerScreen extends ConsumerWidget {
             icon: const Icon(Icons.copy_all_outlined),
             label: const Text('Copy last month\'s plan'),
             onPressed: () async {
-              final result = await ref.read(planRepositoryProvider).copyMonth(
+              final result = await ref
+                  .read(planRepositoryProvider)
+                  .copyMonth(
                     from: DateTime(v.month.year, v.month.month - 1),
                     to: v.month,
                   );
@@ -97,17 +100,17 @@ Money _money(PlanMonthView v, int minor) =>
     Money(minor, currencyCode: v.currencyCode);
 
 Widget _row(BuildContext context, String label, Widget value) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Flexible(
-            child: Text(label, style: Theme.of(context).textTheme.bodyMedium),
-          ),
-          value,
-        ],
+  padding: const EdgeInsets.symmetric(vertical: 2),
+  child: Row(
+    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    children: [
+      Flexible(
+        child: Text(label, style: Theme.of(context).textTheme.bodyMedium),
       ),
-    );
+      value,
+    ],
+  ),
+);
 
 class PlanSummaryCard extends StatelessWidget {
   const PlanSummaryCard({required this.view, super.key});
@@ -243,7 +246,7 @@ class _CommitmentsCard extends StatelessWidget {
                   c.inDefaultCurrency
                       ? formatShortDate(c.dueDate)
                       : '${formatShortDate(c.dueDate)} · other currency, '
-                          'not counted',
+                            'not counted',
                 ),
                 trailing: c.inDefaultCurrency
                     ? MoneyText(_money(view, c.outstandingMinor))

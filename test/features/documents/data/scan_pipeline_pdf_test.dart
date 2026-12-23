@@ -12,10 +12,10 @@ import 'package:flutter_test/flutter_test.dart';
 class _Recognizer implements ReceiptTextRecognizer {
   @override
   Future<List<OcrLine>> recognize(File image) async => const [
-        OcrLine('KEDAI ALI'),
-        OcrLine('Date: 17/12/2026'),
-        OcrLine('TOTAL 12.50'),
-      ];
+    OcrLine('KEDAI ALI'),
+    OcrLine('Date: 17/12/2026'),
+    OcrLine('TOTAL 12.50'),
+  ];
 
   @override
   Future<void> dispose() async {}
@@ -55,11 +55,9 @@ void main() {
       ScanPipeline(store: store, recognizer: _Recognizer(), rasterizer: r);
 
   test('stages PNG pages and keeps the PDF as their shared original', () async {
-    final result = await pipeline(_Rasterizer(2)).processPdf(
-      pdf,
-      currencyCode: 'MYR',
-      today: DateTime.utc(2026, 12, 19),
-    );
+    final result = await pipeline(
+      _Rasterizer(2),
+    ).processPdf(pdf, currencyCode: 'MYR', today: DateTime.utc(2026, 12, 19));
     expect(result.pages, hasLength(2));
     expect(result.pages.every((p) => p.mimeType == 'image/png'), isTrue);
     final originals = result.originals!;
@@ -75,8 +73,11 @@ void main() {
     await expectLater(
       pipeline(_Rasterizer(11)).processPdf(pdf, currencyCode: 'MYR'),
       throwsA(
-        isA<FormatException>()
-            .having((e) => e.message, 'message', contains('More than')),
+        isA<FormatException>().having(
+          (e) => e.message,
+          'message',
+          contains('More than'),
+        ),
       ),
     );
     expect(_stagedFiles(dir), isEmpty);

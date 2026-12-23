@@ -41,8 +41,8 @@ const String budgetsPayload = 'budgets';
 /// A local time of day, stored as `HH:mm`.
 class ReminderTime {
   const ReminderTime(this.hour, this.minute)
-      : assert(hour >= 0 && hour < 24, 'hour must be 0..23'),
-        assert(minute >= 0 && minute < 60, 'minute must be 0..59');
+    : assert(hour >= 0 && hour < 24, 'hour must be 0..23'),
+      assert(minute >= 0 && minute < 60, 'minute must be 0..59');
 
   /// Reads `HH:mm`; throws [FormatException] for anything else.
   factory ReminderTime.parse(String text) {
@@ -103,37 +103,37 @@ class ReminderSettings {
   /// Budget alerts are on; they are shown when spending crosses a line, so
   /// their time is unused.
   factory ReminderSettings.defaults() => ReminderSettings({
-        NotificationKind.commitmentUpcoming: const KindSetting(
-          kind: NotificationKind.commitmentUpcoming,
-          enabled: true,
-          leadDays: 3,
-          time: ReminderTime(9, 0),
-        ),
-        NotificationKind.commitmentDue: const KindSetting(
-          kind: NotificationKind.commitmentDue,
-          enabled: true,
-          leadDays: 0,
-          time: ReminderTime(9, 0),
-        ),
-        NotificationKind.commitmentOverdue: const KindSetting(
-          kind: NotificationKind.commitmentOverdue,
-          enabled: true,
-          leadDays: 0,
-          time: ReminderTime(9, 0),
-        ),
-        NotificationKind.budgetNearLimit: const KindSetting(
-          kind: NotificationKind.budgetNearLimit,
-          enabled: true,
-          leadDays: 0,
-          time: ReminderTime(9, 0),
-        ),
-        NotificationKind.budgetExceeded: const KindSetting(
-          kind: NotificationKind.budgetExceeded,
-          enabled: true,
-          leadDays: 0,
-          time: ReminderTime(9, 0),
-        ),
-      });
+    NotificationKind.commitmentUpcoming: const KindSetting(
+      kind: NotificationKind.commitmentUpcoming,
+      enabled: true,
+      leadDays: 3,
+      time: ReminderTime(9, 0),
+    ),
+    NotificationKind.commitmentDue: const KindSetting(
+      kind: NotificationKind.commitmentDue,
+      enabled: true,
+      leadDays: 0,
+      time: ReminderTime(9, 0),
+    ),
+    NotificationKind.commitmentOverdue: const KindSetting(
+      kind: NotificationKind.commitmentOverdue,
+      enabled: true,
+      leadDays: 0,
+      time: ReminderTime(9, 0),
+    ),
+    NotificationKind.budgetNearLimit: const KindSetting(
+      kind: NotificationKind.budgetNearLimit,
+      enabled: true,
+      leadDays: 0,
+      time: ReminderTime(9, 0),
+    ),
+    NotificationKind.budgetExceeded: const KindSetting(
+      kind: NotificationKind.budgetExceeded,
+      enabled: true,
+      leadDays: 0,
+      time: ReminderTime(9, 0),
+    ),
+  });
 
   final Map<NotificationKind, KindSetting> _byKind;
 

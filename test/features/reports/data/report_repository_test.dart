@@ -35,21 +35,20 @@ void main() {
     String? notes,
     String account = 'Cash',
     String? toAccountId,
-  }) async =>
-      expectOk(
-        await env.transactions.create(
-          TransactionInput(
-            title: title,
-            type: type,
-            occurredOn: on ?? DateTime(2026, 12, 10),
-            accountId: await env.accountId(account),
-            toAccountId: toAccountId,
-            categoryId: categoryId,
-            notes: notes,
-            manualAmountMinor: amount,
-          ),
-        ),
-      );
+  }) async => expectOk(
+    await env.transactions.create(
+      TransactionInput(
+        title: title,
+        type: type,
+        occurredOn: on ?? DateTime(2026, 12, 10),
+        accountId: await env.accountId(account),
+        toAccountId: toAccountId,
+        categoryId: categoryId,
+        notes: notes,
+        manualAmountMinor: amount,
+      ),
+    ),
+  );
 
   group('spending', () {
     test('adds up expenses by category inside the range only', () async {
@@ -151,8 +150,12 @@ void main() {
   group('trend', () {
     test('has one point per month, zero where nothing happened', () async {
       await add(1000, on: DateTime(2026, 12, 1));
-      await add(250000,
-          type: TxType.income, categoryId: salary, on: DateTime(2026, 12, 25));
+      await add(
+        250000,
+        type: TxType.income,
+        categoryId: salary,
+        on: DateTime(2026, 12, 25),
+      );
       await add(4000, on: DateTime(2026, 10, 31));
       await add(8000, on: DateTime(2026, 6, 30));
       final report = await repo.trend(endMonth: december, months: 3);
@@ -233,16 +236,20 @@ void main() {
           openingBalanceMinor: 0,
         ),
       );
-      await add(2500,
-          title: 'Lunch',
-          categoryId: groceries,
-          notes: 'with Sam',
-          on: DateTime(2026, 12, 12));
-      await add(7000,
-          title: 'Top up',
-          type: TxType.transfer,
-          toAccountId: savings.id,
-          on: DateTime(2026, 12, 3));
+      await add(
+        2500,
+        title: 'Lunch',
+        categoryId: groceries,
+        notes: 'with Sam',
+        on: DateTime(2026, 12, 12),
+      );
+      await add(
+        7000,
+        title: 'Top up',
+        type: TxType.transfer,
+        toAccountId: savings.id,
+        on: DateTime(2026, 12, 3),
+      );
       await add(999, title: 'Outside', on: DateTime(2027));
       final rows = await repo.exportRows(
         from: december,

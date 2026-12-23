@@ -33,12 +33,12 @@ const List<String> _paymentMethods = [
 
 class _ItemRow {
   _ItemRow(DraftItem item)
-      : name = TextEditingController(text: item.name),
-        quantity = TextEditingController(
-          text: formatQuantityMilli(item.quantityMilli),
-        ),
-        price = TextEditingController(),
-        discount = TextEditingController();
+    : name = TextEditingController(text: item.name),
+      quantity = TextEditingController(
+        text: formatQuantityMilli(item.quantityMilli),
+      ),
+      price = TextEditingController(),
+      discount = TextEditingController();
 
   final TextEditingController name;
   final TextEditingController quantity;
@@ -265,10 +265,7 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
     return answer ?? false;
   }
 
-  Future<void> _save(
-    List<FinanceAccount> accounts,
-    String base,
-  ) async {
+  Future<void> _save(List<FinanceAccount> accounts, String base) async {
     setState(() => _error = null);
     FinanceAccount? account;
     for (final a in accounts) {
@@ -276,7 +273,8 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
     }
     if (_createTransaction && account == null) {
       setState(
-          () => _error = 'Choose an account, or turn off "Record as expense"');
+        () => _error = 'Choose an account, or turn off "Record as expense"',
+      );
       return;
     }
     final currency = account?.currencyCode ?? base;
@@ -286,8 +284,11 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
     int? rateMicro;
     if (_createTransaction && currency != base) {
       try {
-        rateMicro =
-            parseExchangeRateMicro(_rate.text, from: currency, to: base);
+        rateMicro = parseExchangeRateMicro(
+          _rate.text,
+          from: currency,
+          to: base,
+        );
       } on FormatException catch (e) {
         setState(() => _error = e.message);
         return;
@@ -297,14 +298,17 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
     setState(() => _busy = true);
     final documents = ref.read(documentRepositoryProvider);
     final hash = contentHashForPages(_session.pages, _session.originals);
-    final matches =
-        await documents.findDuplicates(draft.toDuplicateQuery(hash));
+    final matches = await documents.findDuplicates(
+      draft.toDuplicateQuery(hash),
+    );
     if (matches.isNotEmpty && !(await _confirmDuplicates(matches))) {
       if (mounted) setState(() => _busy = false);
       return;
     }
 
-    final result = await ref.read(receiptSaveServiceProvider).save(
+    final result = await ref
+        .read(receiptSaveServiceProvider)
+        .save(
           document: draft.toDocumentInput(),
           pages: _session.pages,
           originals: _session.originals,
@@ -358,14 +362,20 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
       border: const OutlineInputBorder(),
       helperText: flagged ? 'Please check' : null,
       suffixIcon: flagged
-          ? Icon(Icons.error_outline,
-              color: Theme.of(context).colorScheme.tertiary)
+          ? Icon(
+              Icons.error_outline,
+              color: Theme.of(context).colorScheme.tertiary,
+            )
           : null,
     );
   }
 
-  Widget _amountField(TextEditingController c, String label, String currency,
-      {DraftField? field}) {
+  Widget _amountField(
+    TextEditingController c,
+    String label,
+    String currency, {
+    DraftField? field,
+  }) {
     return TextField(
       controller: c,
       decoration: _decoration('$label ($currency)', field: field),
@@ -388,8 +398,9 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
     final base =
         ref.watch(defaultCurrencyProvider).value ?? fallbackDefaultCurrency;
     final accounts = [
-      for (final item in ref.watch(accountsWithBalancesProvider).value ??
-          const <AccountBalance>[])
+      for (final item
+          in ref.watch(accountsWithBalancesProvider).value ??
+              const <AccountBalance>[])
         if (!item.account.isArchived) item.account,
     ];
     final categories =
@@ -418,8 +429,9 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
                 : '${parents[c.parentId]?.name ?? ''} > ${c.name}',
           ),
     ]..sort((a, b) => a.label.compareTo(b.label));
-    final validCategory =
-        categoryOptions.any((o) => o.id == _categoryId) ? _categoryId : null;
+    final validCategory = categoryOptions.any((o) => o.id == _categoryId)
+        ? _categoryId
+        : null;
 
     final scheme = Theme.of(context).colorScheme;
     return PopScope(
@@ -503,24 +515,38 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
               ),
             ),
             const SizedBox(height: 16),
-            _amountField(_subtotal, 'Subtotal', currency,
-                field: DraftField.subtotal),
+            _amountField(
+              _subtotal,
+              'Subtotal',
+              currency,
+              field: DraftField.subtotal,
+            ),
             const SizedBox(height: 12),
             _amountField(_tax, 'Tax', currency, field: DraftField.tax),
             const SizedBox(height: 12),
-            _amountField(_service, 'Service charge', currency,
-                field: DraftField.serviceCharge),
+            _amountField(
+              _service,
+              'Service charge',
+              currency,
+              field: DraftField.serviceCharge,
+            ),
             const SizedBox(height: 12),
-            _amountField(_rounding, 'Rounding', currency,
-                field: DraftField.rounding),
+            _amountField(
+              _rounding,
+              'Rounding',
+              currency,
+              field: DraftField.rounding,
+            ),
             const SizedBox(height: 12),
             _amountField(_total, 'Total', currency, field: DraftField.total),
             const SizedBox(height: 16),
             DropdownButtonFormField<String?>(
               key: ValueKey('payment-$_payment'),
               initialValue: _payment,
-              decoration: _decoration('Payment method',
-                  field: DraftField.paymentMethod),
+              decoration: _decoration(
+                'Payment method',
+                field: DraftField.paymentMethod,
+              ),
               items: [
                 const DropdownMenuItem<String?>(
                   value: null,
@@ -573,36 +599,39 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
                           Expanded(
                             child: TextField(
                               controller: _items[i].quantity,
-                              decoration:
-                                  const InputDecoration(labelText: 'Qty'),
+                              decoration: const InputDecoration(
+                                labelText: 'Qty',
+                              ),
                               keyboardType:
                                   const TextInputType.numberWithOptions(
-                                decimal: true,
-                              ),
+                                    decimal: true,
+                                  ),
                             ),
                           ),
                           const SizedBox(width: 8),
                           Expanded(
                             child: TextField(
                               controller: _items[i].price,
-                              decoration:
-                                  const InputDecoration(labelText: 'Price'),
+                              decoration: const InputDecoration(
+                                labelText: 'Price',
+                              ),
                               keyboardType:
                                   const TextInputType.numberWithOptions(
-                                decimal: true,
-                              ),
+                                    decimal: true,
+                                  ),
                             ),
                           ),
                           const SizedBox(width: 8),
                           Expanded(
                             child: TextField(
                               controller: _items[i].discount,
-                              decoration:
-                                  const InputDecoration(labelText: 'Discount'),
+                              decoration: const InputDecoration(
+                                labelText: 'Discount',
+                              ),
                               keyboardType:
                                   const TextInputType.numberWithOptions(
-                                decimal: true,
-                              ),
+                                    decimal: true,
+                                  ),
                             ),
                           ),
                         ],
@@ -675,7 +704,9 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
                   ),
                   for (final o in categoryOptions)
                     DropdownMenuItem<String?>(
-                        value: o.id, child: Text(o.label)),
+                      value: o.id,
+                      child: Text(o.label),
+                    ),
                 ],
                 onChanged: (v) => setState(() => _categoryId = v),
               ),

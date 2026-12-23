@@ -10,8 +10,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 const _iterations = 1000;
 
-Uint8List _bytes(int length, [int seed = 0]) => Uint8List.fromList(
-    [for (var i = 0; i < length; i++) (i * 31 + seed) % 256]);
+Uint8List _bytes(int length, [int seed = 0]) => Uint8List.fromList([
+  for (var i = 0; i < length; i++) (i * 31 + seed) % 256,
+]);
 
 Future<void> _write(
   File out,
@@ -65,11 +66,11 @@ void main() {
   tearDown(() => dir.deleteSync(recursive: true));
 
   Future<void> writeSample() => _write(file, (w) async {
-        await w.addBytes('one', _bytes(10));
-        await w.addBytes('empty', Uint8List(0));
-        await w.addBytes('exact', _bytes(64, 5));
-        await w.addBytes('long', _bytes(1000, 9));
-      });
+    await w.addBytes('one', _bytes(10));
+    await w.addBytes('empty', Uint8List(0));
+    await w.addBytes('exact', _bytes(64, 5));
+    await w.addBytes('long', _bytes(1000, 9));
+  });
 
   test('everything written comes back, across many chunks', () async {
     await writeSample();

@@ -16,8 +16,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-final ThemeData _theme =
-    AppTheme.build(const AppearanceSettings(), Brightness.light);
+final ThemeData _theme = AppTheme.build(
+  const AppearanceSettings(),
+  Brightness.light,
+);
 
 final DateTime _december = DateTime(2026, 12);
 
@@ -47,14 +49,14 @@ SpendingReport _spending({bool empty = false}) {
 }
 
 TrendReport _trend() => TrendReport(
-      currencyCode: 'MYR',
-      points: buildTrend(
-        endMonth: _december,
-        months: 6,
-        incomeByMonth: const {'2026-12': 300000},
-        expenseByMonth: const {'2026-12': 10000, '2026-11': 5000},
-      ),
-    );
+  currencyCode: 'MYR',
+  points: buildTrend(
+    endMonth: _december,
+    months: 6,
+    incomeByMonth: const {'2026-12': 300000},
+    expenseByMonth: const {'2026-12': 10000, '2026-11': 5000},
+  ),
+);
 
 ComparisonReport _comparison({bool empty = false}) {
   final changes = empty
@@ -94,8 +96,10 @@ class _FakeExporter implements ReportExporter {
     required DateTime from,
     required DateTime toExclusive,
   }) async {
-    calls.add('csv ${from.year}-${from.month} to '
-        '${toExclusive.year}-${toExclusive.month}');
+    calls.add(
+      'csv ${from.year}-${from.month} to '
+      '${toExclusive.year}-${toExclusive.month}',
+    );
     if (fail) throw StateError('disk full');
     return ExportedFile(file: File('/tmp/tx.csv'), rowCount: csvRows);
   }
@@ -217,8 +221,9 @@ void main() {
   });
 
   group('drill-down', () {
-    testWidgets('a category opens its transactions for the month',
-        (tester) async {
+    testWidgets('a category opens its transactions for the month', (
+      tester,
+    ) async {
       await _pump(tester);
       final container = ProviderScope.containerOf(
         tester.element(find.byType(ReportsScreen)),
@@ -258,8 +263,9 @@ void main() {
   });
 
   group('export', () {
-    testWidgets('the PDF is built for the month, shared, then removed',
-        (tester) async {
+    testWidgets('the PDF is built for the month, shared, then removed', (
+      tester,
+    ) async {
       final exporter = _FakeExporter();
       final sharer = _FakeSharer();
       await _pump(tester, exporter: exporter, sharer: sharer);

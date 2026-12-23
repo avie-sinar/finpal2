@@ -16,11 +16,11 @@ Future<Uint8List> buildSummaryPdf(SummaryReport report) async {
   String money(int minor) => formatReportAmount(minor, currency);
 
   String sliceName(SpendSlice slice) => switch (slice.kind) {
-        SliceKind.other => 'Other',
-        SliceKind.uncategorised => 'Uncategorised',
-        SliceKind.category =>
-          report.spending.labels[slice.categoryId]?.name ?? 'Unknown',
-      };
+    SliceKind.other => 'Other',
+    SliceKind.uncategorised => 'Uncategorised',
+    SliceKind.category =>
+      report.spending.labels[slice.categoryId]?.name ?? 'Unknown',
+  };
 
   String changeName(CategoryChange change) => change.categoryId == null
       ? 'Uncategorised'
@@ -108,28 +108,28 @@ Future<Uint8List> buildSummaryPdf(SummaryReport report) async {
 }
 
 pw.Widget _heading(String text) => pw.Padding(
-      padding: const pw.EdgeInsets.only(top: 18, bottom: 6),
-      child: pw.Text(
-        text,
-        style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold),
-      ),
-    );
+  padding: const pw.EdgeInsets.only(top: 18, bottom: 6),
+  child: pw.Text(
+    text,
+    style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold),
+  ),
+);
 
 pw.Widget _note(String text) =>
     pw.Text(text, style: const pw.TextStyle(color: PdfColors.grey700));
 
 pw.Widget _table(List<String> headers, List<List<String>> rows) {
   pw.Widget cell(String text, int column, {bool bold = false}) => pw.Padding(
-        padding: const pw.EdgeInsets.symmetric(vertical: 3, horizontal: 2),
-        child: pw.Text(
-          text,
-          textAlign: column == 0 ? pw.TextAlign.left : pw.TextAlign.right,
-          style: pw.TextStyle(
-            fontSize: 10,
-            fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal,
-          ),
-        ),
-      );
+    padding: const pw.EdgeInsets.symmetric(vertical: 3, horizontal: 2),
+    child: pw.Text(
+      text,
+      textAlign: column == 0 ? pw.TextAlign.left : pw.TextAlign.right,
+      style: pw.TextStyle(
+        fontSize: 10,
+        fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal,
+      ),
+    ),
+  );
 
   return pw.Table(
     border: const pw.TableBorder(

@@ -21,8 +21,10 @@ String _two(int n) => n.toString().padLeft(2, '0');
 
 /// `22 Dec 2026, 16:30`
 String formatBackupTime(int utcMillis) {
-  final t =
-      DateTime.fromMillisecondsSinceEpoch(utcMillis, isUtc: true).toLocal();
+  final t = DateTime.fromMillisecondsSinceEpoch(
+    utcMillis,
+    isUtc: true,
+  ).toLocal();
   return '${formatShortDate(t)}, ${_two(t.hour)}:${_two(t.minute)}';
 }
 
@@ -90,14 +92,15 @@ class BackupScreen extends ConsumerWidget {
         showMessage(context, failure.message);
       case Ok(:final value):
         try {
-          await ref.read(fileSharerProvider).shareFiles(
-            [File(value.path)],
-            subject: 'Finance Planner backup',
-          );
+          await ref.read(fileSharerProvider).shareFiles([
+            File(value.path),
+          ], subject: 'Finance Planner backup');
         } on Object {
           if (context.mounted) {
             showMessage(
-                context, 'The backup was made but could not be shared.');
+              context,
+              'The backup was made but could not be shared.',
+            );
           }
         }
     }
@@ -163,7 +166,8 @@ class BackupScreen extends ConsumerWidget {
     final confirmed = await confirmAction(
       context,
       title: 'Disconnect Google Drive?',
-      message: 'Backups already in Google Drive stay there. You can connect '
+      message:
+          'Backups already in Google Drive stay there. You can connect '
           'again at any time.',
       confirmLabel: 'Disconnect',
     );
@@ -182,13 +186,10 @@ class BackupScreen extends ConsumerWidget {
     );
     ref.invalidate(backupStatusProvider);
     if (!context.mounted) return;
-    showMessage(
-      context,
-      switch (result) {
-        Err(:final failure) => failure.message,
-        Ok() => 'Backed up to Google Drive.',
-      },
-    );
+    showMessage(context, switch (result) {
+      Err(:final failure) => failure.message,
+      Ok() => 'Backed up to Google Drive.',
+    });
   }
 
   Future<void> _restoreFromDrive(BuildContext context, WidgetRef ref) async {
@@ -251,7 +252,8 @@ class BackupScreen extends ConsumerWidget {
     final confirmed = await confirmAction(
       context,
       title: 'Go back to the earlier data?',
-      message: 'The data that was on this phone before the last restore comes '
+      message:
+          'The data that was on this phone before the last restore comes '
           'back when you next open the app. What is on the phone now is '
           'kept, so you can switch again.',
       confirmLabel: 'Go back',
@@ -276,9 +278,8 @@ class BackupScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('Backup & restore')),
       body: status.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stack) => const Center(
-          child: Text('The backup status could not be read.'),
-        ),
+        error: (error, stack) =>
+            const Center(child: Text('The backup status could not be read.')),
         data: (status) => ListView(
           padding: const EdgeInsets.all(16),
           children: [
@@ -287,8 +288,10 @@ class BackupScreen extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Restart the app to finish',
-                        style: textTheme.titleMedium),
+                    Text(
+                      'Restart the app to finish',
+                      style: textTheme.titleMedium,
+                    ),
                     const SizedBox(height: 4),
                     const Text(
                       'A restore is ready. Close the app completely and open '
@@ -320,7 +323,7 @@ class BackupScreen extends ConsumerWidget {
                     status.lastBackup == null
                         ? 'No backup has been made yet.'
                         : 'Last backup: ${formatBackupTime(status.lastBackup!.atUtcMillis)} '
-                            '(${formatBackupSize(status.lastBackup!.sizeBytes)})',
+                              '(${formatBackupSize(status.lastBackup!.sizeBytes)})',
                   ),
                   const SizedBox(height: 4),
                   Text(

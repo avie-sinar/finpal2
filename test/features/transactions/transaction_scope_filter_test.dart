@@ -51,18 +51,17 @@ void main() {
         ..sort();
 
   test('a set of categories matches any of them', () async {
-    expect(
-      await titles(TransactionFilter(categoryIds: {groceries, snacks})),
-      ['Crisps', 'Rice'],
-    );
+    expect(await titles(TransactionFilter(categoryIds: {groceries, snacks})), [
+      'Crisps',
+      'Rice',
+    ]);
     expect(await titles(TransactionFilter(categoryIds: {fuel})), ['Petrol']);
   });
 
   test('uncategorised only matches transactions with no category', () async {
-    expect(
-      await titles(const TransactionFilter(uncategorisedOnly: true)),
-      ['Mystery'],
-    );
+    expect(await titles(const TransactionFilter(uncategorisedOnly: true)), [
+      'Mystery',
+    ]);
   });
 
   test('no set means no restriction', () async {

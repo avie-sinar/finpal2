@@ -47,9 +47,9 @@ class _AppearanceScreenState extends ConsumerState<AppearanceScreen> {
   Future<void> _apply() async {
     await ref.read(appearanceProvider.notifier).apply(_draft);
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Appearance applied')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('Appearance applied')));
     setState(() {});
   }
 
@@ -133,7 +133,8 @@ class _AppearanceScreenState extends ConsumerState<AppearanceScreen> {
                 ChoiceChip(
                   avatar: CircleAvatar(backgroundColor: preset.seed),
                   label: Text(preset.name),
-                  selected: _draft.customSeedValue == null &&
+                  selected:
+                      _draft.customSeedValue == null &&
                       _draft.presetId == preset.id,
                   onSelected: (_) {
                     _hexController.clear();
@@ -218,9 +219,7 @@ class _AppearanceScreenState extends ConsumerState<AppearanceScreen> {
                 _update(_draft.copyWith(navLabels: s.first)),
           ),
           const SizedBox(height: 24),
-          _sectionTitle(
-            'Text size (${(_draft.textScale * 100).round()}%)',
-          ),
+          _sectionTitle('Text size (${(_draft.textScale * 100).round()}%)'),
           Slider(
             value: _draft.textScale,
             min: AppearanceSettings.minTextScale,
@@ -269,8 +268,10 @@ class _Preview extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('Remaining this month',
-                    style: Theme.of(context).textTheme.bodyMedium),
+                Text(
+                  'Remaining this month',
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
                 const MoneyText(
                   Money(270000),
                   style: TextStyle(fontWeight: FontWeight.w600, fontSize: 18),

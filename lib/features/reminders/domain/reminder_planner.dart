@@ -75,32 +75,37 @@ class ReminderPlanner {
       }
     }
 
-    final future = [
-      for (final reminder in planned)
-        if (reminder.at.isAfter(now)) reminder,
-    ]..sort((a, b) {
-        final byTime = a.at.compareTo(b.at);
-        return byTime != 0 ? byTime : a.id.compareTo(b.id);
-      });
+    final future =
+        [
+          for (final reminder in planned)
+            if (reminder.at.isAfter(now)) reminder,
+        ]..sort((a, b) {
+          final byTime = a.at.compareTo(b.at);
+          return byTime != 0 ? byTime : a.id.compareTo(b.id);
+        });
     return future.length <= limit ? future : future.sublist(0, limit);
   }
 
   DateTime _at(DateTime due, int dayOffset, ReminderTime time) => DateTime(
-      due.year, due.month, due.day + dayOffset, time.hour, time.minute);
+    due.year,
+    due.month,
+    due.day + dayOffset,
+    time.hour,
+    time.minute,
+  );
 
   PlannedReminder _make(
     ReminderCandidate candidate,
     NotificationKind kind,
     DateTime at,
     String body,
-  ) =>
-      PlannedReminder(
-        id: reminderId(candidate.scheduleId, kind),
-        at: at,
-        title: candidate.commitmentName,
-        body: body,
-        commitmentId: candidate.commitmentId,
-        scheduleId: candidate.scheduleId,
-        kind: kind,
-      );
+  ) => PlannedReminder(
+    id: reminderId(candidate.scheduleId, kind),
+    at: at,
+    title: candidate.commitmentName,
+    body: body,
+    commitmentId: candidate.commitmentId,
+    scheduleId: candidate.scheduleId,
+    kind: kind,
+  );
 }

@@ -95,10 +95,9 @@ class _BudgetEditorSheetState extends ConsumerState<BudgetEditorSheet> {
   Future<void> _remove() async {
     final id = widget.categoryId!;
     setState(() => _busy = true);
-    await ref.read(budgetRepositoryProvider).removeLimit(
-          categoryId: id,
-          month: _hasOverride ? _view.month : null,
-        );
+    await ref
+        .read(budgetRepositoryProvider)
+        .removeLimit(categoryId: id, month: _hasOverride ? _view.month : null);
     if (mounted) Navigator.of(context).pop(true);
   }
 
@@ -109,7 +108,8 @@ class _BudgetEditorSheetState extends ConsumerState<BudgetEditorSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final categories = ref.watch(categoriesProvider).asData?.value ??
+    final categories =
+        ref.watch(categoriesProvider).asData?.value ??
         const <FinanceCategory>[];
     final taken = {..._view.recurring.keys, ..._view.overrides.keys};
     final choices = [
@@ -168,8 +168,9 @@ class _BudgetEditorSheetState extends ConsumerState<BudgetEditorSheet> {
               TextField(
                 controller: _amount,
                 autofocus: editing,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
                 decoration: InputDecoration(
                   labelText: 'Limit (${_view.currencyCode})',
                 ),
@@ -224,10 +225,9 @@ Future<void> showBudgetEditor(
   BuildContext context,
   BudgetMonthView view, {
   String? categoryId,
-}) =>
-    showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (_) => BudgetEditorSheet(view: view, categoryId: categoryId),
-    );
+}) => showModalBottomSheet<bool>(
+  context: context,
+  isScrollControlled: true,
+  showDragHandle: true,
+  builder: (_) => BudgetEditorSheet(view: view, categoryId: categoryId),
+);

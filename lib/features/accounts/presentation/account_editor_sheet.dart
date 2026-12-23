@@ -95,8 +95,9 @@ class _AccountEditorSheetState extends ConsumerState<AccountEditorSheet> {
       confirmLabel: 'Delete',
     );
     if (!confirmed || !mounted) return;
-    final result =
-        await ref.read(accountRepositoryProvider).delete(widget.account!.id);
+    final result = await ref
+        .read(accountRepositoryProvider)
+        .delete(widget.account!.id);
     if (!mounted) return;
     result.when(
       ok: (_) => Navigator.of(context).pop(),

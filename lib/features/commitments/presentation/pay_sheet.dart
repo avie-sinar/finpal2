@@ -32,8 +32,10 @@ class _PaySheetState extends ConsumerState<PaySheet> {
   void initState() {
     super.initState();
     _amount = TextEditingController(
-      text: Money(widget.schedule.outstanding, currencyCode: _currency)
-          .toDecimalString(),
+      text: Money(
+        widget.schedule.outstanding,
+        currencyCode: _currency,
+      ).toDecimalString(),
     );
     _date = dateOnly(DateTime.now());
     _accountId = widget.commitment.accountId;
@@ -74,7 +76,9 @@ class _PaySheetState extends ConsumerState<PaySheet> {
       _busy = true;
       _error = null;
     });
-    final result = await ref.read(commitmentRepositoryProvider).markPaid(
+    final result = await ref
+        .read(commitmentRepositoryProvider)
+        .markPaid(
           PaymentInput(
             scheduleId: widget.schedule.id,
             amountMinor: amount.minorUnits,
@@ -95,7 +99,8 @@ class _PaySheetState extends ConsumerState<PaySheet> {
 
   @override
   Widget build(BuildContext context) {
-    final all = ref.watch(accountsWithBalancesProvider).value ??
+    final all =
+        ref.watch(accountsWithBalancesProvider).value ??
         const <AccountBalance>[];
     final accounts = [
       for (final item in all)
@@ -128,8 +133,9 @@ class _PaySheetState extends ConsumerState<PaySheet> {
             const SizedBox(height: 16),
             TextField(
               controller: _amount,
-              keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
               decoration: InputDecoration(
                 labelText: 'Amount ($_currency)',
                 helperText: widget.schedule.paidMinor > 0
@@ -187,8 +193,9 @@ class _PaySheetState extends ConsumerState<PaySheet> {
             ],
             const SizedBox(height: 16),
             FilledButton(
-              onPressed:
-                  _busy || selected == null ? null : () => _save(selected),
+              onPressed: _busy || selected == null
+                  ? null
+                  : () => _save(selected),
               child: Text(_busy ? 'Saving...' : 'Record payment'),
             ),
           ],

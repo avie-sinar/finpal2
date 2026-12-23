@@ -6,13 +6,7 @@ library;
 /// The box is optional so tests and non-geometric sources can supply text
 /// only; without boxes, lines are used in the order given.
 class OcrLine {
-  const OcrLine(
-    this.text, {
-    this.left,
-    this.top,
-    this.right,
-    this.bottom,
-  });
+  const OcrLine(this.text, {this.left, this.top, this.right, this.bottom});
 
   final String text;
   final double? left;
@@ -65,15 +59,18 @@ class _Row {
     // not swallow the next row.
     _top =
         _members.map((m) => m.top!).reduce((a, b) => a + b) / _members.length;
-    _bottom = _members.map((m) => m.bottom!).reduce((a, b) => a + b) /
+    _bottom =
+        _members.map((m) => m.bottom!).reduce((a, b) => a + b) /
         _members.length;
   }
 
   bool accepts(OcrLine line) {
-    final smaller =
-        (_bottom - _top) < line.height ? (_bottom - _top) : line.height;
+    final smaller = (_bottom - _top) < line.height
+        ? (_bottom - _top)
+        : line.height;
     if (smaller <= 0) return false;
-    final overlap = (line.bottom! < _bottom ? line.bottom! : _bottom) -
+    final overlap =
+        (line.bottom! < _bottom ? line.bottom! : _bottom) -
         (line.top! > _top ? line.top! : _top);
     return overlap >= smaller * 0.5;
   }

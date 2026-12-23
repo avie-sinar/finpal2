@@ -6,10 +6,10 @@ import 'package:finance_planner/features/transactions/domain/transaction_filter.
 /// The category and its direct subcategories: the transactions a report
 /// slice for that category adds up.
 Set<String> categoryAndChildren(String id, Map<String, String?> parentOf) => {
-      id,
-      for (final entry in parentOf.entries)
-        if (entry.value == id) entry.key,
-    };
+  id,
+  for (final entry in parentOf.entries)
+    if (entry.value == id) entry.key,
+};
 
 /// The transaction list behind a spending slice: the same expenses, in the
 /// same period. Null for the "Other" slice, which stands for several
@@ -26,8 +26,9 @@ TransactionFilter? drillDownFilter(SpendSlice slice, SpendingReport report) {
     type: TxType.expense,
     from: report.from,
     to: lastDay,
-    categoryIds:
-        id == null ? const {} : categoryAndChildren(id, report.parentOf),
+    categoryIds: id == null
+        ? const {}
+        : categoryAndChildren(id, report.parentOf),
     uncategorisedOnly: id == null,
     scopeLabel: id == null
         ? 'uncategorised spending'

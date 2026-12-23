@@ -13,7 +13,7 @@ sealed class BackupException implements Exception {
 /// which looks the same from outside).
 class BackupPasswordException extends BackupException {
   const BackupPasswordException()
-      : super('The password is wrong, or the backup file is damaged.');
+    : super('The password is wrong, or the backup file is damaged.');
 }
 
 /// Not a backup file, cut short, changed, or unreadable.
@@ -24,8 +24,8 @@ class BackupFormatException extends BackupException {
 /// Made by a newer version of the app than this one.
 class BackupTooNewException extends BackupException {
   const BackupTooNewException()
-      : super(
-          'This backup was made by a newer version of the app. '
-          'Update the app and try again.',
-        );
+    : super(
+        'This backup was made by a newer version of the app. '
+        'Update the app and try again.',
+      );
 }

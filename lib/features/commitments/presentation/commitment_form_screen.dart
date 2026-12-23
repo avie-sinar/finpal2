@@ -89,8 +89,9 @@ class _CommitmentFormScreenState extends ConsumerState<CommitmentFormScreen> {
   }
 
   Future<void> _load() async {
-    final detail =
-        await ref.read(commitmentRepositoryProvider).get(widget.commitmentId!);
+    final detail = await ref
+        .read(commitmentRepositoryProvider)
+        .get(widget.commitmentId!);
     if (!mounted) return;
     if (detail == null) {
       setState(() {
@@ -102,8 +103,10 @@ class _CommitmentFormScreenState extends ConsumerState<CommitmentFormScreen> {
     final c = detail.commitment;
     setState(() {
       _name.text = c.name;
-      _amount.text = Money(c.expectedAmountMinor, currencyCode: c.currencyCode)
-          .toDecimalString();
+      _amount.text = Money(
+        c.expectedAmountMinor,
+        currencyCode: c.currencyCode,
+      ).toDecimalString();
       _provider.text = c.provider ?? '';
       _notes.text = c.description ?? '';
       _frequency = c.frequency;
@@ -214,9 +217,10 @@ class _CommitmentFormScreenState extends ConsumerState<CommitmentFormScreen> {
       description: _notes.text,
       provider: _provider.text,
       paymentMethod: _paymentMethod,
-      reminderJson:
-          CommitmentReminderPrefs(enabled: _remind, leadDays: _leadOverride)
-              .toJson(),
+      reminderJson: CommitmentReminderPrefs(
+        enabled: _remind,
+        leadDays: _leadOverride,
+      ).toJson(),
     );
   }
 
@@ -233,8 +237,11 @@ class _CommitmentFormScreenState extends ConsumerState<CommitmentFormScreen> {
     final today = dateOnly(DateTime.now());
     final String? message;
     if (_editing) {
-      final result =
-          await repository.update(widget.commitmentId!, input, today: today);
+      final result = await repository.update(
+        widget.commitmentId!,
+        input,
+        today: today,
+      );
       message = failureText(result);
     } else {
       final result = await repository.create(input, today: today);
@@ -272,7 +279,8 @@ class _CommitmentFormScreenState extends ConsumerState<CommitmentFormScreen> {
     final scheme = Theme.of(context).colorScheme;
     final base =
         ref.watch(defaultCurrencyProvider).value ?? fallbackDefaultCurrency;
-    final allAccounts = ref.watch(accountsWithBalancesProvider).value ??
+    final allAccounts =
+        ref.watch(accountsWithBalancesProvider).value ??
         const <AccountBalance>[];
     final categories =
         ref.watch(categoriesProvider).value ?? const <FinanceCategory>[];
@@ -293,8 +301,9 @@ class _CommitmentFormScreenState extends ConsumerState<CommitmentFormScreen> {
         for (final category in categories)
           if (category.kind == kind) category,
     ];
-    final validCategory =
-        categoryOptions.any((c) => c.id == _categoryId) ? _categoryId : null;
+    final validCategory = categoryOptions.any((c) => c.id == _categoryId)
+        ? _categoryId
+        : null;
 
     final oneTime = _frequency == CommitmentFrequency.oneTime;
     return Scaffold(

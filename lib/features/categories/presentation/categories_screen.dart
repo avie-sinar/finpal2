@@ -57,9 +57,8 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen>
       ),
       body: categories.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stack) => const Center(
-          child: Text('Categories could not be loaded.'),
-        ),
+        error: (error, stack) =>
+            const Center(child: Text('Categories could not be loaded.')),
         data: (all) => TabBarView(
           controller: _tabs,
           children: [
@@ -77,11 +76,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen>
 }
 
 class _KindList extends StatelessWidget {
-  const _KindList({
-    required this.kind,
-    required this.all,
-    required this.onTap,
-  });
+  const _KindList({required this.kind, required this.all, required this.onTap});
 
   final CategoryKind kind;
   final List<FinanceCategory> all;
@@ -91,11 +86,11 @@ class _KindList extends StatelessWidget {
   Widget build(BuildContext context) {
     final ofKind = [
       for (final c in all)
-        if (c.kind == kind) c
+        if (c.kind == kind) c,
     ];
     final topLevel = [
       for (final c in ofKind)
-        if (!c.isSubcategory) c
+        if (!c.isSubcategory) c,
     ];
     if (topLevel.isEmpty) {
       return Center(

@@ -98,16 +98,18 @@ class _SummaryCard extends StatelessWidget {
     final progress = data.totalLimitMinor == 0
         ? 0.0
         : (data.totalSpentOnBudgetedMinor / data.totalLimitMinor)
-            .clamp(0, 1)
-            .toDouble();
+              .clamp(0, 1)
+              .toDouble();
     return AppCard(
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(left < 0 ? 'Over budget by' : 'Left to spend',
-                style: text.labelLarge),
+            Text(
+              left < 0 ? 'Over budget by' : 'Left to spend',
+              style: text.labelLarge,
+            ),
             MoneyText(_m(left.abs()), style: text.headlineSmall),
             const SizedBox(height: 8),
             LinearProgressIndicator(value: progress),
@@ -158,11 +160,8 @@ class _BudgetLineCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: AppCard(
-        onTap: () => showBudgetEditor(
-          context,
-          view,
-          categoryId: line.categoryId,
-        ),
+        onTap: () =>
+            showBudgetEditor(context, view, categoryId: line.categoryId),
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Column(

@@ -9,11 +9,11 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 IconData documentKindIcon(DocumentKind kind) => switch (kind) {
-      DocumentKind.receipt => Icons.receipt_long_outlined,
-      DocumentKind.invoice => Icons.description_outlined,
-      DocumentKind.bill => Icons.request_quote_outlined,
-      DocumentKind.other => Icons.insert_drive_file_outlined,
-    };
+  DocumentKind.receipt => Icons.receipt_long_outlined,
+  DocumentKind.invoice => Icons.description_outlined,
+  DocumentKind.bill => Icons.request_quote_outlined,
+  DocumentKind.other => Icons.insert_drive_file_outlined,
+};
 
 /// The document library: search, filter by kind, open a document.
 class DocumentsScreen extends ConsumerStatefulWidget {
@@ -106,7 +106,7 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
                         filtered
                             ? 'No documents match.'
                             : 'No documents yet. Tap "Add receipt" to scan '
-                                'or import one.',
+                                  'or import one.',
                         textAlign: TextAlign.center,
                       ),
                     ),

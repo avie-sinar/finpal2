@@ -8,19 +8,18 @@ CsvTransactionRow _row({
   int amount = 1250,
   String currency = 'MYR',
   int base = 1250,
-}) =>
-    CsvTransactionRow(
-      date: '2026-12-10',
-      title: title,
-      type: 'expense',
-      category: category,
-      account: 'Cash',
-      amountMinor: amount,
-      currencyCode: currency,
-      baseAmountMinor: base,
-      baseCurrencyCode: 'MYR',
-      notes: notes,
-    );
+}) => CsvTransactionRow(
+  date: '2026-12-10',
+  title: title,
+  type: 'expense',
+  category: category,
+  account: 'Cash',
+  amountMinor: amount,
+  currencyCode: currency,
+  baseAmountMinor: base,
+  baseCurrencyCode: 'MYR',
+  notes: notes,
+);
 
 void main() {
   group('csvText', () {
@@ -82,22 +81,23 @@ void main() {
     });
 
     test('amounts use a dot and no thousands separator', () {
-      final csv =
-          buildTransactionsCsv([_row(amount: 123456789, base: 123456789)]);
+      final csv = buildTransactionsCsv([
+        _row(amount: 123456789, base: 123456789),
+      ]);
       expect(csv, contains(',1234567.89,MYR,1234567.89,MYR,'));
     });
 
     test('other currencies show both amounts', () {
-      final csv = buildTransactionsCsv(
-        [_row(amount: 1000, currency: 'USD', base: 4700)],
-      );
+      final csv = buildTransactionsCsv([
+        _row(amount: 1000, currency: 'USD', base: 4700),
+      ]);
       expect(csv, contains(',10.00,USD,47.00,MYR,'));
     });
 
     test('hostile text in a note cannot become a formula or break a row', () {
-      final csv = buildTransactionsCsv(
-        [_row(title: '=1+1', notes: 'a,"b"\n=cmd')],
-      );
+      final csv = buildTransactionsCsv([
+        _row(title: '=1+1', notes: 'a,"b"\n=cmd'),
+      ]);
       expect(csv, contains(",'=1+1,"));
       expect(csv, contains('"a,""b""\n=cmd"'));
       // Still one data row: the header, the row, and an empty tail.

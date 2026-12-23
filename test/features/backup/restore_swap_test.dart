@@ -135,16 +135,18 @@ void main() {
       );
     });
 
-    test('a restore that is not there fails without touching anything',
-        () async {
-      putLive('A');
-      await markRestorePending(paths, RestoreSource.staged);
-      final outcome = await apply();
-      expect(outcome!.status, RestoreStatus.failed);
-      expect(liveDb(), 'db A');
-      expect(liveDoc(), 'file A');
-      expect(await hasPendingRestore(paths), isFalse);
-    });
+    test(
+      'a restore that is not there fails without touching anything',
+      () async {
+        putLive('A');
+        await markRestorePending(paths, RestoreSource.staged);
+        final outcome = await apply();
+        expect(outcome!.status, RestoreStatus.failed);
+        expect(liveDb(), 'db A');
+        expect(liveDoc(), 'file A');
+        expect(await hasPendingRestore(paths), isFalse);
+      },
+    );
 
     test('an unreadable marker fails and is cleared', () async {
       putLive('A');

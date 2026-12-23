@@ -8,12 +8,12 @@ enum AccountType {
   savings;
 
   String get label => switch (this) {
-        AccountType.cash => 'Cash',
-        AccountType.bank => 'Bank account',
-        AccountType.ewallet => 'E-wallet',
-        AccountType.card => 'Credit or debit card',
-        AccountType.savings => 'Savings',
-      };
+    AccountType.cash => 'Cash',
+    AccountType.bank => 'Bank account',
+    AccountType.ewallet => 'E-wallet',
+    AccountType.card => 'Credit or debit card',
+    AccountType.savings => 'Savings',
+  };
 
   static AccountType fromDb(String value) =>
       AccountType.values.firstWhere((type) => type.name == value);

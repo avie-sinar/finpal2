@@ -9,14 +9,13 @@ void main() {
     int expected = 10000,
     int paid = 0,
     DateTime? due,
-  }) =>
-      deriveScheduleStatus(
-        skipped: skipped,
-        expectedMinor: expected,
-        paidMinor: paid,
-        dueDate: due ?? DateTime(2026, 12, 25),
-        today: today,
-      );
+  }) => deriveScheduleStatus(
+    skipped: skipped,
+    expectedMinor: expected,
+    paidMinor: paid,
+    dueDate: due ?? DateTime(2026, 12, 25),
+    today: today,
+  );
 
   test('upcoming, due today and overdue follow the date', () {
     expect(status(due: DateTime(2026, 12, 21)), ScheduleStatus.upcoming);
@@ -60,7 +59,9 @@ void main() {
 
   test('deleting a payment brings the status back', () {
     expect(
-        status(paid: 10000, due: DateTime(2026, 12, 1)), ScheduleStatus.paid);
+      status(paid: 10000, due: DateTime(2026, 12, 1)),
+      ScheduleStatus.paid,
+    );
     expect(status(due: DateTime(2026, 12, 1)), ScheduleStatus.overdue);
   });
 

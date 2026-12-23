@@ -52,7 +52,10 @@ class AppearanceSettings {
     final presetId = json['presetId'];
     return AppearanceSettings(
       mode: _enumByName(
-          ThemeModeSetting.values, json['mode'], ThemeModeSetting.system),
+        ThemeModeSetting.values,
+        json['mode'],
+        ThemeModeSetting.system,
+      ),
       presetId: presetId is String ? presetId : 'ocean',
       customSeedValue: colorOrNull('customSeedValue'),
       incomeColorValue: colorOrNull('incomeColorValue'),
@@ -60,14 +63,26 @@ class AppearanceSettings {
       transferColorValue: colorOrNull('transferColorValue'),
       warningColorValue: colorOrNull('warningColorValue'),
       surfaceStyle: _enumByName(
-          SurfaceStyle.values, json['surfaceStyle'], SurfaceStyle.tinted),
-      radius:
-          _enumByName(RadiusScale.values, json['radius'], RadiusScale.medium),
+        SurfaceStyle.values,
+        json['surfaceStyle'],
+        SurfaceStyle.tinted,
+      ),
+      radius: _enumByName(
+        RadiusScale.values,
+        json['radius'],
+        RadiusScale.medium,
+      ),
       density: _enumByName(
-          DensitySetting.values, json['density'], DensitySetting.comfortable),
+        DensitySetting.values,
+        json['density'],
+        DensitySetting.comfortable,
+      ),
       textScale: scale.clamp(minTextScale, maxTextScale).toDouble(),
       navLabels: _enumByName(
-          NavLabelStyle.values, json['navLabels'], NavLabelStyle.always),
+        NavLabelStyle.values,
+        json['navLabels'],
+        NavLabelStyle.always,
+      ),
     );
   }
 
@@ -113,8 +128,9 @@ class AppearanceSettings {
     return AppearanceSettings(
       mode: mode ?? this.mode,
       presetId: presetId ?? this.presetId,
-      customSeedValue:
-          clearCustomSeed ? null : (customSeedValue ?? this.customSeedValue),
+      customSeedValue: clearCustomSeed
+          ? null
+          : (customSeedValue ?? this.customSeedValue),
       incomeColorValue: clearSemanticColors
           ? null
           : (incomeColorValue ?? this.incomeColorValue),
@@ -138,19 +154,19 @@ class AppearanceSettings {
   }
 
   Map<String, Object?> toJson() => {
-        'mode': mode.name,
-        'presetId': presetId,
-        'customSeedValue': customSeedValue,
-        'incomeColorValue': incomeColorValue,
-        'expenseColorValue': expenseColorValue,
-        'transferColorValue': transferColorValue,
-        'warningColorValue': warningColorValue,
-        'surfaceStyle': surfaceStyle.name,
-        'radius': radius.name,
-        'density': density.name,
-        'textScale': textScale,
-        'navLabels': navLabels.name,
-      };
+    'mode': mode.name,
+    'presetId': presetId,
+    'customSeedValue': customSeedValue,
+    'incomeColorValue': incomeColorValue,
+    'expenseColorValue': expenseColorValue,
+    'transferColorValue': transferColorValue,
+    'warningColorValue': warningColorValue,
+    'surfaceStyle': surfaceStyle.name,
+    'radius': radius.name,
+    'density': density.name,
+    'textScale': textScale,
+    'navLabels': navLabels.name,
+  };
 
   @override
   bool operator ==(Object other) =>
@@ -170,17 +186,17 @@ class AppearanceSettings {
 
   @override
   int get hashCode => Object.hash(
-        mode,
-        presetId,
-        customSeedValue,
-        incomeColorValue,
-        expenseColorValue,
-        transferColorValue,
-        warningColorValue,
-        surfaceStyle,
-        radius,
-        density,
-        textScale,
-        navLabels,
-      );
+    mode,
+    presetId,
+    customSeedValue,
+    incomeColorValue,
+    expenseColorValue,
+    transferColorValue,
+    warningColorValue,
+    surfaceStyle,
+    radius,
+    density,
+    textScale,
+    navLabels,
+  );
 }

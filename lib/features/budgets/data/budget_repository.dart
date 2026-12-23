@@ -76,32 +76,37 @@ class BudgetRepository {
     final first = firstOfMonth(month);
     final currency = await _profiles.defaultCurrency();
 
-    final limitRows = await _db.customSelect(
-      'SELECT b.month AS month, bc.category_id AS category_id, '
-      'bc.limit_minor AS limit_minor FROM budget_categories bc '
-      'JOIN budgets b ON b.id = bc.budget_id '
-      'WHERE bc.deleted_at IS NULL AND b.deleted_at IS NULL '
-      'AND (b.month IS NULL OR b.month = ?)',
-      variables: [Variable.withString(monthKey(first))],
-    ).get();
+    final limitRows = await _db
+        .customSelect(
+          'SELECT b.month AS month, bc.category_id AS category_id, '
+          'bc.limit_minor AS limit_minor FROM budget_categories bc '
+          'JOIN budgets b ON b.id = bc.budget_id '
+          'WHERE bc.deleted_at IS NULL AND b.deleted_at IS NULL '
+          'AND (b.month IS NULL OR b.month = ?)',
+          variables: [Variable.withString(monthKey(first))],
+        )
+        .get();
     final recurring = <String, int>{};
     final overrides = <String, int>{};
     for (final row in limitRows) {
-      final target =
-          row.readNullable<String>('month') == null ? recurring : overrides;
+      final target = row.readNullable<String>('month') == null
+          ? recurring
+          : overrides;
       target[row.read<String>('category_id')] = row.read<int>('limit_minor');
     }
 
-    final spentRows = await _db.customSelect(
-      'SELECT category_id, SUM(base_amount_minor) AS total '
-      'FROM transactions '
-      "WHERE deleted_at IS NULL AND tx_type = 'expense' "
-      'AND occurred_on >= ? AND occurred_on < ? GROUP BY category_id',
-      variables: [
-        Variable.withString(formatIsoDate(first)),
-        Variable.withString(formatIsoDate(firstOfNextMonth(first))),
-      ],
-    ).get();
+    final spentRows = await _db
+        .customSelect(
+          'SELECT category_id, SUM(base_amount_minor) AS total '
+          'FROM transactions '
+          "WHERE deleted_at IS NULL AND tx_type = 'expense' "
+          'AND occurred_on >= ? AND occurred_on < ? GROUP BY category_id',
+          variables: [
+            Variable.withString(formatIsoDate(first)),
+            Variable.withString(formatIsoDate(firstOfNextMonth(first))),
+          ],
+        )
+        .get();
     final spent = <String, int>{};
     var uncategorised = 0;
     for (final row in spentRows) {
@@ -159,10 +164,12 @@ class BudgetRepository {
     if (limitMinor < 0) {
       return const Result.err(ValidationFailure('A limit cannot be negative'));
     }
-    final category = await _db.customSelect(
-      'SELECT kind FROM categories WHERE id = ? AND deleted_at IS NULL',
-      variables: [Variable.withString(categoryId)],
-    ).getSingleOrNull();
+    final category = await _db
+        .customSelect(
+          'SELECT kind FROM categories WHERE id = ? AND deleted_at IS NULL',
+          variables: [Variable.withString(categoryId)],
+        )
+        .getSingleOrNull();
     if (category == null) {
       return const Result.err(
         NotFoundFailure('That category no longer exists'),
@@ -176,16 +183,20 @@ class BudgetRepository {
     await _db.transaction(() async {
       final budgetId = await _budgetId(month, create: true);
       final now = nowUtcMillis();
-      final existing = await _db.customSelect(
-        'SELECT id FROM budget_categories '
-        'WHERE budget_id = ? AND category_id = ? AND deleted_at IS NULL',
-        variables: [
-          Variable.withString(budgetId!),
-          Variable.withString(categoryId),
-        ],
-      ).getSingleOrNull();
+      final existing = await _db
+          .customSelect(
+            'SELECT id FROM budget_categories '
+            'WHERE budget_id = ? AND category_id = ? AND deleted_at IS NULL',
+            variables: [
+              Variable.withString(budgetId!),
+              Variable.withString(categoryId),
+            ],
+          )
+          .getSingleOrNull();
       if (existing == null) {
-        await _db.into(_db.budgetCategories).insert(
+        await _db
+            .into(_db.budgetCategories)
+            .insert(
               BudgetCategoriesCompanion.insert(
                 budgetId: budgetId,
                 categoryId: categoryId,
@@ -234,16 +245,20 @@ class BudgetRepository {
   /// The budget row for [month] (null means the recurring one).
   Future<String?> _budgetId(DateTime? month, {required bool create}) async {
     final key = month == null ? null : monthKey(month);
-    final row = await _db.customSelect(
-      key == null
-          ? 'SELECT id FROM budgets WHERE month IS NULL AND deleted_at IS NULL'
-          : 'SELECT id FROM budgets WHERE month = ? AND deleted_at IS NULL',
-      variables: [if (key != null) Variable.withString(key)],
-    ).get();
+    final row = await _db
+        .customSelect(
+          key == null
+              ? 'SELECT id FROM budgets WHERE month IS NULL AND deleted_at IS NULL'
+              : 'SELECT id FROM budgets WHERE month = ? AND deleted_at IS NULL',
+          variables: [if (key != null) Variable.withString(key)],
+        )
+        .get();
     if (row.isNotEmpty) return row.first.read<String>('id');
     if (!create) return null;
     final id = newId();
-    await _db.into(_db.budgets).insert(
+    await _db
+        .into(_db.budgets)
+        .insert(
           BudgetsCompanion.insert(
             id: Value(id),
             name: key == null ? 'Recurring budget' : 'Budget $key',
@@ -273,8 +288,9 @@ class BudgetMonthNotifier extends Notifier<DateTime> {
   void next() => state = DateTime(state.year, state.month + 1);
 }
 
-final budgetMonthProvider =
-    NotifierProvider<BudgetMonthNotifier, DateTime>(BudgetMonthNotifier.new);
+final budgetMonthProvider = NotifierProvider<BudgetMonthNotifier, DateTime>(
+  BudgetMonthNotifier.new,
+);
 
 final budgetMonthViewProvider = StreamProvider<BudgetMonthView>((ref) {
   final month = ref.watch(budgetMonthProvider);

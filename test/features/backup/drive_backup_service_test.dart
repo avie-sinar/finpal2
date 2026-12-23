@@ -93,11 +93,11 @@ void main() {
   var clock = DateTime.utc(2026, 12, 22, 8, 30);
 
   DriveBackupService service({int keep = 3}) => DriveBackupService(
-        backups: backups,
-        access: access,
-        paths: () async => paths,
-        keep: keep,
-      );
+    backups: backups,
+    access: access,
+    paths: () async => paths,
+    keep: keep,
+  );
 
   setUpAll(() => driftRuntimeOptions.dontWarnAboutMultipleDatabases = true);
 
@@ -159,8 +159,10 @@ void main() {
     test('a full Drive is reported and logged as failed', () async {
       drive.failUpload = true;
       final result = await service().backUp(_password);
-      expect((result as Err<DriveBackupFile>).failure.message,
-          'Google Drive is full.');
+      expect(
+        (result as Err<DriveBackupFile>).failure.message,
+        'Google Drive is full.',
+      );
       expect(drive.closed, 1);
       final status = await backups.status();
       expect(status.lastDriveBackup, isNull);
@@ -206,7 +208,9 @@ void main() {
       final result = await service().prepareRestore(file, _password);
       expect(result, isA<Ok<BackupSummary>>());
       expect(
-          Directory('${paths.workRoot.path}/download').existsSync(), isFalse);
+        Directory('${paths.workRoot.path}/download').existsSync(),
+        isFalse,
+      );
       expect(paths.staged.existsSync(), isTrue);
       expect((await backups.status()).restorePending, isFalse);
     });
@@ -220,7 +224,9 @@ void main() {
       );
       expect(paths.staged.existsSync(), isFalse);
       expect(
-          Directory('${paths.workRoot.path}/download').existsSync(), isFalse);
+        Directory('${paths.workRoot.path}/download').existsSync(),
+        isFalse,
+      );
     });
 
     test('a failed download is reported', () async {
@@ -228,9 +234,13 @@ void main() {
       drive.failDownload = true;
       final result = await service().prepareRestore(file, _password);
       expect(
-          (result as Err<BackupSummary>).failure.message, 'Download failed.');
+        (result as Err<BackupSummary>).failure.message,
+        'Download failed.',
+      );
       expect(
-          Directory('${paths.workRoot.path}/download').existsSync(), isFalse);
+        Directory('${paths.workRoot.path}/download').existsSync(),
+        isFalse,
+      );
     });
   });
 }

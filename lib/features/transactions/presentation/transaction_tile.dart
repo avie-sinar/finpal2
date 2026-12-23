@@ -69,10 +69,9 @@ class TransactionTile extends StatelessWidget {
                 tx.baseAmount.minorUnits,
                 currencyCode: tx.baseAmount.currencyCode,
               ),
-              style: Theme.of(context)
-                  .textTheme
-                  .bodySmall
-                  ?.copyWith(color: scheme.outline),
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(color: scheme.outline),
             ),
         ],
       ),

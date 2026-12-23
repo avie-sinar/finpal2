@@ -21,8 +21,8 @@ class ScanSession {
 
   /// Every distinct staged file, for discarding.
   List<StagedFile> get allFiles => [
-        ...{...pages, ...?originals?.whereType<StagedFile>()},
-      ];
+    ...{...pages, ...?originals?.whereType<StagedFile>()},
+  ];
   final ReceiptDraft draft;
   final Set<DraftField> check;
   final List<String> warnings;

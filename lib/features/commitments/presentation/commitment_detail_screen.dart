@@ -95,8 +95,10 @@ class _CommitmentDetailScreenState
                 title: Text(formatShortDate(row.dueDate)),
                 subtitle: Text(status.label),
                 trailing: MoneyText(
-                  Money(row.expectedMinor,
-                      currencyCode: commitment.currencyCode),
+                  Money(
+                    row.expectedMinor,
+                    currencyCode: commitment.currencyCode,
+                  ),
                 ),
               ),
               const Divider(height: 1),
@@ -189,8 +191,9 @@ class _CommitmentDetailScreenState
       confirmLabel: 'Undo payment',
     );
     if (!confirmed || !sheetContext.mounted) return;
-    final result =
-        await ref.read(commitmentRepositoryProvider).undoPayment(payment.id);
+    final result = await ref
+        .read(commitmentRepositoryProvider)
+        .undoPayment(payment.id);
     if (!sheetContext.mounted) return;
     Navigator.of(sheetContext).pop();
     _report(result);
@@ -201,8 +204,10 @@ class _CommitmentDetailScreenState
     ScheduleItem row,
   ) async {
     final controller = TextEditingController(
-      text: Money(row.expectedMinor, currencyCode: commitment.currencyCode)
-          .toDecimalString(),
+      text: Money(
+        row.expectedMinor,
+        currencyCode: commitment.currencyCode,
+      ).toDecimalString(),
     );
     final text = await showDialog<String>(
       context: context,
@@ -261,8 +266,9 @@ class _CommitmentDetailScreenState
         if (data == null) {
           return Scaffold(
             appBar: AppBar(),
-            body:
-                const Center(child: Text('This commitment no longer exists.')),
+            body: const Center(
+              child: Text('This commitment no longer exists.'),
+            ),
           );
         }
         return _body(context, data);
@@ -283,8 +289,9 @@ class _CommitmentDetailScreenState
       }
     }
     final historyNewestFirst = history.reversed.toList();
-    final shownToPay =
-        _showAllToPay ? toPay : toPay.take(_collapsedRows).toList();
+    final shownToPay = _showAllToPay
+        ? toPay
+        : toPay.take(_collapsedRows).toList();
     final shownHistory = _showAllHistory
         ? historyNewestFirst
         : historyNewestFirst.take(_collapsedRows).toList();
@@ -372,7 +379,10 @@ class _CommitmentDetailScreenState
   }
 
   Widget _rowTile(
-      LedgerCommitment commitment, ScheduleItem row, DateTime today) {
+    LedgerCommitment commitment,
+    ScheduleItem row,
+    DateTime today,
+  ) {
     final status = row.statusOn(today);
     final color = statusColor(context, status);
     final partial = status == ScheduleStatus.partial;
@@ -386,12 +396,7 @@ class _CommitmentDetailScreenState
       ),
       trailing: status == ScheduleStatus.skipped
           ? null
-          : MoneyText(
-              Money(
-                amount,
-                currencyCode: commitment.currencyCode,
-              ),
-            ),
+          : MoneyText(Money(amount, currencyCode: commitment.currencyCode)),
       onTap: () => _openRow(commitment, row, today),
     );
   }
@@ -409,7 +414,8 @@ class _CommitmentDetailScreenState
       ListTile(
         dense: true,
         title: Text(label),
-        trailing: trailing ??
+        trailing:
+            trailing ??
             ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 220),
               child: Text(value ?? '-', textAlign: TextAlign.end),
@@ -417,7 +423,7 @@ class _CommitmentDetailScreenState
       );
 
   static Widget _heading(BuildContext context, String text) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-        child: Text(text, style: Theme.of(context).textTheme.titleSmall),
-      );
+    padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+    child: Text(text, style: Theme.of(context).textTheme.titleSmall),
+  );
 }

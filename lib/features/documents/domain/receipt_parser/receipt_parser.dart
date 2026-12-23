@@ -165,8 +165,10 @@ class ReceiptParser {
       if (parts == total.$2) {
         totalConf = 0.95;
       } else {
-        warnings.add('Subtotal, tax, service charge and rounding do not add '
-            'up to the total.');
+        warnings.add(
+          'Subtotal, tax, service charge and rounding do not add '
+          'up to the total.',
+        );
       }
     }
 
@@ -252,12 +254,14 @@ class ReceiptParser {
 
     return ParsedReceipt(
       kind: ParsedField<ParsedDocumentKind>(kind, kindConf),
-      merchant:
-          merchant == null ? null : ParsedField<String>(merchant, merchantConf),
+      merchant: merchant == null
+          ? null
+          : ParsedField<String>(merchant, merchantConf),
       date: bestDate == null ? null : ParsedField<DateTime>(bestDate, dateConf),
       documentNumber: docNo == null ? null : ParsedField<String>(docNo, 0.7),
-      subtotalMinor:
-          subtotalV == null ? null : ParsedField<int>(subtotalV, 0.8),
+      subtotalMinor: subtotalV == null
+          ? null
+          : ParsedField<int>(subtotalV, 0.8),
       taxMinor: taxV == null ? null : ParsedField<int>(taxV, 0.75),
       serviceChargeMinor: svcV == null ? null : ParsedField<int>(svcV, 0.75),
       roundingMinor: rounding == null ? null : ParsedField<int>(rounding, 0.7),
@@ -427,16 +431,28 @@ class ReceiptParser {
       add(m.start, y, int.parse(m.group(2)!), int.parse(m.group(1)!));
     }
     for (final m in _dateYmd.allMatches(text)) {
-      add(m.start, int.parse(m.group(1)!), int.parse(m.group(2)!),
-          int.parse(m.group(3)!));
+      add(
+        m.start,
+        int.parse(m.group(1)!),
+        int.parse(m.group(2)!),
+        int.parse(m.group(3)!),
+      );
     }
     for (final m in _dateDMonY.allMatches(text)) {
-      add(m.start, int.parse(m.group(3)!), _months[m.group(2)!.toUpperCase()],
-          int.parse(m.group(1)!));
+      add(
+        m.start,
+        int.parse(m.group(3)!),
+        _months[m.group(2)!.toUpperCase()],
+        int.parse(m.group(1)!),
+      );
     }
     for (final m in _dateMonDY.allMatches(text)) {
-      add(m.start, int.parse(m.group(3)!), _months[m.group(1)!.toUpperCase()],
-          int.parse(m.group(2)!));
+      add(
+        m.start,
+        int.parse(m.group(3)!),
+        _months[m.group(1)!.toUpperCase()],
+        int.parse(m.group(2)!),
+      );
     }
     found.sort((a, b) => a.$1.compareTo(b.$1));
     return [for (final f in found) f.$2];
@@ -454,12 +470,14 @@ class ReceiptParser {
       final after = line.substring(m.end, afterEnd);
       if (after.trimLeft().startsWith('%')) continue;
       final before = line.substring(0, m.start).trimRight();
-      final negative = before.endsWith('-') ||
+      final negative =
+          before.endsWith('-') ||
           before.endsWith('(') ||
           after.startsWith('-') ||
           after.startsWith(')');
-      final minor =
-          int.parse('${m.group(1)!.replaceAll(',', '')}${m.group(2)}');
+      final minor = int.parse(
+        '${m.group(1)!.replaceAll(',', '')}${m.group(2)}',
+      );
       out.add(_Amount(minor, negative, m.start));
     }
     return out;
@@ -474,8 +492,10 @@ class ReceiptParser {
       final next = lines[i + 1];
       final n = _amounts(next);
       if (n.length == 1 &&
-          _strip(next.replaceAll(_amount, '').toUpperCase(), ' RM:MYR-()')
-              .isEmpty) {
+          _strip(
+            next.replaceAll(_amount, '').toUpperCase(),
+            ' RM:MYR-()',
+          ).isEmpty) {
         return n.first;
       }
     }
@@ -511,8 +531,9 @@ class ReceiptParser {
   // ------------------------------------------------------------------------
 
   static final RegExp _whitespace = RegExp(r'\s+');
-  static final RegExp _amount =
-      RegExp(r'(?<![\d.,])(\d{1,3}(?:,\d{3})+|\d+)[.,](\d{2})(?!\d|[.,]\d)');
+  static final RegExp _amount = RegExp(
+    r'(?<![\d.,])(\d{1,3}(?:,\d{3})+|\d+)[.,](\d{2})(?!\d|[.,]\d)',
+  );
 
   static final RegExp _strong = RegExp(
     r'\b(GRAND\s*TOTAL|NET\s*TOTAL|TOTAL\s*(AMOUNT|DUE|PAYABLE|PAYMENT)'
@@ -526,13 +547,16 @@ class ReceiptParser {
     r'TOTAL\s*(SAVINGS?|DISC\w*|QTY|ITEMS?|TAX|SST|GST|SERVICE|PCS|POINTS?)'
     r'|\bITEMS?\s*TOTAL|\bSUB\s*-?\s*TOTAL|TOTAL\s*\(?EXCL|JUMLAH\s*KECIL',
   );
-  static final RegExp _subtotal =
-      RegExp(r'\bSUB\s*-?\s*TOTAL\b|TOTAL\s*\(?EXCL|\bJUMLAH\s*KECIL\b');
-  static final RegExp _rounding =
-      RegExp(r'\bROUND(ING|ED)?\b|\bPEMBULATAN\b|\bADJ(USTMENT)?\b');
+  static final RegExp _subtotal = RegExp(
+    r'\bSUB\s*-?\s*TOTAL\b|TOTAL\s*\(?EXCL|\bJUMLAH\s*KECIL\b',
+  );
+  static final RegExp _rounding = RegExp(
+    r'\bROUND(ING|ED)?\b|\bPEMBULATAN\b|\bADJ(USTMENT)?\b',
+  );
   static final RegExp _tax = RegExp(r'\b(SST|GST|TAX|CUKAI|VAT)\b');
-  static final RegExp _taxExclude =
-      RegExp(r'INVOICE|INVOIS|\bTOTAL\b|REG|SUMMARY|\bID\b|\bNO\b|\bCODE\b');
+  static final RegExp _taxExclude = RegExp(
+    r'INVOICE|INVOIS|\bTOTAL\b|REG|SUMMARY|\bID\b|\bNO\b|\bCODE\b',
+  );
   static final RegExp _service = RegExp(r'\bSERVICE\s*(CHARGE|CHG)\b|\bSVC\b');
   static final RegExp _cash = RegExp(r'\b(CASH|TUNAI)\b');
   static final RegExp _change = RegExp(r'\b(CHANGE|BAKI)\b');
@@ -548,16 +572,21 @@ class ReceiptParser {
   static final RegExp _payTransfer = RegExp(r'\bTRANSFER\b|\bFPX\b|\bIBG\b');
 
   static final RegExp _dateKeyword = RegExp(r'\b(DATE|TARIKH|TKH)\b');
-  static final RegExp _dueKeyword =
-      RegExp(r'\b(DUE|PAY BY|BEFORE|EXPIRY|EXP)\b');
-  static final RegExp _dateDmy =
-      RegExp(r'(?<!\d)(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4}|\d{2})(?!\d)');
-  static final RegExp _dateYmd =
-      RegExp(r'(?<!\d)(\d{4})[/.\-](\d{1,2})[/.\-](\d{1,2})(?!\d)');
-  static final RegExp _dateDMonY =
-      RegExp(r'(?<!\d)(\d{1,2})[ \-]([A-Za-z]{3,9})[ \-,]*(\d{4})(?!\d)');
-  static final RegExp _dateMonDY =
-      RegExp(r'\b([A-Za-z]{3,9})\.? (\d{1,2}),? (\d{4})(?!\d)');
+  static final RegExp _dueKeyword = RegExp(
+    r'\b(DUE|PAY BY|BEFORE|EXPIRY|EXP)\b',
+  );
+  static final RegExp _dateDmy = RegExp(
+    r'(?<!\d)(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4}|\d{2})(?!\d)',
+  );
+  static final RegExp _dateYmd = RegExp(
+    r'(?<!\d)(\d{4})[/.\-](\d{1,2})[/.\-](\d{1,2})(?!\d)',
+  );
+  static final RegExp _dateDMonY = RegExp(
+    r'(?<!\d)(\d{1,2})[ \-]([A-Za-z]{3,9})[ \-,]*(\d{4})(?!\d)',
+  );
+  static final RegExp _dateMonDY = RegExp(
+    r'\b([A-Za-z]{3,9})\.? (\d{1,2}),? (\d{4})(?!\d)',
+  );
 
   static const Map<String, int> _months = {
     'JAN': 1, 'FEB': 2, 'MAR': 3, 'APR': 4, 'MAY': 5, 'JUN': 6, //
@@ -607,10 +636,12 @@ class ReceiptParser {
     r'^(\d+(?:\.\d{1,3})?)\s*(?:KG|G|L|LTR)?\s*[xX@]\s*',
     caseSensitive: false,
   );
-  static final RegExp _discountWord =
-      RegExp(r'\b(DISC\w*|PROMO\w*|VOUCHER|REBATE|DISKAUN)\b');
-  static final RegExp _itemTotalWord =
-      RegExp(r'\b(TOTAL|CASH|CHANGE|TUNAI|BAKI|ROUND|ROUNDING)\b');
+  static final RegExp _discountWord = RegExp(
+    r'\b(DISC\w*|PROMO\w*|VOUCHER|REBATE|DISKAUN)\b',
+  );
+  static final RegExp _itemTotalWord = RegExp(
+    r'\b(TOTAL|CASH|CHANGE|TUNAI|BAKI|ROUND|ROUNDING)\b',
+  );
   static final RegExp _qtyBefore = RegExp(
     r'(\d+(?:\.\d{1,3})?)\s*(?:KG|G|L|LTR|PCS|PC)?\s*[xX@*]\s*$',
     caseSensitive: false,
@@ -618,10 +649,12 @@ class ReceiptParser {
   // \x27 is an apostrophe (kept out of the raw string for the lint).
   static final RegExp _trailingQty3 = RegExp(r'(?<![\w"\x27.])(\d{1,3})\s*$');
   static final RegExp _trailingQty2 = RegExp(r'(?<![\w"\x27.])(\d{1,2})\s*$');
-  static final RegExp _leadingQty =
-      RegExp(r'^(\d{1,3})\s*[xX]?\s+(?=[A-Za-z])');
-  static final RegExp _taxCodeSuffix =
-      RegExp(r'\b(SR|ZR|TX|T|S|E|ES|Z|SV|OS)\s*$');
+  static final RegExp _leadingQty = RegExp(
+    r'^(\d{1,3})\s*[xX]?\s+(?=[A-Za-z])',
+  );
+  static final RegExp _taxCodeSuffix = RegExp(
+    r'\b(SR|ZR|TX|T|S|E|ES|Z|SV|OS)\s*$',
+  );
   static final RegExp _leadingCode = RegExp(r'^\d{6,}\s+');
 }
 

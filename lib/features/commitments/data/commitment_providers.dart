@@ -19,8 +19,8 @@ final commitmentListProvider = StreamProvider<List<LedgerCommitment>>(
 
 final commitmentDetailProvider =
     StreamProvider.family<CommitmentDetail?, String>(
-  (ref, id) => ref.watch(commitmentRepositoryProvider).watchDetail(id),
-);
+      (ref, id) => ref.watch(commitmentRepositoryProvider).watchDetail(id),
+    );
 
 /// Overdue and soon-due payments for the dashboard.
 final dueSoonProvider = StreamProvider<List<DueSoonItem>>(

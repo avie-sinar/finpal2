@@ -52,19 +52,21 @@ void main() {
   }
 
   Future<String> makeCommitment() async => expectOk(
-        await commitments.create(
-          CommitmentInput(
-            name: 'Electricity',
-            expectedAmountMinor: 15000,
-            frequency: CommitmentFrequency.monthly,
-            rule: RecurrenceRule.forFrequency(CommitmentFrequency.monthly),
-            startDate: DateTime(2026, 12, 25),
-            categoryId:
-                await env.categoryId('Subscriptions', CategoryKind.commitment),
-          ),
-          today: DateTime(2026, 12, 20),
+    await commitments.create(
+      CommitmentInput(
+        name: 'Electricity',
+        expectedAmountMinor: 15000,
+        frequency: CommitmentFrequency.monthly,
+        rule: RecurrenceRule.forFrequency(CommitmentFrequency.monthly),
+        startDate: DateTime(2026, 12, 25),
+        categoryId: await env.categoryId(
+          'Subscriptions',
+          CategoryKind.commitment,
         ),
-      );
+      ),
+      today: DateTime(2026, 12, 20),
+    ),
+  );
 
   group('commitment links', () {
     test('attach, list and detach', () async {
@@ -123,11 +125,13 @@ void main() {
 
   group('findMissingFiles', () {
     Future<List<String>> pathsOf(String documentId) async {
-      final rows = await env.db.customSelect(
-        'SELECT f.relative_path FROM document_pages p '
-        'JOIN app_files f ON f.id = p.file_id WHERE p.document_id = ?',
-        variables: [Variable.withString(documentId)],
-      ).get();
+      final rows = await env.db
+          .customSelect(
+            'SELECT f.relative_path FROM document_pages p '
+            'JOIN app_files f ON f.id = p.file_id WHERE p.document_id = ?',
+            variables: [Variable.withString(documentId)],
+          )
+          .get();
       return [for (final r in rows) r.read<String>('relative_path')];
     }
 
@@ -136,23 +140,25 @@ void main() {
       expect(await docs.findMissingFiles(), isEmpty);
     });
 
-    test('reports a page whose file was removed, and changes nothing',
-        () async {
-      final doc = await makeDocument(merchant: 'Kedai');
-      final ok = await makeDocument(merchant: 'Fine');
-      final path = (await pathsOf(doc.id)).single;
-      store.resolve(path).deleteSync();
+    test(
+      'reports a page whose file was removed, and changes nothing',
+      () async {
+        final doc = await makeDocument(merchant: 'Kedai');
+        final ok = await makeDocument(merchant: 'Fine');
+        final path = (await pathsOf(doc.id)).single;
+        store.resolve(path).deleteSync();
 
-      final missing = await docs.findMissingFiles();
-      expect(missing, hasLength(1));
-      expect(missing.single.documentId, doc.id);
-      expect(missing.single.documentTitle, 'Kedai');
-      expect(missing.single.pageNo, 1);
-      expect(missing.single.part, MissingPart.page);
-      expect(missing.any((m) => m.documentId == ok.id), isFalse);
-      // Records are untouched.
-      expect(await docs.get(doc.id), isNotNull);
-    });
+        final missing = await docs.findMissingFiles();
+        expect(missing, hasLength(1));
+        expect(missing.single.documentId, doc.id);
+        expect(missing.single.documentTitle, 'Kedai');
+        expect(missing.single.pageNo, 1);
+        expect(missing.single.part, MissingPart.page);
+        expect(missing.any((m) => m.documentId == ok.id), isFalse);
+        // Records are untouched.
+        expect(await docs.get(doc.id), isNotNull);
+      },
+    );
 
     test('a deleted document is not reported', () async {
       final doc = await makeDocument();

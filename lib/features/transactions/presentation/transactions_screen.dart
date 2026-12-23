@@ -68,8 +68,9 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                   hintText: 'Search title, notes, category, items',
                   border: InputBorder.none,
                 ),
-                onChanged:
-                    ref.read(transactionFilterProvider.notifier).setQuery,
+                onChanged: ref
+                    .read(transactionFilterProvider.notifier)
+                    .setQuery,
               )
             : const Text('Transactions'),
         actions: [
@@ -106,8 +107,11 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
             child: Row(
               children: [
-                Icon(Icons.calendar_month_outlined,
-                    size: 18, color: scheme.outline),
+                Icon(
+                  Icons.calendar_month_outlined,
+                  size: 18,
+                  color: scheme.outline,
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -123,8 +127,11 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
               padding: const EdgeInsets.fromLTRB(16, 0, 8, 4),
               child: Row(
                 children: [
-                  Icon(Icons.filter_alt_outlined,
-                      size: 18, color: scheme.outline),
+                  Icon(
+                    Icons.filter_alt_outlined,
+                    size: 18,
+                    color: scheme.outline,
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -225,10 +232,9 @@ class _TransactionList extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
             child: Text(
               formatDayHeading(tx.occurredOn, today: today),
-              style: Theme.of(context)
-                  .textTheme
-                  .titleSmall
-                  ?.copyWith(color: scheme.outline),
+              style: Theme.of(
+                context,
+              ).textTheme.titleSmall?.copyWith(color: scheme.outline),
             ),
           ),
         );

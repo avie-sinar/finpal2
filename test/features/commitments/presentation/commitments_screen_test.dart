@@ -22,21 +22,22 @@ LedgerCommitment _commitment(
   bool active = true,
   CommitmentFrequency frequency = CommitmentFrequency.monthly,
   RecurrenceRule? rule,
-}) =>
-    LedgerCommitment(
-      id: name,
-      name: name,
-      expectedAmountMinor: 15000,
-      currencyCode: 'MYR',
-      frequency: frequency,
-      rule: rule ?? RecurrenceRule.forFrequency(frequency),
-      startDate: DateTime(2026, 1, 1),
-      isActive: active,
-      nextDueDate: next,
-    );
+}) => LedgerCommitment(
+  id: name,
+  name: name,
+  expectedAmountMinor: 15000,
+  currencyCode: 'MYR',
+  frequency: frequency,
+  rule: rule ?? RecurrenceRule.forFrequency(frequency),
+  startDate: DateTime(2026, 1, 1),
+  isActive: active,
+  nextDueDate: next,
+);
 
-final ThemeData _theme =
-    AppTheme.build(const AppearanceSettings(), Brightness.light);
+final ThemeData _theme = AppTheme.build(
+  const AppearanceSettings(),
+  Brightness.light,
+);
 
 void main() {
   final today = DateTime(2026, 12, 20);
@@ -61,10 +62,9 @@ void main() {
     });
 
     test('leaves out empty sections', () {
-      final sections = groupCommitments(
-        [_commitment('soon', next: DateTime(2026, 12, 25))],
-        today,
-      );
+      final sections = groupCommitments([
+        _commitment('soon', next: DateTime(2026, 12, 25)),
+      ], today);
       expect(sections.map((s) => s.title), ['Coming up']);
     });
   });
@@ -99,10 +99,7 @@ void main() {
   });
 
   group('CommitmentsScreen', () {
-    Future<void> pump(
-      WidgetTester tester,
-      List<LedgerCommitment> items,
-    ) async {
+    Future<void> pump(WidgetTester tester, List<LedgerCommitment> items) async {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [

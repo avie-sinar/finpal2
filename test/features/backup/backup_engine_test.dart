@@ -27,16 +27,20 @@ void main() {
   late AppDatabase db;
 
   Future<void> setPref(AppDatabase database, String key, String value) =>
-      database.into(database.applicationPreferences).insert(
+      database
+          .into(database.applicationPreferences)
+          .insert(
             ApplicationPreferencesCompanion.insert(key: key, valueJson: value),
             mode: InsertMode.insertOrReplace,
           );
 
   Future<String?> pref(AppDatabase database, String key) async {
-    final rows = await database.customSelect(
-      'SELECT value_json FROM application_preferences WHERE "key" = ?',
-      variables: [Variable.withString(key)],
-    ).get();
+    final rows = await database
+        .customSelect(
+          'SELECT value_json FROM application_preferences WHERE "key" = ?',
+          variables: [Variable.withString(key)],
+        )
+        .get();
     return rows.isEmpty ? null : rows.single.read<String>('value_json');
   }
 
@@ -291,7 +295,9 @@ void main() {
       );
       expect(File('${dir.path}/escaped.txt').existsSync(), isFalse);
       expect(
-          File(p.join(dir.path, 'work', 'escaped.txt')).existsSync(), isFalse);
+        File(p.join(dir.path, 'work', 'escaped.txt')).existsSync(),
+        isFalse,
+      );
     });
 
     test('staging again replaces what was staged before', () async {
@@ -310,10 +316,12 @@ void main() {
       // Changes made after the backup.
       await setPref(db, 'greeting', '"changed"');
       await setPref(db, 'extra', '"added later"');
-      File('${paths.filesRoot.path}/files/documents/a.jpg')
-          .writeAsBytesSync(_bytes(10, 9));
-      File('${paths.filesRoot.path}/files/documents/new.jpg')
-          .writeAsBytesSync(_bytes(10, 8));
+      File(
+        '${paths.filesRoot.path}/files/documents/a.jpg',
+      ).writeAsBytesSync(_bytes(10, 9));
+      File(
+        '${paths.filesRoot.path}/files/documents/new.jpg',
+      ).writeAsBytesSync(_bytes(10, 8));
 
       await stageBackup(backup: output, password: _password, paths: paths);
       await markRestorePending(paths, RestoreSource.staged);

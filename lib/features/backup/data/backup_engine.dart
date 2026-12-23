@@ -65,8 +65,9 @@ Future<List<File>> _storedFiles(Directory root) async {
   final files = <File>[];
   await for (final entity in root.list(recursive: true, followLinks: false)) {
     if (entity is! File) continue;
-    final relative =
-        p.posix.joinAll(p.split(p.relative(entity.path, from: root.path)));
+    final relative = p.posix.joinAll(
+      p.split(p.relative(entity.path, from: root.path)),
+    );
     if (relative == 'tmp' || relative.startsWith('tmp/')) continue;
     files.add(entity);
   }
@@ -104,8 +105,9 @@ Future<BackupResult> runBackup(BackupJob job) async {
     await writer.addBytes('manifest.json', manifest.toBytes());
     await writer.addFile('database.sqlite', job.databaseSnapshot);
     for (final file in files) {
-      final relative = p.posix
-          .joinAll(p.split(p.relative(file.path, from: job.filesRoot.path)));
+      final relative = p.posix.joinAll(
+        p.split(p.relative(file.path, from: job.filesRoot.path)),
+      );
       await writer.addFile('store/$relative', file);
     }
     await writer.finish();
@@ -153,9 +155,11 @@ Future<BackupManifest> _read(
     final reader = ContainerReader(source);
     BackupManifest? manifest;
     final seen = <String>{};
-    for (var entry = await reader.next();
-        entry != null;
-        entry = await reader.next()) {
+    for (
+      var entry = await reader.next();
+      entry != null;
+      entry = await reader.next()
+    ) {
       if (!isAllowedBackupPath(entry.path) || !seen.add(entry.path)) {
         throw const BackupFormatException('The backup file is damaged.');
       }
@@ -169,8 +173,9 @@ Future<BackupManifest> _read(
         continue;
       }
       if (target == null) continue; // verifying: next() skips the bytes
-      final destination =
-          File(p.joinAll([target.path, ...entry.path.split('/')]));
+      final destination = File(
+        p.joinAll([target.path, ...entry.path.split('/')]),
+      );
       await destination.parent.create(recursive: true);
       final out = await destination.open(mode: FileMode.write);
       try {
@@ -195,8 +200,9 @@ Future<BackupManifest> _read(
 /// Opens the restored database file (migrating it if it is from an older
 /// version of the app) and checks it is a sound database of this app.
 Future<void> validateBackupDatabase(File file) async {
-  const unreadable =
-      BackupFormatException('The database in this backup cannot be read.');
+  const unreadable = BackupFormatException(
+    'The database in this backup cannot be read.',
+  );
   final db = AppDatabase(NativeDatabase(file));
   try {
     final integrity = await db.customSelect('PRAGMA integrity_check').get();

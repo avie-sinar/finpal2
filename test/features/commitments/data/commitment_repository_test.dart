@@ -31,19 +31,18 @@ void main() {
     bool withAccount = true,
     bool withCategory = true,
     int? dueDay,
-  }) async =>
-      CommitmentInput(
-        name: name,
-        expectedAmountMinor: amount,
-        frequency: frequency,
-        rule: RecurrenceRule.forFrequency(frequency, dueDay: dueDay),
-        startDate: start ?? DateTime(2026, 12, 25),
-        endDate: end,
-        accountId: withAccount ? await env.accountId('Cash') : null,
-        categoryId: withCategory
-            ? await env.categoryId('Subscriptions', CategoryKind.commitment)
-            : null,
-      );
+  }) async => CommitmentInput(
+    name: name,
+    expectedAmountMinor: amount,
+    frequency: frequency,
+    rule: RecurrenceRule.forFrequency(frequency, dueDay: dueDay),
+    startDate: start ?? DateTime(2026, 12, 25),
+    endDate: end,
+    accountId: withAccount ? await env.accountId('Cash') : null,
+    categoryId: withCategory
+        ? await env.categoryId('Subscriptions', CategoryKind.commitment)
+        : null,
+  );
 
   Future<String> create([CommitmentInput? data]) async =>
       expectOk(await repo.create(data ?? await input(), today: today));
@@ -106,10 +105,7 @@ void main() {
 
       await bad(await input(name: '  '), 'name');
       await bad(await input(amount: 0), 'above zero');
-      await bad(
-        await input(end: DateTime(2026, 12, 1)),
-        'end date',
-      );
+      await bad(await input(end: DateTime(2026, 12, 1)), 'end date');
       await bad(
         CommitmentInput(
           name: 'X',
@@ -257,11 +253,7 @@ void main() {
       final row = (await detail(id)).schedules.first;
       final failure = expectErr(
         await repo.markPaid(
-          PaymentInput(
-            scheduleId: row.id,
-            amountMinor: 100,
-            paidOn: today,
-          ),
+          PaymentInput(scheduleId: row.id, amountMinor: 100, paidOn: today),
         ),
       );
       expect(failure.message, contains('account'));
@@ -313,19 +305,17 @@ void main() {
     test('a failed expense leaves no payment behind', () async {
       final id = await create();
       final row = (await detail(id)).schedules.first;
-      final category =
-          await env.categoryId('Subscriptions', CategoryKind.commitment);
+      final category = await env.categoryId(
+        'Subscriptions',
+        CategoryKind.commitment,
+      );
       await env.db.customStatement(
         'UPDATE categories SET deleted_at = 1 WHERE id = ?',
         [category],
       );
       final failure = expectErr(
         await repo.markPaid(
-          PaymentInput(
-            scheduleId: row.id,
-            amountMinor: 15000,
-            paidOn: today,
-          ),
+          PaymentInput(scheduleId: row.id, amountMinor: 15000, paidOn: today),
         ),
       );
       expect(failure, isA<ValidationFailure>());
@@ -340,11 +330,7 @@ void main() {
       final row = (await detail(id)).schedules.first;
       final paymentId = expectOk(
         await repo.markPaid(
-          PaymentInput(
-            scheduleId: row.id,
-            amountMinor: 15000,
-            paidOn: today,
-          ),
+          PaymentInput(scheduleId: row.id, amountMinor: 15000, paidOn: today),
         ),
       );
       expectOk(await repo.undoPayment(paymentId));
@@ -357,11 +343,7 @@ void main() {
       // It can be paid again afterwards.
       expectOk(
         await repo.markPaid(
-          PaymentInput(
-            scheduleId: row.id,
-            amountMinor: 15000,
-            paidOn: today,
-          ),
+          PaymentInput(scheduleId: row.id, amountMinor: 15000, paidOn: today),
         ),
       );
       expect(await count('transactions'), 1);
@@ -372,11 +354,7 @@ void main() {
       final row = (await detail(id)).schedules.first;
       expectOk(
         await repo.markPaid(
-          PaymentInput(
-            scheduleId: row.id,
-            amountMinor: 15000,
-            paidOn: today,
-          ),
+          PaymentInput(scheduleId: row.id, amountMinor: 15000, paidOn: today),
         ),
       );
       final txId =
@@ -389,10 +367,7 @@ void main() {
     });
 
     test('an unknown payment is not found', () async {
-      expect(
-        expectErr(await repo.undoPayment('nope')),
-        isA<NotFoundFailure>(),
-      );
+      expect(expectErr(await repo.undoPayment('nope')), isA<NotFoundFailure>());
     });
   });
 
@@ -465,16 +440,10 @@ void main() {
       final first = (await detail(id)).schedules.first;
       expectOk(
         await repo.markPaid(
-          PaymentInput(
-            scheduleId: first.id,
-            amountMinor: 15000,
-            paidOn: today,
-          ),
+          PaymentInput(scheduleId: first.id, amountMinor: 15000, paidOn: today),
         ),
       );
-      expectOk(
-        await repo.update(id, await input(amount: 18000), today: today),
-      );
+      expectOk(await repo.update(id, await input(amount: 18000), today: today));
       final rows = (await detail(id)).schedules;
       expect(rows.first.expectedMinor, 15000);
       expect(rows.skip(1).every((s) => s.expectedMinor == 18000), isTrue);
@@ -491,10 +460,12 @@ void main() {
         ),
       );
       final rows = (await detail(id)).schedules;
-      expect(
-        rows.map((s) => formatIsoDate(s.dueDate)),
-        ['2026-12-25', '2027-03-25', '2027-06-25', '2027-09-25'],
-      );
+      expect(rows.map((s) => formatIsoDate(s.dueDate)), [
+        '2026-12-25',
+        '2027-03-25',
+        '2027-06-25',
+        '2027-09-25',
+      ]);
     });
 
     test('an earlier end date trims future rows', () async {
@@ -546,31 +517,35 @@ void main() {
   });
 
   group('delete and restore', () {
-    test('delete hides everything; restore brings back what it removed',
-        () async {
-      final id = await create();
-      final row = (await detail(id)).schedules.first;
-      expectOk(
-        await repo.markPaid(
-          PaymentInput(scheduleId: row.id, amountMinor: 15000, paidOn: today),
-        ),
-      );
-      expectOk(await repo.softDelete(id));
-      expect(await repo.get(id), isNull);
-      expect(await repo.getList(), isEmpty);
-      // The expense stays and is now an ordinary transaction.
-      expect(await count('transactions'), 1);
-      final txId =
-          (await env.db.customSelect('SELECT id FROM transactions').getSingle())
-              .read<String>('id');
-      expectOk(await env.transactions.softDelete(txId));
-      expectOk(await env.transactions.restore(txId));
+    test(
+      'delete hides everything; restore brings back what it removed',
+      () async {
+        final id = await create();
+        final row = (await detail(id)).schedules.first;
+        expectOk(
+          await repo.markPaid(
+            PaymentInput(scheduleId: row.id, amountMinor: 15000, paidOn: today),
+          ),
+        );
+        expectOk(await repo.softDelete(id));
+        expect(await repo.get(id), isNull);
+        expect(await repo.getList(), isEmpty);
+        // The expense stays and is now an ordinary transaction.
+        expect(await count('transactions'), 1);
+        final txId =
+            (await env.db
+                    .customSelect('SELECT id FROM transactions')
+                    .getSingle())
+                .read<String>('id');
+        expectOk(await env.transactions.softDelete(txId));
+        expectOk(await env.transactions.restore(txId));
 
-      expectOk(await repo.restore(id));
-      final d = await detail(id);
-      expect(d.schedules, hasLength(12));
-      expect(d.schedules.first.paidMinor, 15000);
-    });
+        expectOk(await repo.restore(id));
+        final d = await detail(id);
+        expect(d.schedules, hasLength(12));
+        expect(d.schedules.first.paidMinor, 15000);
+      },
+    );
 
     test('restoring something that is not deleted fails', () async {
       final id = await create();
@@ -580,9 +555,7 @@ void main() {
 
   test('the list shows active commitments first, then by next due', () async {
     final a = await create(await input(name: 'B bill'));
-    await create(
-      await input(name: 'A bill', start: DateTime(2026, 12, 22)),
-    );
+    await create(await input(name: 'A bill', start: DateTime(2026, 12, 22)));
     final off = await create(await input(name: 'Old'));
     expectOk(await repo.setActive(off, active: false));
     final list = await repo.getList();

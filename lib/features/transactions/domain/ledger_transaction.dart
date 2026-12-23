@@ -6,10 +6,10 @@ enum TxType {
   transfer;
 
   String get label => switch (this) {
-        TxType.income => 'Income',
-        TxType.expense => 'Expense',
-        TxType.transfer => 'Transfer',
-      };
+    TxType.income => 'Income',
+    TxType.expense => 'Expense',
+    TxType.transfer => 'Transfer',
+  };
 
   static TxType fromDb(String value) =>
       TxType.values.firstWhere((type) => type.name == value);

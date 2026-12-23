@@ -17,14 +17,16 @@ const List<String> driveScopes = [drive.DriveApi.driveAppdataScope];
 
 /// The OAuth "web" client ID of the Google Cloud project, given at build time
 /// with `--dart-define=GOOGLE_SERVER_CLIENT_ID=...` (see the setup notes).
-const String _serverClientId =
-    String.fromEnvironment('GOOGLE_SERVER_CLIENT_ID');
+const String _serverClientId = String.fromEnvironment(
+  'GOOGLE_SERVER_CLIENT_ID',
+);
 
 Future<void>? _initialised;
 
 Future<void> _ensureInitialised() =>
     _initialised ??= GoogleSignIn.instance.initialize(
-        serverClientId: _serverClientId.isEmpty ? null : _serverClientId);
+      serverClientId: _serverClientId.isEmpty ? null : _serverClientId,
+    );
 
 /// Real Google sign-in. Needs the Google Cloud setup described in
 /// `docs/google-drive-setup.md`; without it, signing in reports a
@@ -36,8 +38,8 @@ class GoogleDriveAccess implements DriveAccess {
   Future<String?> currentAccount() async {
     try {
       await _ensureInitialised();
-      final user =
-          await GoogleSignIn.instance.attemptLightweightAuthentication();
+      final user = await GoogleSignIn.instance
+          .attemptLightweightAuthentication();
       return user?.email;
     } on Object catch (e) {
       _log.error('current', e);
@@ -84,14 +86,14 @@ class GoogleDriveAccess implements DriveAccess {
   Future<DriveBackupClient> client() async {
     try {
       await _ensureInitialised();
-      final user =
-          await GoogleSignIn.instance.attemptLightweightAuthentication();
+      final user = await GoogleSignIn.instance
+          .attemptLightweightAuthentication();
       if (user == null) {
         throw const DriveException('Connect Google Drive first.');
       }
       final authorization =
           await user.authorizationClient.authorizationForScopes(driveScopes) ??
-              await user.authorizationClient.authorizeScopes(driveScopes);
+          await user.authorizationClient.authorizeScopes(driveScopes);
       return GoogleDriveBackupClient(
         authorization.authClient(scopes: driveScopes),
       );
@@ -116,11 +118,11 @@ class GoogleDriveBackupClient implements DriveBackupClient {
   static const String _fields = 'id,name,size,modifiedTime';
 
   DriveBackupFile _file(drive.File f) => DriveBackupFile(
-        id: f.id ?? '',
-        name: f.name ?? '',
-        sizeBytes: int.tryParse(f.size ?? '') ?? 0,
-        modifiedUtcMillis: f.modifiedTime?.millisecondsSinceEpoch ?? 0,
-      );
+    id: f.id ?? '',
+    name: f.name ?? '',
+    sizeBytes: int.tryParse(f.size ?? '') ?? 0,
+    modifiedUtcMillis: f.modifiedTime?.millisecondsSinceEpoch ?? 0,
+  );
 
   Never _fail(Object e) {
     if (e is DriveException) throw e;
@@ -188,10 +190,12 @@ class GoogleDriveBackupClient implements DriveBackupClient {
   @override
   Future<void> download(String id, File target) async {
     try {
-      final media = await _api.files.get(
-        id,
-        downloadOptions: drive.DownloadOptions.fullMedia,
-      ) as drive.Media;
+      final media =
+          await _api.files.get(
+                id,
+                downloadOptions: drive.DownloadOptions.fullMedia,
+              )
+              as drive.Media;
       final sink = target.openWrite();
       try {
         await sink.addStream(media.stream);

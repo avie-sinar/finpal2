@@ -10,16 +10,16 @@ const _png =
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 
 LedgerDocument _doc({String? merchant, String? date}) => LedgerDocument(
-      id: 'd1',
-      kind: DocumentKind.receipt,
-      merchant: merchant,
-      documentDate: date,
-      currencyCode: 'MYR',
-      ocrStatus: OcrStatus.done,
-      pageCount: 1,
-      linkedTransactionCount: 0,
-      createdAt: 0,
-    );
+  id: 'd1',
+  kind: DocumentKind.receipt,
+  merchant: merchant,
+  documentDate: date,
+  currencyCode: 'MYR',
+  ocrStatus: OcrStatus.done,
+  pageCount: 1,
+  linkedTransactionCount: 0,
+  createdAt: 0,
+);
 
 void main() {
   group('exportFileName', () {

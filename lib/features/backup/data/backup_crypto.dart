@@ -45,7 +45,7 @@ Uint8List _randomBytes(Random random, int length) =>
 /// Encrypts what is written to it, a chunk at a time, into [out].
 class EncryptingSink implements ByteSink {
   EncryptingSink._(this._out, this._header, this._headerBytes, this._key)
-      : _buffer = Uint8List(_header.chunkSize);
+    : _buffer = Uint8List(_header.chunkSize);
 
   /// Writes the header and derives the key. [random] is for tests only.
   static Future<EncryptingSink> open(

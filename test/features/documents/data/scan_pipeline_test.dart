@@ -45,17 +45,15 @@ void main() {
       ScanPipeline(store: store, recognizer: _FakeRecognizer(pages));
 
   List<OcrLine> receiptLines() => const [
-        OcrLine('KEDAI ALI'),
-        OcrLine('Date: 17/12/2026'),
-        OcrLine('TOTAL 12.50'),
-      ];
+    OcrLine('KEDAI ALI'),
+    OcrLine('Date: 17/12/2026'),
+    OcrLine('TOTAL 12.50'),
+  ];
 
   test('reads one image into a staged page and a draft', () async {
-    final result = await pipeline([receiptLines()]).process(
-      [image('a.jpg')],
-      currencyCode: 'MYR',
-      today: today,
-    );
+    final result = await pipeline([
+      receiptLines(),
+    ]).process([image('a.jpg')], currencyCode: 'MYR', today: today);
 
     expect(result.pages, hasLength(1));
     expect(File(result.pages.single.tempPath).existsSync(), isTrue);
@@ -82,26 +80,25 @@ void main() {
     );
   });
 
-  test('when nothing can be read the draft is blank but the pages are kept',
-      () async {
-    final result = await pipeline([null]).process(
-      [image('a.jpg')],
-      currencyCode: 'MYR',
-      today: today,
-    );
-    expect(result.ocrStatus, OcrStatus.failed);
-    expect(result.draft.totalMinor, isNull);
-    expect(result.check, DraftField.values.toSet());
-    expect(result.pages, hasLength(1));
-    expect(File(result.pages.single.tempPath).existsSync(), isTrue);
-  });
+  test(
+    'when nothing can be read the draft is blank but the pages are kept',
+    () async {
+      final result = await pipeline([
+        null,
+      ]).process([image('a.jpg')], currencyCode: 'MYR', today: today);
+      expect(result.ocrStatus, OcrStatus.failed);
+      expect(result.draft.totalMinor, isNull);
+      expect(result.check, DraftField.values.toSet());
+      expect(result.pages, hasLength(1));
+      expect(File(result.pages.single.tempPath).existsSync(), isTrue);
+    },
+  );
 
   test('an unsupported file leaves nothing staged', () async {
     await expectLater(
-      pipeline([receiptLines()]).process(
-        [image('a.jpg'), image('notes.txt')],
-        currencyCode: 'MYR',
-      ),
+      pipeline([
+        receiptLines(),
+      ]).process([image('a.jpg'), image('notes.txt')], currencyCode: 'MYR'),
       throwsFormatException,
     );
     final tmp = Directory('${dir.path}/store/tmp');

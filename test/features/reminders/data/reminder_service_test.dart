@@ -84,20 +84,22 @@ void main() {
   tearDown(() => env.close());
 
   Future<String> createRent() async => expectOk(
-        await commitments.create(
-          CommitmentInput(
-            name: 'Rent',
-            expectedAmountMinor: 120000,
-            frequency: CommitmentFrequency.monthly,
-            rule: RecurrenceRule.forFrequency(CommitmentFrequency.monthly),
-            startDate: DateTime(2026, 12, 25),
-            accountId: await env.accountId('Cash'),
-            categoryId:
-                await env.categoryId('Subscriptions', CategoryKind.commitment),
-          ),
-          today: now,
+    await commitments.create(
+      CommitmentInput(
+        name: 'Rent',
+        expectedAmountMinor: 120000,
+        frequency: CommitmentFrequency.monthly,
+        rule: RecurrenceRule.forFrequency(CommitmentFrequency.monthly),
+        startDate: DateTime(2026, 12, 25),
+        accountId: await env.accountId('Cash'),
+        categoryId: await env.categoryId(
+          'Subscriptions',
+          CategoryKind.commitment,
         ),
-      );
+      ),
+      today: now,
+    ),
+  );
 
   test('plans the reminders for upcoming due dates', () async {
     await createRent();
@@ -124,11 +126,7 @@ void main() {
     final first = (await commitments.get(id))!.schedules.first;
     expectOk(
       await commitments.markPaid(
-        PaymentInput(
-          scheduleId: first.id,
-          amountMinor: 120000,
-          paidOn: now,
-        ),
+        PaymentInput(scheduleId: first.id, amountMinor: 120000, paidOn: now),
       ),
     );
     await service.replan();

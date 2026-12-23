@@ -109,29 +109,30 @@ void main() {
       String name, {
       DateTime? start,
       String? reminderJson,
-    }) async =>
-        expectOk(
-          await commitments.create(
-            CommitmentInput(
-              name: name,
-              expectedAmountMinor: 10000,
-              frequency: CommitmentFrequency.monthly,
-              rule: RecurrenceRule.forFrequency(CommitmentFrequency.monthly),
-              startDate: start ?? DateTime(2026, 12, 25),
-              accountId: await env.accountId('Cash'),
-              categoryId: await env.categoryId(
-                'Subscriptions',
-                CategoryKind.commitment,
-              ),
-              reminderJson: reminderJson,
-            ),
-            today: today,
+    }) async => expectOk(
+      await commitments.create(
+        CommitmentInput(
+          name: name,
+          expectedAmountMinor: 10000,
+          frequency: CommitmentFrequency.monthly,
+          rule: RecurrenceRule.forFrequency(CommitmentFrequency.monthly),
+          startDate: start ?? DateTime(2026, 12, 25),
+          accountId: await env.accountId('Cash'),
+          categoryId: await env.categoryId(
+            'Subscriptions',
+            CategoryKind.commitment,
           ),
-        );
+          reminderJson: reminderJson,
+        ),
+        today: today,
+      ),
+    );
 
     Future<List<ReminderCandidate>> candidates() =>
         commitments.reminderCandidates(
-            from: DateTime(2026, 12, 19), to: DateTime(2027, 2, 28));
+          from: DateTime(2026, 12, 19),
+          to: DateTime(2027, 2, 28),
+        );
 
     test('lists unpaid due dates in range with their commitment', () async {
       await create('Rent');
@@ -164,7 +165,8 @@ void main() {
         ),
       );
       expectOk(
-          await commitments.skip(await firstRow(skippedId), skipped: true));
+        await commitments.skip(await firstRow(skippedId), skipped: true),
+      );
       expectOk(await commitments.setActive(pausedId, active: false));
       expectOk(await commitments.softDelete(deletedId));
       expectOk(
@@ -194,8 +196,10 @@ void main() {
     test('reads the per-commitment choices', () async {
       await create(
         'Quiet',
-        reminderJson:
-            const CommitmentReminderPrefs(enabled: false, leadDays: 2).toJson(),
+        reminderJson: const CommitmentReminderPrefs(
+          enabled: false,
+          leadDays: 2,
+        ).toJson(),
       );
       final list = await candidates();
       expect(list.first.prefs.enabled, isFalse);

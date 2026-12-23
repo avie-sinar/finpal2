@@ -38,9 +38,10 @@ List<Color> sliceColors(
       switch (slices[i].kind) {
         SliceKind.other => scheme.outline,
         SliceKind.uncategorised => scheme.outlineVariant,
-        SliceKind.category => labels[slices[i].categoryId]?.colorValue != null
-            ? Color(labels[slices[i].categoryId]!.colorValue!)
-            : fallback[i % fallback.length],
+        SliceKind.category =>
+          labels[slices[i].categoryId]?.colorValue != null
+              ? Color(labels[slices[i].categoryId]!.colorValue!)
+              : fallback[i % fallback.length],
       },
   ];
 }

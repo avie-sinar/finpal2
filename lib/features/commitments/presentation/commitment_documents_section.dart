@@ -100,11 +100,12 @@ class _DocumentPickerState extends ConsumerState<_DocumentPicker> {
   Widget build(BuildContext context) {
     final all = ref.watch(documentPickerProvider);
     final attached = {
-      for (final d in ref
-              .watch(commitmentDocumentsProvider(widget.commitmentId))
-              .asData
-              ?.value ??
-          const <LedgerDocument>[])
+      for (final d
+          in ref
+                  .watch(commitmentDocumentsProvider(widget.commitmentId))
+                  .asData
+                  ?.value ??
+              const <LedgerDocument>[])
         d.id,
     };
     final needle = _query.trim().toLowerCase();
@@ -133,18 +134,19 @@ class _DocumentPickerState extends ConsumerState<_DocumentPicker> {
                   loading: () =>
                       const Center(child: CircularProgressIndicator()),
                   error: (e, s) => const Center(
-                      child: Text('Documents could not be loaded.')),
+                    child: Text('Documents could not be loaded.'),
+                  ),
                   data: (docs) {
                     final offered = [
                       for (final d in docs)
                         if (!attached.contains(d.id) &&
                             (needle.isEmpty ||
-                                documentTitle(d)
-                                    .toLowerCase()
-                                    .contains(needle) ||
-                                (d.documentNumber ?? '')
-                                    .toLowerCase()
-                                    .contains(needle)))
+                                documentTitle(
+                                  d,
+                                ).toLowerCase().contains(needle) ||
+                                (d.documentNumber ?? '').toLowerCase().contains(
+                                  needle,
+                                )))
                           d,
                     ];
                     if (offered.isEmpty) {

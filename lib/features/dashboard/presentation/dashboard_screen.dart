@@ -175,10 +175,7 @@ class DashboardScreen extends ConsumerWidget {
                 ? AppCard(
                     child: Column(
                       children: [
-                        Text(
-                          'Nothing recorded yet.',
-                          style: text.bodyMedium,
-                        ),
+                        Text('Nothing recorded yet.', style: text.bodyMedium),
                         const SizedBox(height: 12),
                         FilledButton.icon(
                           onPressed: () =>
@@ -239,13 +236,13 @@ class _BudgetCard extends StatelessWidget {
     final progress = data.totalLimitMinor == 0
         ? 0.0
         : (data.totalSpentOnBudgetedMinor / data.totalLimitMinor)
-            .clamp(0, 1)
-            .toDouble();
+              .clamp(0, 1)
+              .toDouble();
     final warning = over > 0
         ? '$over over budget'
         : near > 0
-            ? '$near near the limit'
-            : 'All on track';
+        ? '$near near the limit'
+        : 'All on track';
     return AppCard(
       onTap: () => context.push(AppRoutes.budgets),
       child: Padding(
@@ -272,9 +269,7 @@ class _BudgetCard extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(left < 0 ? 'Over by' : 'Left', style: text.bodySmall),
-                MoneyText(
-                  Money(left.abs(), currencyCode: view.currencyCode),
-                ),
+                MoneyText(Money(left.abs(), currencyCode: view.currencyCode)),
               ],
             ),
           ],
@@ -317,8 +312,9 @@ class _SpendRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final color =
-        spend.colorValue == null ? scheme.outline : Color(spend.colorValue!);
+    final color = spend.colorValue == null
+        ? scheme.outline
+        : Color(spend.colorValue!);
     final percent = (spend.shareBasisPoints / 100).round();
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),

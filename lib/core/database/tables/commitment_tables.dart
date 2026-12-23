@@ -11,10 +11,8 @@ import 'package:finance_planner/core/database/tables/transaction_tables.dart';
 class RecurrenceRules extends Table with SyncColumns {
   /// one_time | daily | weekly | monthly | yearly
   TextColumn get baseUnit => text().check(
-        baseUnit.isIn(
-          const ['one_time', 'daily', 'weekly', 'monthly', 'yearly'],
-        ),
-      )();
+    baseUnit.isIn(const ['one_time', 'daily', 'weekly', 'monthly', 'yearly']),
+  )();
 
   /// Every N base units (biweekly = weekly x 2, quarterly = monthly x 3).
   IntColumn get intervalCount => integer()
@@ -31,9 +29,11 @@ class RecurrenceRules extends Table with SyncColumns {
 
 class Commitments extends Table with SyncColumns {
   TextColumn get name => text().withLength(min: 1, max: 120)();
-  TextColumn get categoryId => text()
-      .nullable()
-      .references(Categories, #id, onDelete: KeyAction.restrict)();
+  TextColumn get categoryId => text().nullable().references(
+    Categories,
+    #id,
+    onDelete: KeyAction.restrict,
+  )();
   TextColumn get description => text().nullable()();
   IntColumn get expectedAmountMinor =>
       integer().check(expectedAmountMinor.isBiggerOrEqualValue(0))();
@@ -43,15 +43,19 @@ class Commitments extends Table with SyncColumns {
   /// half_yearly, yearly, custom. The rule below is what actually drives
   /// schedule generation.
   TextColumn get frequency => text()();
-  TextColumn get recurrenceRuleId => text()
-      .nullable()
-      .references(RecurrenceRules, #id, onDelete: KeyAction.restrict)();
+  TextColumn get recurrenceRuleId => text().nullable().references(
+    RecurrenceRules,
+    #id,
+    onDelete: KeyAction.restrict,
+  )();
   TextColumn get startDate => text()();
   TextColumn get endDate => text().nullable()();
   IntColumn get dueDay => integer().nullable()();
-  TextColumn get accountId => text()
-      .nullable()
-      .references(Accounts, #id, onDelete: KeyAction.restrict)();
+  TextColumn get accountId => text().nullable().references(
+    Accounts,
+    #id,
+    onDelete: KeyAction.restrict,
+  )();
   TextColumn get provider => text().nullable()();
   TextColumn get paymentMethod => text().nullable()();
   BoolColumn get isActive => boolean().withDefault(const Constant(true))();
@@ -63,10 +67,10 @@ class Commitments extends Table with SyncColumns {
   // Declared explicitly so SQLite enforces them (see ADR 0001).
   @override
   List<String> get customConstraints => const [
-        'FOREIGN KEY (category_id) REFERENCES categories (id) ON DELETE RESTRICT',
-        'FOREIGN KEY (recurrence_rule_id) REFERENCES recurrence_rules (id) ON DELETE RESTRICT',
-        'FOREIGN KEY (account_id) REFERENCES accounts (id) ON DELETE RESTRICT',
-      ];
+    'FOREIGN KEY (category_id) REFERENCES categories (id) ON DELETE RESTRICT',
+    'FOREIGN KEY (recurrence_rule_id) REFERENCES recurrence_rules (id) ON DELETE RESTRICT',
+    'FOREIGN KEY (account_id) REFERENCES accounts (id) ON DELETE RESTRICT',
+  ];
 }
 
 class CommitmentSchedules extends Table with SyncColumns {
@@ -88,13 +92,16 @@ class CommitmentSchedules extends Table with SyncColumns {
   // Declared explicitly so SQLite enforces them (see ADR 0001).
   @override
   List<String> get customConstraints => const [
-        'FOREIGN KEY (commitment_id) REFERENCES commitments (id) ON DELETE CASCADE',
-      ];
+    'FOREIGN KEY (commitment_id) REFERENCES commitments (id) ON DELETE CASCADE',
+  ];
 }
 
 class CommitmentPayments extends Table with SyncColumns {
-  TextColumn get scheduleId => text()
-      .references(CommitmentSchedules, #id, onDelete: KeyAction.restrict)();
+  TextColumn get scheduleId => text().references(
+    CommitmentSchedules,
+    #id,
+    onDelete: KeyAction.restrict,
+  )();
   TextColumn get paidOn => text()();
   IntColumn get amountMinor =>
       integer().check(amountMinor.isBiggerThanValue(0))();
@@ -110,9 +117,9 @@ class CommitmentPayments extends Table with SyncColumns {
   // Declared explicitly so SQLite enforces them (see ADR 0001).
   @override
   List<String> get customConstraints => const [
-        'FOREIGN KEY (schedule_id) REFERENCES commitment_schedules (id) ON DELETE RESTRICT',
-        'FOREIGN KEY (transaction_id) REFERENCES transactions (id) ON DELETE RESTRICT',
-      ];
+    'FOREIGN KEY (schedule_id) REFERENCES commitment_schedules (id) ON DELETE RESTRICT',
+    'FOREIGN KEY (transaction_id) REFERENCES transactions (id) ON DELETE RESTRICT',
+  ];
 }
 
 class CommitmentDocuments extends Table with SyncColumns {
@@ -127,7 +134,7 @@ class CommitmentDocuments extends Table with SyncColumns {
   // Declared explicitly so SQLite enforces them (see ADR 0001).
   @override
   List<String> get customConstraints => const [
-        'FOREIGN KEY (commitment_id) REFERENCES commitments (id) ON DELETE CASCADE',
-        'FOREIGN KEY (document_id) REFERENCES documents (id) ON DELETE CASCADE',
-      ];
+    'FOREIGN KEY (commitment_id) REFERENCES commitments (id) ON DELETE CASCADE',
+    'FOREIGN KEY (document_id) REFERENCES documents (id) ON DELETE CASCADE',
+  ];
 }

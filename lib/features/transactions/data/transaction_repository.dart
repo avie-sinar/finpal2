@@ -27,7 +27,8 @@ const String _selectColumns =
     '(SELECT COUNT(*) FROM transaction_items i '
     ' WHERE i.transaction_id = t.id AND i.deleted_at IS NULL) AS item_count';
 
-const String _fromClause = 'FROM transactions t '
+const String _fromClause =
+    'FROM transactions t '
     'LEFT JOIN categories c ON c.id = t.category_id '
     'LEFT JOIN accounts a ON a.id = t.account_id '
     'LEFT JOIN accounts ta ON ta.id = t.to_account_id';
@@ -102,7 +103,8 @@ class TransactionRepository {
     }
     variables.add(Variable.withInt(filter.limit));
 
-    final sql = 'SELECT $_selectColumns $_fromClause $where '
+    final sql =
+        'SELECT $_selectColumns $_fromClause $where '
         'ORDER BY t.occurred_on DESC, t.created_at DESC, t.id DESC LIMIT ?';
     yield* _db
         .customSelect(
@@ -123,12 +125,14 @@ class TransactionRepository {
   /// live transaction in [currencyCode], or null if there is none. The form
   /// offers it as the starting rate for a new transaction in that currency.
   Future<int?> latestExchangeRateMicro(String currencyCode) async {
-    final rows = await _db.customSelect(
-      'SELECT exchange_rate_micro FROM transactions '
-      'WHERE currency_code = ? AND deleted_at IS NULL '
-      'ORDER BY occurred_on DESC, created_at DESC, id DESC LIMIT 1',
-      variables: [Variable.withString(currencyCode)],
-    ).get();
+    final rows = await _db
+        .customSelect(
+          'SELECT exchange_rate_micro FROM transactions '
+          'WHERE currency_code = ? AND deleted_at IS NULL '
+          'ORDER BY occurred_on DESC, created_at DESC, id DESC LIMIT 1',
+          variables: [Variable.withString(currencyCode)],
+        )
+        .get();
     if (rows.isEmpty) return null;
     return rows.first.data['exchange_rate_micro']! as int;
   }
@@ -136,16 +140,19 @@ class TransactionRepository {
   /// One transaction with its items, for editing.
   Future<LedgerTransaction?> getById(String id) async {
     final base = await _profiles.defaultCurrency();
-    final rows = await _db.customSelect(
-      'SELECT $_selectColumns $_fromClause '
-      'WHERE t.id = ? AND t.deleted_at IS NULL',
-      variables: [Variable.withString(id)],
-    ).get();
-    if (rows.isEmpty) return null;
-    final itemRows = await (_db.select(_db.transactionItems)
-          ..where((i) => i.transactionId.equals(id) & i.deletedAt.isNull())
-          ..orderBy([(i) => OrderingTerm.asc(i.position)]))
+    final rows = await _db
+        .customSelect(
+          'SELECT $_selectColumns $_fromClause '
+          'WHERE t.id = ? AND t.deleted_at IS NULL',
+          variables: [Variable.withString(id)],
+        )
         .get();
+    if (rows.isEmpty) return null;
+    final itemRows =
+        await (_db.select(_db.transactionItems)
+              ..where((i) => i.transactionId.equals(id) & i.deletedAt.isNull())
+              ..orderBy([(i) => OrderingTerm.asc(i.position)]))
+            .get();
     final items = [
       for (final item in itemRows)
         LedgerItem(
@@ -194,7 +201,9 @@ class TransactionRepository {
       await _db.into(_db.transactions).insert(_companionFor(ready, id));
       var position = 0;
       for (final item in ready.input.items) {
-        await _db.into(_db.transactionItems).insert(
+        await _db
+            .into(_db.transactionItems)
+            .insert(
               _itemCompanion(
                 item,
                 transactionId: id,
@@ -209,9 +218,9 @@ class TransactionRepository {
   }
 
   Future<Result<void>> update(String id, TransactionInput input) async {
-    final existing = await (_db.select(_db.transactions)
-          ..where((t) => t.id.equals(id) & t.deletedAt.isNull()))
-        .getSingleOrNull();
+    final existing = await (_db.select(
+      _db.transactions,
+    )..where((t) => t.id.equals(id) & t.deletedAt.isNull())).getSingleOrNull();
     if (existing == null) {
       return const Result.err(
         NotFoundFailure('That transaction no longer exists'),
@@ -224,15 +233,16 @@ class TransactionRepository {
     await _db.transaction(() async {
       final now = nowUtcMillis();
       await (_db.update(_db.transactions)..where((t) => t.id.equals(id))).write(
-        _companionFor(ready, id, forUpdate: true).copyWith(
-          updatedAt: Value(now),
-          rev: Value(existing.rev + 1),
-        ),
+        _companionFor(
+          ready,
+          id,
+          forUpdate: true,
+        ).copyWith(updatedAt: Value(now), rev: Value(existing.rev + 1)),
       );
 
-      final current = await (_db.select(_db.transactionItems)
-            ..where((i) => i.transactionId.equals(id) & i.deletedAt.isNull()))
-          .get();
+      final current = await (_db.select(
+        _db.transactionItems,
+      )..where((i) => i.transactionId.equals(id) & i.deletedAt.isNull())).get();
       final currentById = {for (final row in current) row.id: row};
       final keptIds = <String>{};
       var position = 0;
@@ -240,7 +250,9 @@ class TransactionRepository {
         final total = ready.totals.itemTotalsMinor[position];
         final match = item.id == null ? null : currentById[item.id];
         if (match == null) {
-          await _db.into(_db.transactionItems).insert(
+          await _db
+              .into(_db.transactionItems)
+              .insert(
                 _itemCompanion(
                   item,
                   transactionId: id,
@@ -250,9 +262,9 @@ class TransactionRepository {
               );
         } else {
           keptIds.add(match.id);
-          await (_db.update(_db.transactionItems)
-                ..where((i) => i.id.equals(match.id)))
-              .write(
+          await (_db.update(
+            _db.transactionItems,
+          )..where((i) => i.id.equals(match.id))).write(
             TransactionItemsCompanion(
               position: Value(position),
               name: Value(item.name.trim()),
@@ -271,9 +283,9 @@ class TransactionRepository {
       }
       for (final row in current) {
         if (keptIds.contains(row.id)) continue;
-        await (_db.update(_db.transactionItems)
-              ..where((i) => i.id.equals(row.id)))
-            .write(
+        await (_db.update(
+          _db.transactionItems,
+        )..where((i) => i.id.equals(row.id))).write(
           TransactionItemsCompanion(
             deletedAt: Value(now),
             updatedAt: Value(now),
@@ -288,19 +300,21 @@ class TransactionRepository {
   /// Soft delete: the row is kept (tombstoned) so a later sync can tell other
   /// devices about it, and so the deletion can be undone.
   Future<Result<void>> softDelete(String id) async {
-    final existing = await (_db.select(_db.transactions)
-          ..where((t) => t.id.equals(id) & t.deletedAt.isNull()))
-        .getSingleOrNull();
+    final existing = await (_db.select(
+      _db.transactions,
+    )..where((t) => t.id.equals(id) & t.deletedAt.isNull())).getSingleOrNull();
     if (existing == null) {
       return const Result.err(
         NotFoundFailure('That transaction no longer exists'),
       );
     }
-    final linked = await _db.customSelect(
-      'SELECT COUNT(*) AS c FROM commitment_payments '
-      'WHERE transaction_id = ? AND deleted_at IS NULL',
-      variables: [Variable.withString(id)],
-    ).getSingle();
+    final linked = await _db
+        .customSelect(
+          'SELECT COUNT(*) AS c FROM commitment_payments '
+          'WHERE transaction_id = ? AND deleted_at IS NULL',
+          variables: [Variable.withString(id)],
+        )
+        .getSingle();
     if ((linked.data['c']! as int) > 0) {
       return const Result.err(
         ConflictFailure(
@@ -323,26 +337,29 @@ class TransactionRepository {
   /// Undoes [softDelete], unless an account or category it uses has since
   /// been deleted.
   Future<Result<void>> restore(String id) async {
-    final existing = await (_db.select(_db.transactions)
-          ..where((t) => t.id.equals(id) & t.deletedAt.isNotNull()))
-        .getSingleOrNull();
+    final existing =
+        await (_db.select(_db.transactions)
+              ..where((t) => t.id.equals(id) & t.deletedAt.isNotNull()))
+            .getSingleOrNull();
     if (existing == null) {
       return const Result.err(
         NotFoundFailure('That transaction cannot be restored'),
       );
     }
-    final missing = await _db.customSelect(
-      'SELECT '
-      '(SELECT COUNT(*) FROM accounts WHERE deleted_at IS NOT NULL '
-      '  AND id IN (?, ?)) + '
-      '(SELECT COUNT(*) FROM categories WHERE deleted_at IS NOT NULL '
-      '  AND id = ?) AS gone',
-      variables: [
-        Variable.withString(existing.accountId ?? ''),
-        Variable.withString(existing.toAccountId ?? ''),
-        Variable.withString(existing.categoryId ?? ''),
-      ],
-    ).getSingle();
+    final missing = await _db
+        .customSelect(
+          'SELECT '
+          '(SELECT COUNT(*) FROM accounts WHERE deleted_at IS NOT NULL '
+          '  AND id IN (?, ?)) + '
+          '(SELECT COUNT(*) FROM categories WHERE deleted_at IS NOT NULL '
+          '  AND id = ?) AS gone',
+          variables: [
+            Variable.withString(existing.accountId ?? ''),
+            Variable.withString(existing.toAccountId ?? ''),
+            Variable.withString(existing.categoryId ?? ''),
+          ],
+        )
+        .getSingle();
     if ((missing.data['gone']! as int) > 0) {
       return const Result.err(
         ConflictFailure(
@@ -445,12 +462,12 @@ class TransactionRepository {
     return switch (totals) {
       Err<TransactionTotals>(:final failure) => Result<_Prepared>.err(failure),
       Ok<TransactionTotals>(:final value) => Result<_Prepared>.ok(
-          _Prepared(
-            input: input,
-            currencyCode: account.currencyCode,
-            totals: value,
-          ),
+        _Prepared(
+          input: input,
+          currencyCode: account.currencyCode,
+          totals: value,
         ),
+      ),
     };
   }
 
@@ -518,15 +535,15 @@ class TransactionRepository {
   }
 
   Future<Account?> _liveAccount(String id) {
-    return (_db.select(_db.accounts)
-          ..where((a) => a.id.equals(id) & a.deletedAt.isNull()))
-        .getSingleOrNull();
+    return (_db.select(
+      _db.accounts,
+    )..where((a) => a.id.equals(id) & a.deletedAt.isNull())).getSingleOrNull();
   }
 
   Future<Category?> _liveCategory(String id) {
-    return (_db.select(_db.categories)
-          ..where((c) => c.id.equals(id) & c.deletedAt.isNull()))
-        .getSingleOrNull();
+    return (_db.select(
+      _db.categories,
+    )..where((c) => c.id.equals(id) & c.deletedAt.isNull())).getSingleOrNull();
   }
 
   LedgerTransaction _fromRow(QueryRow row, String baseCurrency) {

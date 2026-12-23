@@ -129,8 +129,10 @@ class ContainerReader {
   }
 
   /// All of a small entry in memory; refuses anything over [limit].
-  Future<Uint8List> readBytes(ContainerEntry entry,
-      {int limit = 1 << 20}) async {
+  Future<Uint8List> readBytes(
+    ContainerEntry entry, {
+    int limit = 1 << 20,
+  }) async {
     if (entry.size > limit) {
       throw const BackupFormatException('The backup file is damaged.');
     }

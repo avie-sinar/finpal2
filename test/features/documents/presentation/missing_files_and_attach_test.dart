@@ -9,20 +9,22 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-final ThemeData _theme =
-    AppTheme.build(const AppearanceSettings(), Brightness.light);
+final ThemeData _theme = AppTheme.build(
+  const AppearanceSettings(),
+  Brightness.light,
+);
 
 LedgerDocument _doc(String id, String? merchant) => LedgerDocument(
-      id: id,
-      kind: DocumentKind.bill,
-      currencyCode: 'MYR',
-      ocrStatus: OcrStatus.none,
-      pageCount: 1,
-      linkedTransactionCount: 0,
-      createdAt: 0,
-      merchant: merchant,
-      documentDate: '2026-12-01',
-    );
+  id: id,
+  kind: DocumentKind.bill,
+  currencyCode: 'MYR',
+  ocrStatus: OcrStatus.none,
+  pageCount: 1,
+  linkedTransactionCount: 0,
+  createdAt: 0,
+  merchant: merchant,
+  documentDate: '2026-12-01',
+);
 
 Future<void> _pump(WidgetTester tester, Widget home, List<Override> overrides) {
   tester.view.physicalSize = const Size(800, 2000);
@@ -32,7 +34,10 @@ Future<void> _pump(WidgetTester tester, Widget home, List<Override> overrides) {
       .pumpWidget(
         ProviderScope(
           overrides: overrides,
-          child: MaterialApp(theme: _theme, home: Scaffold(body: home)),
+          child: MaterialApp(
+            theme: _theme,
+            home: Scaffold(body: home),
+          ),
         ),
       )
       .then((_) => tester.pumpAndSettle());
@@ -75,14 +80,18 @@ void main() {
   });
 
   group('CommitmentDocumentsSection', () {
-    testWidgets('shows attached documents and the attach button',
-        (tester) async {
+    testWidgets('shows attached documents and the attach button', (
+      tester,
+    ) async {
       await _pump(
-          tester, const CommitmentDocumentsSection(commitmentId: 'c1'), [
-        commitmentDocumentsProvider('c1').overrideWith(
-          (ref) => Stream.value([_doc('d1', 'TNB')]),
-        ),
-      ]);
+        tester,
+        const CommitmentDocumentsSection(commitmentId: 'c1'),
+        [
+          commitmentDocumentsProvider(
+            'c1',
+          ).overrideWith((ref) => Stream.value([_doc('d1', 'TNB')])),
+        ],
+      );
       expect(find.text('Documents'), findsOneWidget);
       expect(find.text('TNB'), findsOneWidget);
       expect(find.byTooltip('Detach'), findsOneWidget);
@@ -93,14 +102,17 @@ void main() {
       tester,
     ) async {
       await _pump(
-          tester, const CommitmentDocumentsSection(commitmentId: 'c1'), [
-        commitmentDocumentsProvider('c1').overrideWith(
-          (ref) => Stream.value([_doc('d1', 'TNB')]),
-        ),
-        documentPickerProvider.overrideWith(
-          (ref) => Stream.value([_doc('d1', 'TNB'), _doc('d2', 'Unifi')]),
-        ),
-      ]);
+        tester,
+        const CommitmentDocumentsSection(commitmentId: 'c1'),
+        [
+          commitmentDocumentsProvider(
+            'c1',
+          ).overrideWith((ref) => Stream.value([_doc('d1', 'TNB')])),
+          documentPickerProvider.overrideWith(
+            (ref) => Stream.value([_doc('d1', 'TNB'), _doc('d2', 'Unifi')]),
+          ),
+        ],
+      );
       await tester.tap(find.text('Attach a document'));
       await tester.pumpAndSettle();
       expect(find.text('Unifi'), findsOneWidget);
@@ -112,14 +124,17 @@ void main() {
       tester,
     ) async {
       await _pump(
-          tester, const CommitmentDocumentsSection(commitmentId: 'c1'), [
-        commitmentDocumentsProvider('c1').overrideWith(
-          (ref) => Stream.value(const <LedgerDocument>[]),
-        ),
-        documentPickerProvider.overrideWith(
-          (ref) => Stream.value(const <LedgerDocument>[]),
-        ),
-      ]);
+        tester,
+        const CommitmentDocumentsSection(commitmentId: 'c1'),
+        [
+          commitmentDocumentsProvider(
+            'c1',
+          ).overrideWith((ref) => Stream.value(const <LedgerDocument>[])),
+          documentPickerProvider.overrideWith(
+            (ref) => Stream.value(const <LedgerDocument>[]),
+          ),
+        ],
+      );
       await tester.tap(find.text('Attach a document'));
       await tester.pumpAndSettle();
       expect(find.text('No documents to attach.'), findsOneWidget);

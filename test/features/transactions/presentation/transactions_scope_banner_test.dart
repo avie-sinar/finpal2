@@ -11,17 +11,18 @@ import 'package:material_ui/material_ui.dart';
 class _Scoped extends TransactionFilterNotifier {
   @override
   TransactionFilter build() => TransactionFilter(
-        type: TxType.expense,
-        from: DateTime(2026, 12),
-        to: DateTime(2026, 12, 31),
-        categoryIds: const {'food'},
-        scopeLabel: 'Groceries',
-      );
+    type: TxType.expense,
+    from: DateTime(2026, 12),
+    to: DateTime(2026, 12, 31),
+    categoryIds: const {'food'},
+    scopeLabel: 'Groceries',
+  );
 }
 
 void main() {
-  testWidgets('says what a report opened it for, and Clear removes that',
-      (tester) async {
+  testWidgets('says what a report opened it for, and Clear removes that', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [

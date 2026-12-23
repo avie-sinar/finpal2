@@ -16,9 +16,9 @@ final Map<int, MigrationStep> migrationSteps = <int, MigrationStep>{
   // 1 -> 2: a document page can keep its untouched original next to an
   // edited (cropped or rotated) working copy.
   1: (m, db) => db.customStatement(
-        'ALTER TABLE document_pages ADD COLUMN original_file_id TEXT NULL '
-        'REFERENCES app_files (id) ON DELETE RESTRICT',
-      ),
+    'ALTER TABLE document_pages ADD COLUMN original_file_id TEXT NULL '
+    'REFERENCES app_files (id) ON DELETE RESTRICT',
+  ),
 };
 
 /// Runs every step from [from] up to (not including) [to], in order.

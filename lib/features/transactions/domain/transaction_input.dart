@@ -164,9 +164,10 @@ Result<TransactionTotals> computeTransactionTotals(
       );
     }
     rate = entered;
-    base = Money(amount, currencyCode: currencyCode)
-        .convertTo(baseCurrency, rateMicro: rate)
-        .minorUnits;
+    base = Money(
+      amount,
+      currencyCode: currencyCode,
+    ).convertTo(baseCurrency, rateMicro: rate).minorUnits;
   }
 
   return Result.ok(

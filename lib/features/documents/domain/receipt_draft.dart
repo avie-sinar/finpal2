@@ -39,10 +39,10 @@ class DraftItem {
   final int discountMinor;
 
   int get totalMinor => itemLineTotalMinor(
-        quantityMilli: quantityMilli,
-        unitPriceMinor: unitPriceMinor,
-        discountMinor: discountMinor,
-      );
+    quantityMilli: quantityMilli,
+    unitPriceMinor: unitPriceMinor,
+    discountMinor: discountMinor,
+  );
 }
 
 /// The user-editable version of a parsed receipt.
@@ -87,12 +87,11 @@ class ReceiptDraft {
   factory ReceiptDraft.blank({
     required String currencyCode,
     OcrStatus ocrStatus = OcrStatus.failed,
-  }) =>
-      ReceiptDraft(
-        kind: DocumentKind.receipt,
-        currencyCode: currencyCode,
-        ocrStatus: ocrStatus,
-      );
+  }) => ReceiptDraft(
+    kind: DocumentKind.receipt,
+    currencyCode: currencyCode,
+    ocrStatus: ocrStatus,
+  );
 
   /// Builds the first draft from parser output. Also reports which fields the
   /// user should check: those the parser left empty or was unsure about.
@@ -167,10 +166,10 @@ class ReceiptDraft {
   }
 
   static DocumentKind _kindFor(ParsedDocumentKind kind) => switch (kind) {
-        ParsedDocumentKind.receipt => DocumentKind.receipt,
-        ParsedDocumentKind.invoice => DocumentKind.invoice,
-        ParsedDocumentKind.bill => DocumentKind.bill,
-      };
+    ParsedDocumentKind.receipt => DocumentKind.receipt,
+    ParsedDocumentKind.invoice => DocumentKind.invoice,
+    ParsedDocumentKind.bill => DocumentKind.bill,
+  };
 
   /// Sum of the item lines.
   int get itemsTotalMinor => items.fold(0, (sum, i) => sum + i.totalMinor);
@@ -184,18 +183,18 @@ class ReceiptDraft {
 
   /// The stored document.
   DocumentInput toDocumentInput() => DocumentInput(
-        kind: kind,
-        merchant: merchant,
-        documentNumber: documentNumber,
-        documentDate: date,
-        currencyCode: currencyCode,
-        subtotalMinor: subtotalMinor,
-        taxMinor: taxMinor,
-        totalMinor: totalMinor,
-        ocrStatus: ocrStatus,
-        ocrConfidence: ocrConfidence,
-        notes: notes,
-      );
+    kind: kind,
+    merchant: merchant,
+    documentNumber: documentNumber,
+    documentDate: date,
+    currencyCode: currencyCode,
+    subtotalMinor: subtotalMinor,
+    taxMinor: taxMinor,
+    totalMinor: totalMinor,
+    ocrStatus: ocrStatus,
+    ocrConfidence: ocrConfidence,
+    notes: notes,
+  );
 
   /// The expense this receipt records.
   ///
@@ -236,10 +235,10 @@ class ReceiptDraft {
 
   /// What to compare against existing documents.
   DuplicateQuery toDuplicateQuery(String contentHash) => DuplicateQuery(
-        contentHash: contentHash,
-        merchant: merchant,
-        documentDate: date,
-        totalMinor: totalMinor,
-        documentNumber: documentNumber,
-      );
+    contentHash: contentHash,
+    merchant: merchant,
+    documentDate: date,
+    totalMinor: totalMinor,
+    documentNumber: documentNumber,
+  );
 }

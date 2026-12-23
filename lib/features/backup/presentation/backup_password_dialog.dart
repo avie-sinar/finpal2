@@ -7,11 +7,10 @@ import 'package:material_ui/material_ui.dart';
 Future<String?> showBackupPasswordDialog(
   BuildContext context, {
   required bool confirm,
-}) =>
-    showDialog<String>(
-      context: context,
-      builder: (_) => _PasswordDialog(confirm: confirm),
-    );
+}) => showDialog<String>(
+  context: context,
+  builder: (_) => _PasswordDialog(confirm: confirm),
+);
 
 class _PasswordDialog extends StatefulWidget {
   const _PasswordDialog({required this.confirm});

@@ -11,17 +11,37 @@ class MoreScreen extends StatelessWidget {
       appBar: AppBar(title: const Text('More')),
       body: ListView(
         children: [
-          _tile(context, Icons.account_balance_wallet_outlined, 'Planner',
-              AppRoutes.planner),
+          _tile(
+            context,
+            Icons.account_balance_wallet_outlined,
+            'Planner',
+            AppRoutes.planner,
+          ),
           _tile(context, Icons.pie_chart_outline, 'Budgets', AppRoutes.budgets),
           _tile(
-              context, Icons.bar_chart_outlined, 'Reports', AppRoutes.reports),
-          _tile(context, Icons.account_balance_outlined, 'Accounts',
-              AppRoutes.accounts),
-          _tile(context, Icons.category_outlined, 'Categories',
-              AppRoutes.categories),
+            context,
+            Icons.bar_chart_outlined,
+            'Reports',
+            AppRoutes.reports,
+          ),
           _tile(
-              context, Icons.settings_outlined, 'Settings', AppRoutes.settings),
+            context,
+            Icons.account_balance_outlined,
+            'Accounts',
+            AppRoutes.accounts,
+          ),
+          _tile(
+            context,
+            Icons.category_outlined,
+            'Categories',
+            AppRoutes.categories,
+          ),
+          _tile(
+            context,
+            Icons.settings_outlined,
+            'Settings',
+            AppRoutes.settings,
+          ),
         ],
       ),
     );

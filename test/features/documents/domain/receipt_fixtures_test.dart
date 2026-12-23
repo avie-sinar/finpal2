@@ -21,11 +21,9 @@ void main() {
 
   for (final c in cases) {
     test('parses ${c.name}', () {
-      final report = ReceiptAccuracy.evaluate(
-        const ReceiptParser(),
-        [c],
-        today: today,
-      );
+      final report = ReceiptAccuracy.evaluate(const ReceiptParser(), [
+        c,
+      ], today: today);
       expect(report.mismatches, isEmpty, reason: report.format());
     });
   }
@@ -42,19 +40,15 @@ void main() {
   });
 
   test('report flags wrong and missing values separately', () {
-    final report = ReceiptAccuracy.evaluate(
-      const ReceiptParser(),
-      [
-        const ReceiptCase(
-          name: 'synthetic',
-          pages: [
-            ['SHOP ONE', 'TOTAL 5.00'],
-          ],
-          expected: {'total': 999, 'date': '2026-01-01'},
-        ),
-      ],
-      today: today,
-    );
+    final report = ReceiptAccuracy.evaluate(const ReceiptParser(), [
+      const ReceiptCase(
+        name: 'synthetic',
+        pages: [
+          ['SHOP ONE', 'TOTAL 5.00'],
+        ],
+        expected: {'total': 999, 'date': '2026-01-01'},
+      ),
+    ], today: today);
     expect(report.fields['total']!.wrong, 1);
     expect(report.fields['date']!.missing, 1);
     expect(report.mismatches, hasLength(2));

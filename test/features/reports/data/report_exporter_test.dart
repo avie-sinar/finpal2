@@ -151,7 +151,9 @@ void main() {
     test('a month with no data still produces a PDF', () async {
       final out = await exporter.exportSummaryPdf(december);
       expect(
-          ascii.decode(out.file.readAsBytesSync().take(5).toList()), '%PDF-');
+        ascii.decode(out.file.readAsBytesSync().take(5).toList()),
+        '%PDF-',
+      );
     });
 
     test('many categories still build', () async {

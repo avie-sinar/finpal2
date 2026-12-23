@@ -67,19 +67,23 @@ void main() {
     expect(await balanceOf(savings.id), 3000);
   });
 
-  test('a deleted transaction no longer counts, and undo brings it back',
-      () async {
-    final bank = await newAccount('Bank', opening: 1000);
-    await add(bank.id, TxType.expense, 400);
-    final list = await env.db.customSelect('SELECT id FROM transactions').get();
-    final txId = list.single.data['id']! as String;
+  test(
+    'a deleted transaction no longer counts, and undo brings it back',
+    () async {
+      final bank = await newAccount('Bank', opening: 1000);
+      await add(bank.id, TxType.expense, 400);
+      final list = await env.db
+          .customSelect('SELECT id FROM transactions')
+          .get();
+      final txId = list.single.data['id']! as String;
 
-    expectOk(await env.transactions.softDelete(txId));
-    expect(await balanceOf(bank.id), 1000);
+      expectOk(await env.transactions.softDelete(txId));
+      expect(await balanceOf(bank.id), 1000);
 
-    expectOk(await env.transactions.restore(txId));
-    expect(await balanceOf(bank.id), 600);
-  });
+      expectOk(await env.transactions.restore(txId));
+      expect(await balanceOf(bank.id), 600);
+    },
+  );
 
   test('names must be unique ignoring case', () async {
     await newAccount('Bank');

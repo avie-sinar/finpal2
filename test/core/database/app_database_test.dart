@@ -45,16 +45,16 @@ void main() {
   });
 
   Future<void> insertAccount(String id) => db.customStatement(
-        'INSERT INTO accounts (id, created_at, updated_at, name, account_type) '
-        "VALUES (?, 0, 0, 'Cash', 'cash')",
-        [id],
-      );
+    'INSERT INTO accounts (id, created_at, updated_at, name, account_type) '
+    "VALUES (?, 0, 0, 'Cash', 'cash')",
+    [id],
+  );
 
   Future<void> insertCategory(String id) => db.customStatement(
-        'INSERT INTO categories (id, created_at, updated_at, name, kind) '
-        "VALUES (?, 0, 0, 'Groceries', 'expense')",
-        [id],
-      );
+    'INSERT INTO categories (id, created_at, updated_at, name, kind) '
+    "VALUES (?, 0, 0, 'Groceries', 'expense')",
+    [id],
+  );
 
   Future<void> insertTransaction(
     String id, {
@@ -63,21 +63,20 @@ void main() {
     String? categoryId,
     String? accountId,
     String? toAccountId,
-  }) =>
-      db.customStatement(
-        'INSERT INTO transactions (id, created_at, updated_at, title, tx_type, '
-        'amount_minor, base_amount_minor, occurred_on, category_id, '
-        'account_id, to_account_id) '
-        "VALUES (?, 0, 0, 'Test', ?, ?, ?, '2026-12-16', ?, ?, ?)",
-        [id, type, amount, amount, categoryId, accountId, toAccountId],
-      );
+  }) => db.customStatement(
+    'INSERT INTO transactions (id, created_at, updated_at, title, tx_type, '
+    'amount_minor, base_amount_minor, occurred_on, category_id, '
+    'account_id, to_account_id) '
+    "VALUES (?, 0, 0, 'Test', ?, ?, ?, '2026-12-16', ?, ?, ?)",
+    [id, type, amount, amount, categoryId, accountId, toAccountId],
+  );
 
   Future<void> insertCommitment(String id) => db.customStatement(
-        'INSERT INTO commitments (id, created_at, updated_at, name, '
-        'expected_amount_minor, frequency, start_date) '
-        "VALUES (?, 0, 0, 'Internet', 10000, 'monthly', '2026-01-01')",
-        [id],
-      );
+    'INSERT INTO commitments (id, created_at, updated_at, name, '
+    'expected_amount_minor, frequency, start_date) '
+    "VALUES (?, 0, 0, 'Internet', 10000, 'monthly', '2026-01-01')",
+    [id],
+  );
 
   Future<void> insertSchedule(String id, String commitmentId, String due) =>
       db.customStatement(
@@ -96,8 +95,9 @@ void main() {
       );
 
   Future<int> count(String table) async {
-    final rows =
-        await db.customSelect('SELECT COUNT(*) AS c FROM $table').get();
+    final rows = await db
+        .customSelect('SELECT COUNT(*) AS c FROM $table')
+        .get();
     return rows.single.read<int>('c');
   }
 
@@ -124,16 +124,20 @@ void main() {
     });
 
     test('Dart inserts generate UUID v7 ids and timestamps', () async {
-      await db.into(db.accounts).insert(
+      await db
+          .into(db.accounts)
+          .insert(
             AccountsCompanion.insert(name: 'Maybank', accountType: 'bank'),
           );
       final row = await db.select(db.accounts).getSingle();
       expect(
         row.id,
-        matches(RegExp(
-          r'^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-'
-          r'[0-9a-f]{12}$',
-        )),
+        matches(
+          RegExp(
+            r'^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-'
+            r'[0-9a-f]{12}$',
+          ),
+        ),
       );
       expect(row.createdAt, greaterThan(0));
       expect(row.rev, 1);
@@ -273,16 +277,18 @@ void main() {
       );
     });
 
-    test('several payments may share one schedule (partial payments)',
-        () async {
-      await insertCommitment('m1');
-      await insertSchedule('s1', 'm1', '2026-12-01');
-      await insertTransaction('t1');
-      await insertTransaction('t2');
-      await insertPayment('p1', 's1', 't1');
-      await insertPayment('p2', 's1', 't2');
-      expect(await count('commitment_payments'), 2);
-    });
+    test(
+      'several payments may share one schedule (partial payments)',
+      () async {
+        await insertCommitment('m1');
+        await insertSchedule('s1', 'm1', '2026-12-01');
+        await insertTransaction('t1');
+        await insertTransaction('t2');
+        await insertPayment('p1', 's1', 't1');
+        await insertPayment('p2', 's1', 't2');
+        expect(await count('commitment_payments'), 2);
+      },
+    );
 
     test('a payment must be positive', () async {
       await insertCommitment('m1');
@@ -302,21 +308,21 @@ void main() {
   group('other uniqueness', () {
     test('one live plan per month', () async {
       Future<void> insertPlan(String id) => db.customStatement(
-            'INSERT INTO monthly_plans (id, created_at, updated_at, month) '
-            "VALUES (?, 0, 0, '2026-12')",
-            [id],
-          );
+        'INSERT INTO monthly_plans (id, created_at, updated_at, month) '
+        "VALUES (?, 0, 0, '2026-12')",
+        [id],
+      );
       await insertPlan('p1');
       await expectLater(insertPlan('p2'), throwsA(isA<Exception>()));
     });
 
     test('file paths are unique', () async {
       Future<void> insertFile(String id) => db.customStatement(
-            'INSERT INTO app_files (id, created_at, updated_at, relative_path, '
-            "mime_type, size_bytes, sha256, role) VALUES (?, 0, 0, 'a/b.jpg', "
-            "'image/jpeg', 10, 'abc', 'original')",
-            [id],
-          );
+        'INSERT INTO app_files (id, created_at, updated_at, relative_path, '
+        "mime_type, size_bytes, sha256, role) VALUES (?, 0, 0, 'a/b.jpg', "
+        "'image/jpeg', 10, 'abc', 'original')",
+        [id],
+      );
       await insertFile('f1');
       await expectLater(insertFile('f2'), throwsA(isA<Exception>()));
     });

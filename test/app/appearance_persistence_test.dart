@@ -18,7 +18,9 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
 
     final first = _container(prefs);
-    await first.read(appearanceProvider.notifier).apply(
+    await first
+        .read(appearanceProvider.notifier)
+        .apply(
           const AppearanceSettings(
             mode: ThemeModeSetting.dark,
             presetId: 'forest',

@@ -7,8 +7,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-final ThemeData _theme =
-    AppTheme.build(const AppearanceSettings(), Brightness.light);
+final ThemeData _theme = AppTheme.build(
+  const AppearanceSettings(),
+  Brightness.light,
+);
 
 PlanMonthView _view({
   PlanFigures figures = const PlanFigures(),
@@ -137,10 +139,7 @@ void main() {
   });
 
   testWidgets('tapping the figures opens the editor', (tester) async {
-    await _pump(
-      tester,
-      _view(figures: const PlanFigures(salaryMinor: 500000)),
-    );
+    await _pump(tester, _view(figures: const PlanFigures(salaryMinor: 500000)));
     await tester.tap(find.text('Income and targets'));
     await tester.pumpAndSettle();
     expect(find.text('Salary (MYR)'), findsOneWidget);

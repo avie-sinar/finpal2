@@ -3,8 +3,10 @@ import 'package:finance_planner/core/money/money.dart';
 /// `MYR 1,234.50`, with a leading minus for negative amounts. Used where no
 /// widget formatting is available (the PDF).
 String formatReportAmount(int minor, String currencyCode) {
-  final plain =
-      Money(minor.abs(), currencyCode: currencyCode).toDecimalString();
+  final plain = Money(
+    minor.abs(),
+    currencyCode: currencyCode,
+  ).toDecimalString();
   final parts = plain.split('.');
   final whole = parts[0].replaceAllMapped(
     RegExp(r'\B(?=(\d{3})+(?!\d))'),

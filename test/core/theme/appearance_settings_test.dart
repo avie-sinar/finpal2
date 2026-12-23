@@ -42,19 +42,27 @@ void main() {
     });
 
     test('text scale is clamped', () {
-      expect(AppearanceSettings.fromJson({'textScale': 5.0}).textScale,
-          AppearanceSettings.maxTextScale);
-      expect(AppearanceSettings.fromJson({'textScale': 0.1}).textScale,
-          AppearanceSettings.minTextScale);
-      expect(const AppearanceSettings().copyWith(textScale: 9).textScale,
-          AppearanceSettings.maxTextScale);
+      expect(
+        AppearanceSettings.fromJson({'textScale': 5.0}).textScale,
+        AppearanceSettings.maxTextScale,
+      );
+      expect(
+        AppearanceSettings.fromJson({'textScale': 0.1}).textScale,
+        AppearanceSettings.minTextScale,
+      );
+      expect(
+        const AppearanceSettings().copyWith(textScale: 9).textScale,
+        AppearanceSettings.maxTextScale,
+      );
     });
 
     test('copyWith can clear the custom colour', () {
       const withSeed = AppearanceSettings(customSeedValue: 0xFF123456);
       expect(withSeed.copyWith(clearCustomSeed: true).customSeedValue, isNull);
-      expect(withSeed.copyWith(mode: ThemeModeSetting.dark).customSeedValue,
-          0xFF123456);
+      expect(
+        withSeed.copyWith(mode: ThemeModeSetting.dark).customSeedValue,
+        0xFF123456,
+      );
     });
   });
 
