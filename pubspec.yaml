@@ -37,6 +37,7 @@ dependencies:
   googleapis: ^19.0.0
   googleapis_auth: ^2.4.0
   extension_google_sign_in_as_googleapis_auth: ^3.0.0
+  package_info_plus: ^10.2.2
 
 dev_dependencies:
   flutter_test:

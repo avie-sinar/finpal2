@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:finance_planner/app/router/app_router.dart';
 import 'package:finance_planner/core/database/database_provider.dart';
 import 'package:finance_planner/core/dates/local_date.dart';
+import 'package:finance_planner/features/account/data/account_controller.dart';
+import 'package:finance_planner/features/backup/data/restore_gate.dart';
 import 'package:finance_planner/features/budgets/data/budget_alert_service.dart';
 import 'package:finance_planner/features/commitments/data/commitment_providers.dart';
 import 'package:finance_planner/features/documents/data/document_providers.dart';
@@ -42,6 +44,13 @@ final databaseReadyProvider = FutureProvider<void>((ref) async {
   );
   // Budget alerts: shown when spending crosses a line. Never fails startup.
   startBudgetAlerts(ref);
+  // Looks for an earlier Google sign-in without showing anything, so More
+  // shows the account straight away. Never blocks or fails startup.
+  try {
+    ref.read(accountProvider);
+  } on Object {
+    // The app works without a Google account.
+  }
   // Housekeeping for scanned files. Never blocks or fails startup.
   unawaited(
     ref
@@ -58,6 +67,21 @@ class StartupGate extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // While a restore replaces the data, nothing may be on screen reading it.
+    if (ref.watch(restoreInProgressProvider)) {
+      return const Scaffold(
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircularProgressIndicator(),
+              SizedBox(height: 16),
+              Text('Restoring your data…'),
+            ],
+          ),
+        ),
+      );
+    }
     final ready = ref.watch(databaseReadyProvider);
     return ready.when(
       data: (_) => child,

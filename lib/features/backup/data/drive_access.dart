@@ -8,7 +8,13 @@ abstract interface class DriveBackupClient {
   /// Backups, newest first.
   Future<List<DriveBackupFile>> list();
 
-  Future<DriveBackupFile> upload(File file, {required String name});
+  /// Stores [file] and returns it as Drive now holds it. [properties] are
+  /// kept with the file (a short description of the backup).
+  Future<DriveBackupFile> upload(
+    File file, {
+    required String name,
+    Map<String, String> properties = const {},
+  });
 
   Future<void> download(String id, File target);
 
@@ -18,18 +24,11 @@ abstract interface class DriveBackupClient {
   void close();
 }
 
-/// Signing in to Google and getting a [DriveBackupClient] for the account.
+/// Gives backups a [DriveBackupClient] for the signed-in Google account.
+/// Signing in itself is `GoogleAuth` (account feature).
 abstract interface class DriveAccess {
-  /// The signed-in account's address, or `null` if none.
-  Future<String?> currentAccount();
-
-  /// Asks the user to pick an account and allow access to this app's hidden
-  /// Drive folder. Must be called from a button press.
-  Future<String> signIn();
-
-  Future<void> signOut();
-
-  /// A client for the signed-in account. Throws [DriveException] if there
-  /// is none or access was not allowed.
+  /// A client for the signed-in account. Throws [DriveException] if there is
+  /// none (`authExpired`) or Drive access was not allowed (`permission`).
+  /// Never opens a sign-in screen: that only happens on a button press.
   Future<DriveBackupClient> client();
 }

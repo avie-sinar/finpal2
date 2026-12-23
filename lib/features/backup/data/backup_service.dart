@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:isolate';
+import 'dart:typed_data';
 
 import 'package:drift/drift.dart' show OrderingTerm;
 import 'package:finance_planner/core/database/app_database.dart';
@@ -36,7 +37,7 @@ Future<BackupResult> _runBackupJob(BackgroundRunner run, BackupJob job) =>
 Future<BackupSummary> _runStage(
   BackgroundRunner run,
   File backup,
-  String password,
+  String? password,
   BackupPaths paths,
 ) => run(() async {
   final manifest = await stageBackup(
@@ -47,6 +48,8 @@ Future<BackupSummary> _runStage(
   return BackupSummary(
     createdAtUtcMillis: manifest.createdAtUtcMillis,
     fileCount: manifest.fileCount,
+    schemaVersion: manifest.schemaVersion,
+    appVersion: manifest.appVersion,
   );
 });
 
@@ -60,12 +63,16 @@ class BackupService {
     int kdfIterations = defaultKdfIterations,
     int chunkSize = defaultChunkSize,
     DateTime Function()? now,
+    Future<Uint8List?> Function()? preferences,
+    Future<String?> Function()? appVersion,
   }) : _db = database,
        _paths = paths,
        _runner = runner,
        _kdfIterations = kdfIterations,
        _chunkSize = chunkSize,
-       _now = now ?? DateTime.now;
+       _now = now ?? DateTime.now,
+       _preferences = preferences,
+       _appVersion = appVersion;
 
   final AppDatabase _db;
   final Future<BackupPaths> Function() _paths;
@@ -73,12 +80,23 @@ class BackupService {
   final int _kdfIterations;
   final int _chunkSize;
   final DateTime Function() _now;
+  final Future<Uint8List?> Function()? _preferences;
+  final Future<String?> Function()? _appVersion;
 
   /// Writes a verified, encrypted backup file and returns where it is.
   ///
   /// The file stays until the next backup replaces it, because the share
   /// sheet may still be reading it after it has returned.
-  Future<Result<CreatedBackup>> createBackup(String password) async {
+  ///
+  /// With a [password] the file is locked (for backups that leave the phone
+  /// through the share sheet); with `null` it is not (for the app's hidden
+  /// Google Drive folder). With [record] false nothing is written to the
+  /// backup history: the caller records the result once the file has reached
+  /// where it was going.
+  Future<Result<CreatedBackup>> createBackup(
+    String? password, {
+    bool record = true,
+  }) async {
     final when = _now().toUtc();
     int size = 0;
     try {
@@ -91,6 +109,7 @@ class BackupService {
       await tmpDir.create(recursive: true);
       final snapshot = File(p.join(tmpDir.path, 'snapshot.sqlite'));
       try {
+        final version = await _appVersion?.call();
         await snapshotDatabase(_db, snapshot);
         final output = File(p.join(outDir.path, _fileName(when.toLocal())));
         final result = await _runBackupJob(
@@ -104,27 +123,31 @@ class BackupService {
             createdAtUtcMillis: when.millisecondsSinceEpoch,
             kdfIterations: _kdfIterations,
             chunkSize: _chunkSize,
+            appVersion: version,
+            preferencesJson: await _preferences?.call(),
           ),
         );
         size = result.sizeBytes;
-        await _record('ok', size);
+        if (record) await _record('ok', size);
         return Result.ok(
           CreatedBackup(
             path: output.path,
             sizeBytes: size,
             fileCount: result.fileCount,
             createdAtUtcMillis: when.millisecondsSinceEpoch,
+            schemaVersion: AppDatabase.currentSchemaVersion,
+            appVersion: version,
           ),
         );
       } finally {
         if (await tmpDir.exists()) await tmpDir.delete(recursive: true);
       }
     } on BackupException catch (e) {
-      await _record('failed', size);
+      if (record) await _record('failed', size);
       return Result.err(ValidationFailure(e.message));
     } on Object catch (e) {
       _log.error('create', e);
-      await _record('failed', size);
+      if (record) await _record('failed', size);
       return const Result.err(
         StorageFailure(
           'The backup could not be made. Check that the phone has enough '
@@ -138,7 +161,7 @@ class BackupService {
   /// Nothing on the phone changes until [scheduleRestore].
   Future<Result<BackupSummary>> prepareRestore(
     File file,
-    String password,
+    String? password,
   ) async {
     try {
       final paths = await _paths();
@@ -210,6 +233,36 @@ class BackupService {
       atUtcMillis: rows.single.createdAt,
       sizeBytes: rows.single.sizeBytes,
     );
+  }
+
+  /// Removes the backup file made by [createBackup], once it has been sent
+  /// where it was going.
+  Future<void> discardOutput() async {
+    try {
+      final dir = Directory(p.join((await _paths()).workRoot.path, 'out'));
+      if (await dir.exists()) await dir.delete(recursive: true);
+    } on Object catch (e) {
+      _log.error('discard', e);
+    }
+  }
+
+  /// The most recent attempts at [location] (`local` or `google_drive`),
+  /// newest first.
+  Future<List<HistoryEntry>> history(String location, {int limit = 20}) async {
+    final rows =
+        await (_db.select(_db.backupHistory)
+              ..where((t) => t.location.equals(location))
+              ..orderBy([(t) => OrderingTerm.desc(t.createdAt)])
+              ..limit(limit))
+            .get();
+    return [
+      for (final r in rows)
+        HistoryEntry(
+          atUtcMillis: r.createdAt,
+          sizeBytes: r.sizeBytes,
+          ok: r.status == 'ok',
+        ),
+    ];
   }
 
   /// Notes one attempt in the backup history (`local` or `google_drive`,

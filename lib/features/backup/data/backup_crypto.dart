@@ -121,7 +121,7 @@ class EncryptingSink implements ByteSink {
 }
 
 /// Reads and decrypts a backup file as a stream of bytes.
-class DecryptingSource implements ByteSource {
+class DecryptingSource implements VerifiedSource {
   DecryptingSource._(this._in, this._header, this._headerBytes, this._key);
 
   static Future<DecryptingSource> open(
@@ -165,6 +165,7 @@ class DecryptingSource implements ByteSource {
 
   /// Checks that nothing follows the data: no leftover bytes, no further
   /// chunks, nothing after the last chunk.
+  @override
   Future<void> finish() async {
     const extra = BackupFormatException('The backup file has extra data.');
     if (_pos != _chunk.length) throw extra;

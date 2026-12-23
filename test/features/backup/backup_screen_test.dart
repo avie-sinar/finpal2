@@ -2,10 +2,8 @@ import 'package:finance_planner/core/theme/app_theme.dart';
 import 'package:finance_planner/core/theme/appearance_settings.dart';
 import 'package:finance_planner/features/backup/data/backup_providers.dart';
 import 'package:finance_planner/features/backup/data/backup_service.dart';
-import 'package:finance_planner/features/backup/data/drive_access.dart';
 import 'package:finance_planner/features/backup/data/restore_swap.dart';
 import 'package:finance_planner/features/backup/domain/backup_models.dart';
-import 'package:finance_planner/features/backup/domain/drive_models.dart';
 import 'package:finance_planner/features/backup/presentation/backup_password_dialog.dart';
 import 'package:finance_planner/features/backup/presentation/backup_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,18 +14,6 @@ final ThemeData _theme = AppTheme.build(
   const AppearanceSettings(),
   Brightness.light,
 );
-
-class _FakeAccess implements DriveAccess {
-  _FakeAccess(this.account);
-
-  final String? account;
-
-  @override
-  Future<String?> currentAccount() async => account;
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
 
 class _FakeService implements BackupService {
   _FakeService(this.value);
@@ -48,21 +34,14 @@ class _FakeService implements BackupService {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-Future<_FakeService> _open(
-  WidgetTester tester,
-  BackupStatus status, {
-  String? account,
-}) async {
+Future<_FakeService> _open(WidgetTester tester, BackupStatus status) async {
   tester.view.physicalSize = const Size(800, 2000);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final service = _FakeService(status);
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [
-        backupServiceProvider.overrideWithValue(service),
-        driveAccessProvider.overrideWithValue(_FakeAccess(account)),
-      ],
+      overrides: [backupServiceProvider.overrideWithValue(service)],
       child: MaterialApp(theme: _theme, home: const BackupScreen()),
     ),
   );
@@ -133,36 +112,6 @@ void main() {
         ),
       );
       expect(find.textContaining('did not finish'), findsOneWidget);
-    });
-  });
-
-  group('Google Drive', () {
-    testWidgets('offers to connect when no account is connected', (
-      tester,
-    ) async {
-      await _open(tester, const BackupStatus());
-      expect(find.text('Connect Google Drive'), findsOneWidget);
-      expect(find.text('Back up to Drive'), findsNothing);
-    });
-
-    testWidgets('shows the account and the Drive actions', (tester) async {
-      final at = DateTime.utc(2026, 12, 22, 8, 30).millisecondsSinceEpoch;
-      await _open(
-        tester,
-        BackupStatus(
-          lastDriveBackup: LastBackupInfo(atUtcMillis: at, sizeBytes: 100),
-        ),
-        account: 'me@example.com',
-      );
-      expect(find.text('Connected as me@example.com'), findsOneWidget);
-      expect(find.text('Back up to Drive'), findsOneWidget);
-      expect(find.text('Restore from Drive'), findsOneWidget);
-      expect(find.textContaining('Last Drive backup:'), findsOneWidget);
-      expect(find.text('Connect Google Drive'), findsNothing);
-    });
-
-    test('a Drive problem carries a plain message', () {
-      expect(const DriveException('x').toString(), 'x');
     });
   });
 

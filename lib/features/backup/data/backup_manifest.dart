@@ -13,6 +13,7 @@ class BackupManifest {
     required this.createdAtUtcMillis,
     required this.fileCount,
     required this.totalBytes,
+    this.appVersion,
   });
 
   /// The database schema the backup was made with.
@@ -25,6 +26,9 @@ class BackupManifest {
   /// Bytes of the database and the stored files together, before encryption.
   final int totalBytes;
 
+  /// The app version that made the backup, when known.
+  final String? appVersion;
+
   Uint8List toBytes() => Uint8List.fromList(
     utf8.encode(
       jsonEncode({
@@ -34,6 +38,7 @@ class BackupManifest {
         'createdAt': createdAtUtcMillis,
         'fileCount': fileCount,
         'totalBytes': totalBytes,
+        if (appVersion != null) 'appVersion': appVersion,
       }),
     ),
   );
@@ -70,6 +75,9 @@ class BackupManifest {
       createdAtUtcMillis: created,
       fileCount: count,
       totalBytes: total,
+      appVersion: json['appVersion'] is String
+          ? json['appVersion']! as String
+          : null,
     );
   }
 }

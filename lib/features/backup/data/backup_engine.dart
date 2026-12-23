@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:drift/native.dart';
 import 'package:finance_planner/core/database/app_database.dart';
@@ -6,6 +7,7 @@ import 'package:finance_planner/features/backup/data/backup_container.dart';
 import 'package:finance_planner/features/backup/data/backup_crypto.dart';
 import 'package:finance_planner/features/backup/data/backup_format.dart';
 import 'package:finance_planner/features/backup/data/backup_manifest.dart';
+import 'package:finance_planner/features/backup/data/backup_plain.dart';
 import 'package:finance_planner/features/backup/domain/backup_errors.dart';
 import 'package:path/path.dart' as p;
 
@@ -29,6 +31,8 @@ class BackupJob {
     required this.createdAtUtcMillis,
     this.kdfIterations = defaultKdfIterations,
     this.chunkSize = defaultChunkSize,
+    this.appVersion,
+    this.preferencesJson,
   });
 
   /// A copy made by [snapshotDatabase]; never the live database file.
@@ -38,11 +42,20 @@ class BackupJob {
   /// is left out.
   final Directory filesRoot;
   final File output;
-  final String password;
+
+  /// The password to lock the backup with, or `null` for a backup that is
+  /// not locked (kept in the app's hidden Google Drive folder).
+  final String? password;
   final int schemaVersion;
   final int createdAtUtcMillis;
   final int kdfIterations;
   final int chunkSize;
+
+  /// Written into the manifest, so a backup list can show it.
+  final String? appVersion;
+
+  /// App settings kept outside the database (such as the theme), as JSON.
+  final Uint8List? preferencesJson;
 }
 
 class BackupResult {
@@ -87,7 +100,8 @@ Future<BackupResult> runBackup(BackupJob job) async {
     schemaVersion: job.schemaVersion,
     createdAtUtcMillis: job.createdAtUtcMillis,
     fileCount: files.length,
-    totalBytes: totalBytes,
+    totalBytes: totalBytes + (job.preferencesJson?.length ?? 0),
+    appVersion: job.appVersion,
   );
 
   final partial = File('${job.output.path}.partial');
@@ -95,14 +109,27 @@ Future<BackupResult> runBackup(BackupJob job) async {
   final out = await partial.open(mode: FileMode.write);
   var outClosed = false;
   try {
-    final sink = await EncryptingSink.open(
-      out,
-      password: job.password,
-      iterations: job.kdfIterations,
-      chunkSize: job.chunkSize,
-    );
+    final password = job.password;
+    final ByteSink sink;
+    final Future<void> Function() closeSink;
+    if (password == null) {
+      final plain = await PlainSink.open(out);
+      sink = plain;
+      closeSink = plain.close;
+    } else {
+      final locked = await EncryptingSink.open(
+        out,
+        password: password,
+        iterations: job.kdfIterations,
+        chunkSize: job.chunkSize,
+      );
+      sink = locked;
+      closeSink = locked.close;
+    }
     final writer = ContainerWriter(sink);
     await writer.addBytes('manifest.json', manifest.toBytes());
+    final prefs = job.preferencesJson;
+    if (prefs != null) await writer.addBytes('preferences.json', prefs);
     await writer.addFile('database.sqlite', job.databaseSnapshot);
     for (final file in files) {
       final relative = p.posix.joinAll(
@@ -111,7 +138,7 @@ Future<BackupResult> runBackup(BackupJob job) async {
       await writer.addFile('store/$relative', file);
     }
     await writer.finish();
-    await sink.close();
+    await closeSink();
     await out.close();
     outClosed = true;
     await partial.rename(job.output.path);
@@ -129,7 +156,7 @@ Future<BackupResult> runBackup(BackupJob job) async {
 
 /// Reads [backup] from end to end, checking the password and every byte,
 /// without writing anything. Used to confirm a new backup can be restored.
-Future<BackupManifest> verifyBackup(File backup, String password) async {
+Future<BackupManifest> verifyBackup(File backup, String? password) async {
   return _read(backup, password, target: null);
 }
 
@@ -137,7 +164,7 @@ Future<BackupManifest> verifyBackup(File backup, String password) async {
 /// and `store/...`. Returns the manifest.
 Future<BackupManifest> extractBackup(
   File backup,
-  String password,
+  String? password,
   Directory target,
 ) async {
   await target.create(recursive: true);
@@ -146,12 +173,12 @@ Future<BackupManifest> extractBackup(
 
 Future<BackupManifest> _read(
   File backup,
-  String password, {
+  String? password, {
   required Directory? target,
 }) async {
   final input = await backup.open();
   try {
-    final source = await DecryptingSource.open(input, password);
+    final source = await _openSource(input, password);
     final reader = ContainerReader(source);
     BackupManifest? manifest;
     final seen = <String>{};
@@ -195,6 +222,44 @@ Future<BackupManifest> _read(
   } finally {
     await input.close();
   }
+}
+
+/// Whether [backup] is locked with a password. Throws a
+/// [BackupFormatException] if it is not a backup file at all.
+Future<bool> backupNeedsPassword(File backup) async {
+  final input = await backup.open();
+  try {
+    final magic = await input.read(4);
+    if (_sameBytes(magic, plainMagic)) return false;
+    if (_sameBytes(magic, backupMagic)) return true;
+    throw const BackupFormatException('This is not a backup file.');
+  } finally {
+    await input.close();
+  }
+}
+
+bool _sameBytes(List<int> a, List<int> b) {
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (a[i] != b[i]) return false;
+  }
+  return true;
+}
+
+/// Opens either kind of backup. A locked one needs [password]; one that is
+/// not locked ignores it.
+Future<VerifiedSource> _openSource(
+  RandomAccessFile input,
+  String? password,
+) async {
+  final magic = await input.read(4);
+  await input.setPosition(0);
+  if (_sameBytes(magic, plainMagic)) return PlainSource.open(input);
+  if (_sameBytes(magic, backupMagic)) {
+    if (password == null) throw const BackupPasswordRequiredException();
+    return DecryptingSource.open(input, password);
+  }
+  throw const BackupFormatException('This is not a backup file.');
 }
 
 /// Opens the restored database file (migrating it if it is from an older

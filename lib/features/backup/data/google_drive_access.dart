@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:extension_google_sign_in_as_googleapis_auth/extension_google_sign_in_as_googleapis_auth.dart';
 import 'package:finance_planner/core/logging/app_logger.dart';
+import 'package:finance_planner/features/account/data/google_auth.dart';
+import 'package:finance_planner/features/account/domain/account_models.dart';
 import 'package:finance_planner/features/backup/data/drive_access.dart';
 import 'package:finance_planner/features/backup/domain/drive_models.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -28,83 +30,126 @@ Future<void> _ensureInitialised() =>
       serverClientId: _serverClientId.isEmpty ? null : _serverClientId,
     );
 
-/// Real Google sign-in. Needs the Google Cloud setup described in
-/// `docs/google-drive-setup.md`; without it, signing in reports a
-/// configuration problem.
-class GoogleDriveAccess implements DriveAccess {
-  const GoogleDriveAccess();
+/// Real Google sign-in and Drive access, on `google_sign_in` 7. The SDK keeps
+/// the session and refreshes access tokens; this app stores no tokens and no
+/// passwords. Needs the Google Cloud setup in `docs/google-drive-setup.md`.
+class GoogleSignInService implements GoogleAuth, DriveAccess {
+  const GoogleSignInService();
 
-  @override
-  Future<String?> currentAccount() async {
-    try {
-      await _ensureInitialised();
-      final user = await GoogleSignIn.instance
-          .attemptLightweightAuthentication();
-      return user?.email;
-    } on Object catch (e) {
-      _log.error('current', e);
-      return null;
-    }
+  GoogleAccount _account(GoogleSignInAccount user) => GoogleAccount(
+    email: user.email,
+    displayName: user.displayName,
+    photoUrl: user.photoUrl,
+  );
+
+  Future<GoogleSignInAccount?> _signedIn() async {
+    await _ensureInitialised();
+    return GoogleSignIn.instance.attemptLightweightAuthentication();
   }
 
   @override
-  Future<String> signIn() async {
+  Future<GoogleAccount?> restore() async {
+    final user = await _signedIn();
+    return user == null ? null : _account(user);
+  }
+
+  @override
+  Future<GoogleAccount> signIn() async {
     try {
       await _ensureInitialised();
       if (!GoogleSignIn.instance.supportsAuthenticate()) {
-        throw const DriveException(
+        throw const AccountException(
           'Google sign-in is not available on this device.',
         );
       }
       final user = await GoogleSignIn.instance.authenticate(
         scopeHint: driveScopes,
       );
-      await user.authorizationClient.authorizeScopes(driveScopes);
-      return user.email;
-    } on DriveException {
+      return _account(user);
+    } on AccountException {
       rethrow;
     } on Object catch (e) {
       _log.error('sign-in', e);
-      throw const DriveException(
-        'Signing in to Google did not finish. Check the Google setup and '
-        'try again.',
+      throw const AccountException(
+        'Signing in to Google did not finish. Try again, and check the '
+        'Google setup if it keeps failing.',
+      );
+    }
+  }
+
+  @override
+  Future<bool> hasDrivePermission() async {
+    final user = await _signedIn();
+    if (user == null) return false;
+    final authorization = await user.authorizationClient.authorizationForScopes(
+      driveScopes,
+    );
+    return authorization != null;
+  }
+
+  @override
+  Future<void> requestDrivePermission() async {
+    try {
+      final user = await _signedIn();
+      if (user == null) {
+        throw const AccountException('Connect your Google account first.');
+      }
+      await user.authorizationClient.authorizeScopes(driveScopes);
+    } on AccountException {
+      rethrow;
+    } on Object catch (e) {
+      _log.error('permission', e);
+      throw const AccountException(
+        'Access to Google Drive was not allowed. You can try again.',
       );
     }
   }
 
   @override
   Future<void> signOut() async {
-    try {
-      await _ensureInitialised();
-      await GoogleSignIn.instance.signOut();
-    } on Object catch (e) {
-      _log.error('sign-out', e);
-    }
+    await _ensureInitialised();
+    await GoogleSignIn.instance.signOut();
   }
 
   @override
   Future<DriveBackupClient> client() async {
+    final GoogleSignInAccount? user;
     try {
-      await _ensureInitialised();
-      final user = await GoogleSignIn.instance
-          .attemptLightweightAuthentication();
-      if (user == null) {
-        throw const DriveException('Connect Google Drive first.');
-      }
-      final authorization =
-          await user.authorizationClient.authorizationForScopes(driveScopes) ??
-          await user.authorizationClient.authorizeScopes(driveScopes);
-      return GoogleDriveBackupClient(
-        authorization.authClient(scopes: driveScopes),
-      );
-    } on DriveException {
-      rethrow;
+      user = await _signedIn();
     } on Object catch (e) {
       _log.error('client', e);
       throw const DriveException(
-        'Access to Google Drive was not allowed. Connect it again.',
+        'Google Drive could not be reached.',
+        kind: DriveErrorKind.network,
       );
     }
+    if (user == null) {
+      throw const DriveException(
+        'Your Google sign-in has expired. Connect your account again.',
+        kind: DriveErrorKind.authExpired,
+      );
+    }
+    final GoogleSignInClientAuthorization? authorization;
+    try {
+      authorization = await user.authorizationClient.authorizationForScopes(
+        driveScopes,
+      );
+    } on Object catch (e) {
+      _log.error('client-auth', e);
+      throw const DriveException(
+        'Google Drive access could not be checked.',
+        kind: DriveErrorKind.authExpired,
+      );
+    }
+    if (authorization == null) {
+      throw const DriveException(
+        'Allow this app to use its Google Drive folder first.',
+        kind: DriveErrorKind.permission,
+      );
+    }
+    return GoogleDriveBackupClient(
+      authorization.authClient(scopes: driveScopes),
+    );
   }
 }
 
@@ -115,14 +160,21 @@ class GoogleDriveBackupClient implements DriveBackupClient {
   final AuthClient _http;
   final drive.DriveApi _api;
 
-  static const String _fields = 'id,name,size,modifiedTime';
+  static const String _fields = 'id,name,size,modifiedTime,appProperties';
 
-  DriveBackupFile _file(drive.File f) => DriveBackupFile(
-    id: f.id ?? '',
-    name: f.name ?? '',
-    sizeBytes: int.tryParse(f.size ?? '') ?? 0,
-    modifiedUtcMillis: f.modifiedTime?.millisecondsSinceEpoch ?? 0,
-  );
+  DriveBackupFile _file(drive.File f) {
+    final props = f.appProperties ?? const <String, String>{};
+    return DriveBackupFile(
+      id: f.id ?? '',
+      name: f.name ?? '',
+      sizeBytes: int.tryParse(f.size ?? '') ?? 0,
+      modifiedUtcMillis: f.modifiedTime?.millisecondsSinceEpoch ?? 0,
+      appVersion: props['appVersion'],
+      schemaVersion: int.tryParse(props['schema'] ?? ''),
+      formatVersion: int.tryParse(props['format'] ?? ''),
+      locked: props['locked'] == null ? null : props['locked'] == 'true',
+    );
+  }
 
   Never _fail(Object e) {
     if (e is DriveException) throw e;
@@ -130,13 +182,24 @@ class GoogleDriveBackupClient implements DriveBackupClient {
     if (e is drive.DetailedApiRequestError) {
       if (e.status == 401) {
         throw const DriveException(
-          'The Google sign-in has expired. Connect Google Drive again.',
+          'Your Google sign-in has expired. Connect your account again.',
+          kind: DriveErrorKind.authExpired,
+        );
+      }
+      final full = e.errors.any(
+        (x) => (x.reason ?? '').contains('storageQuota'),
+      );
+      if (full) {
+        throw const DriveException(
+          'Your Google Drive is full. Free some space and try again.',
+          kind: DriveErrorKind.storageFull,
         );
       }
       if (e.status == 403) {
         throw const DriveException(
-          'Google Drive refused the request. It may be full, or access was '
-          'not allowed.',
+          'Google Drive refused the request. Check that this app is allowed '
+          'to use its Drive folder.',
+          kind: DriveErrorKind.permission,
         );
       }
     }
@@ -144,6 +207,7 @@ class GoogleDriveBackupClient implements DriveBackupClient {
       throw const DriveException(
         'Google Drive could not be reached. Check the connection and try '
         'again.',
+        kind: DriveErrorKind.network,
       );
     }
     throw const DriveException('Google Drive could not be reached.');
@@ -173,10 +237,18 @@ class GoogleDriveBackupClient implements DriveBackupClient {
   }
 
   @override
-  Future<DriveBackupFile> upload(File file, {required String name}) async {
+  Future<DriveBackupFile> upload(
+    File file, {
+    required String name,
+    Map<String, String> properties = const {},
+  }) async {
     try {
       final created = await _api.files.create(
-        drive.File(name: name, parents: ['appDataFolder']),
+        drive.File(
+          name: name,
+          parents: ['appDataFolder'],
+          appProperties: properties,
+        ),
         uploadMedia: drive.Media(file.openRead(), await file.length()),
         uploadOptions: drive.ResumableUploadOptions(),
         $fields: _fields,

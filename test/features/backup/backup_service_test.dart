@@ -79,6 +79,37 @@ void main() {
     expect(status.lastRestore, isNull);
   });
 
+  group('backups without a password', () {
+    test('can be made, checked and prepared without one', () async {
+      final made =
+          ((await service().createBackup(null, record: false))
+                  as Ok<CreatedBackup>)
+              .value;
+      expect(File(made.path).existsSync(), isTrue);
+      expect(made.schemaVersion, AppDatabase.currentSchemaVersion);
+      // record: false leaves no history.
+      expect(await service().history('local'), isEmpty);
+      final prepared = await service().prepareRestore(File(made.path), null);
+      expect(prepared, isA<Ok<BackupSummary>>());
+      expect(
+        (prepared as Ok<BackupSummary>).value.schemaVersion,
+        AppDatabase.currentSchemaVersion,
+      );
+    });
+
+    test('a locked backup without its password asks for it', () async {
+      final made =
+          ((await service().createBackup(_password)) as Ok<CreatedBackup>)
+              .value;
+      final result = await service().prepareRestore(File(made.path), null);
+      expect(
+        (result as Err<BackupSummary>).failure.message,
+        contains('password'),
+      );
+      expect(paths.staged.existsSync(), isFalse);
+    });
+  });
+
   group('making a backup', () {
     test('writes a named file and remembers it', () async {
       final result = await service().createBackup(_password);

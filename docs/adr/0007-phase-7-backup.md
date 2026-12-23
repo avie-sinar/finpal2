@@ -59,3 +59,24 @@ are not included.
 - `DriveAccess` and `DriveBackupClient` are interfaces; only
   `google_drive_access.dart` touches Google packages, so tests use fakes.
 - Setup of the Google Cloud project: `docs/google-drive-setup.md`.
+
+## 7e: Google account and Drive Sync redesign
+Decisions (2026-12-22): Drive backups are plain files in the hidden
+`appDataFolder` (no password; protected by the Google account; Google could
+technically read them), restore on a new phone needs only the Google account.
+Account state is separate from backup state. Signing in never restores.
+- Delivery A: shared account state (`accountProvider`), profile header on
+  More, Account Details, More > Google Drive Sync (account connection and Drive
+  permission only), Drive card removed from Settings.
+- Delivery B: passwordless backup/restore, backup status, history, restore
+  list with metadata, safety copy, live apply.
+- Delivery B (done): plain backup format `FPBP` (version byte, container, SHA-256
+  trailer: integrity, not secrecy); old password-locked `FPBK` backups still
+  restore (password asked only for those). Drive backup records history only
+  after the stored size matches what was sent; a failed attempt never changes
+  the last successful backup. Restore: manual list, details, exact warning
+  dialog, staged and checked first, swap with roll-back, automatic safety copy
+  and "Go back". Applied live: the app shows a "Restoring" screen
+  (`restoreInProgressProvider`), closes the database, runs the same swap as at
+  startup, then reopens it. Theme (SharedPreferences) travels in
+  `preferences.json`. App version comes from `package_info_plus`.

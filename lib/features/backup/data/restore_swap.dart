@@ -69,7 +69,7 @@ const List<String> _dbSuffixes = ['', '-wal', '-shm', '-journal'];
 /// file is not a sound backup of this app.
 Future<BackupManifest> stageBackup({
   required File backup,
-  required String password,
+  required String? password,
   required BackupPaths paths,
 }) async {
   final staged = paths.staged;

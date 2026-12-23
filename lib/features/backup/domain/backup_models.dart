@@ -18,12 +18,16 @@ class CreatedBackup {
     required this.sizeBytes,
     required this.fileCount,
     required this.createdAtUtcMillis,
+    required this.schemaVersion,
+    this.appVersion,
   });
 
   final String path;
   final int sizeBytes;
   final int fileCount;
   final int createdAtUtcMillis;
+  final int schemaVersion;
+  final String? appVersion;
 }
 
 /// What a backup file holds, as shown before a restore is confirmed.
@@ -31,10 +35,27 @@ class BackupSummary {
   const BackupSummary({
     required this.createdAtUtcMillis,
     required this.fileCount,
+    this.schemaVersion,
+    this.appVersion,
   });
 
   final int createdAtUtcMillis;
   final int fileCount;
+  final int? schemaVersion;
+  final String? appVersion;
+}
+
+/// One line of the backup history.
+class HistoryEntry {
+  const HistoryEntry({
+    required this.atUtcMillis,
+    required this.sizeBytes,
+    required this.ok,
+  });
+
+  final int atUtcMillis;
+  final int sizeBytes;
+  final bool ok;
 }
 
 class LastBackupInfo {

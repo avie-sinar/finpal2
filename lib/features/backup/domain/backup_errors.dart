@@ -29,3 +29,9 @@ class BackupTooNewException extends BackupException {
         'Update the app and try again.',
       );
 }
+
+/// The backup is locked with a password and none was given.
+class BackupPasswordRequiredException extends BackupException {
+  const BackupPasswordRequiredException()
+    : super('This backup is locked. Enter its password to open it.');
+}

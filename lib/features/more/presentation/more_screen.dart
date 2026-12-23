@@ -1,4 +1,5 @@
 import 'package:finance_planner/app/router/app_router.dart';
+import 'package:finance_planner/features/account/presentation/account_header.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -11,6 +12,16 @@ class MoreScreen extends StatelessWidget {
       appBar: AppBar(title: const Text('More')),
       body: ListView(
         children: [
+          const AccountHeader(),
+          ListTile(
+            leading: const Icon(Icons.cloud_outlined),
+            title: const Text('Google Drive Sync'),
+            subtitle: const Text(
+              'Back up and restore your financial data using Google Drive.',
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push(AppRoutes.driveSync),
+          ),
           _tile(
             context,
             Icons.account_balance_wallet_outlined,

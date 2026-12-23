@@ -16,14 +16,20 @@ abstract interface class ByteSource {
   Future<Uint8List> read(int n);
 }
 
+/// A [ByteSource] that can check, at the end, that the whole file was sound
+/// and nothing follows the data.
+abstract interface class VerifiedSource implements ByteSource {
+  Future<void> finish();
+}
+
 const int _maxPathBytes = 1024;
 const int _blockSize = 256 * 1024;
 
 /// No single file in a backup is larger than this.
 const int maxEntryBytes = 16 << 30;
 
-/// The only places a backup may write to: its manifest, the database, and
-/// the stored files. Everything else, and any path that could climb out of
+/// The only places a backup may write to: its manifest, its settings, the
+/// database, and the stored files. Everything else, and any path that could climb out of
 /// the target folder, is refused.
 bool isAllowedBackupPath(String path) {
   if (path.isEmpty ||
@@ -38,6 +44,7 @@ bool isAllowedBackupPath(String path) {
     if (s.isEmpty || s == '.' || s == '..' || s.contains(':')) return false;
   }
   return path == 'manifest.json' ||
+      path == 'preferences.json' ||
       path == 'database.sqlite' ||
       (segments.first == 'store' && segments.length > 1);
 }
