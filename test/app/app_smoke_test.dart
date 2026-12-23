@@ -1,4 +1,5 @@
 import 'package:finance_planner/app/app.dart';
+import 'package:finance_planner/app/router/app_nav_bar.dart';
 import 'package:finance_planner/app/startup_gate.dart';
 import 'package:finance_planner/core/money/money.dart';
 import 'package:finance_planner/core/theme/appearance_controller.dart';
@@ -71,8 +72,8 @@ void main() {
     tester,
   ) async {
     await _pumpApp(tester);
-    expect(find.byType(NavigationBar), findsOneWidget);
-    expect(find.byType(NavigationDestination), findsNWidgets(5));
+    expect(find.byType(AppNavBar), findsOneWidget);
+    expect(find.byType(AppNavButton), findsNWidgets(5));
     expect(find.text('Dashboard'), findsWidgets);
   });
 

@@ -1,3 +1,4 @@
+import 'package:finance_planner/app/router/app_nav_bar.dart';
 import 'package:finance_planner/app/router/app_router.dart';
 import 'package:finance_planner/core/theme/app_style.dart';
 import 'package:go_router/go_router.dart';
@@ -23,36 +24,36 @@ class AppShell extends StatelessWidget {
               child: const Icon(Icons.add),
             ),
       bottomNavigationBar: _FloatingBar(
-        child: NavigationBar(
+        child: AppNavBar(
           selectedIndex: shell.currentIndex,
-          onDestinationSelected: (index) => shell.goBranch(
+          onSelected: (index) => shell.goBranch(
             index,
             initialLocation: index == shell.currentIndex,
           ),
-          destinations: const [
-            NavigationDestination(
-              icon: Icon(Icons.dashboard_outlined),
-              selectedIcon: Icon(Icons.dashboard),
+          items: const [
+            NavItemData(
+              icon: Icons.dashboard_outlined,
+              selectedIcon: Icons.dashboard,
               label: 'Dashboard',
             ),
-            NavigationDestination(
-              icon: Icon(Icons.receipt_long_outlined),
-              selectedIcon: Icon(Icons.receipt_long),
+            NavItemData(
+              icon: Icons.receipt_long_outlined,
+              selectedIcon: Icons.receipt_long,
               label: 'Transactions',
             ),
-            NavigationDestination(
-              icon: Icon(Icons.description_outlined),
-              selectedIcon: Icon(Icons.description),
+            NavItemData(
+              icon: Icons.description_outlined,
+              selectedIcon: Icons.description,
               label: 'Documents',
             ),
-            NavigationDestination(
-              icon: Icon(Icons.event_repeat_outlined),
-              selectedIcon: Icon(Icons.event_repeat),
+            NavItemData(
+              icon: Icons.event_repeat_outlined,
+              selectedIcon: Icons.event_repeat,
               label: 'Commitments',
             ),
-            NavigationDestination(
-              icon: Icon(Icons.more_horiz),
-              selectedIcon: Icon(Icons.more_horiz),
+            NavItemData(
+              icon: Icons.more_horiz,
+              selectedIcon: Icons.more_horiz,
               label: 'More',
             ),
           ],

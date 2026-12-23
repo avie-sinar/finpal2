@@ -23,6 +23,8 @@ void showMessage(
     ..hideCurrentSnackBar()
     ..showSnackBar(
       SnackBar(
+        // A message with an action stays on screen unless told otherwise.
+        persist: false,
         content: Row(
           children: [
             Icon(icon, size: 20, color: color),

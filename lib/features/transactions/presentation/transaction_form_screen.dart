@@ -419,6 +419,8 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
           ..hideCurrentSnackBar()
           ..showSnackBar(
             SnackBar(
+              // A message with an action stays on screen unless told otherwise.
+              persist: false,
               content: const Text('Transaction deleted'),
               action: SnackBarAction(
                 label: 'Undo',

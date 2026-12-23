@@ -37,6 +37,8 @@ class DocumentDetailScreen extends ConsumerWidget {
           ..hideCurrentSnackBar()
           ..showSnackBar(
             SnackBar(
+              // A message with an action stays on screen unless told otherwise.
+              persist: false,
               content: const Text('Document deleted'),
               action: SnackBarAction(
                 label: 'Undo',
