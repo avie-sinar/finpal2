@@ -160,7 +160,7 @@ Future<void> _pump(
     routes: [
       GoRoute(
         path: '/',
-        builder: (_, __) => const Scaffold(body: Text('home')),
+        builder: (context, state) => const Scaffold(body: Text('home')),
       ),
       GoRoute(
         path: '/document/:id',

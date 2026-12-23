@@ -10,6 +10,7 @@ import 'package:finance_planner/features/account/presentation/account_details_sc
 import 'package:finance_planner/features/account/presentation/account_header.dart';
 import 'package:finance_planner/features/backup/data/drive_sync_controller.dart';
 import 'package:finance_planner/features/backup/presentation/drive_sync_screen.dart';
+import 'package:finance_planner/features/more/presentation/more_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -51,6 +52,10 @@ Future<FakeGoogleAuth> _open(
       GoRoute(
         path: '/header',
         builder: (context, state) => const Scaffold(body: AccountHeader()),
+      ),
+      GoRoute(
+        path: '/more-screen',
+        builder: (context, state) => const MoreScreen(),
       ),
       GoRoute(
         path: AppRoutes.account,
@@ -156,6 +161,52 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Drive access needed'), findsOneWidget);
       expect(find.text('avie@example.com'), findsOneWidget);
+    });
+  });
+
+  group('the More screen', () {
+    testWidgets('signed out: the account card invites sign-in', (tester) async {
+      final auth = await _open(tester, initial: '/more-screen');
+      await tester.pumpAndSettle();
+      expect(find.text('Guest'), findsOneWidget);
+      expect(find.text('Sign in to enable backup'), findsOneWidget);
+      await tester.tap(find.text('Sign in with Google'));
+      await tester.pumpAndSettle();
+      expect(auth.signIns, 1);
+      expect(find.text('Avie Sinar'), findsOneWidget);
+      expect(
+        find.text('Back up and restore with Google Drive'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('lists every destination', (tester) async {
+      await _open(tester, initial: '/more-screen', session: avie);
+      await tester.pumpAndSettle();
+      for (final title in [
+        'Google Drive Sync',
+        'Planner',
+        'Budgets',
+        'Reports',
+        'Accounts',
+        'Categories',
+        'Settings',
+      ]) {
+        expect(find.text(title), findsOneWidget, reason: title);
+      }
+    });
+
+    testWidgets('a problem with the account shows on the Drive row', (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        initial: '/more-screen',
+        session: avie,
+        drivePermission: false,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Allow Drive access to back up'), findsOneWidget);
     });
   });
 

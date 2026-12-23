@@ -38,62 +38,80 @@ class AccountHeader extends ConsumerWidget {
     final state = ref.watch(accountProvider);
     final textTheme = Theme.of(context).textTheme;
     final account = state.account;
-    final String title;
-    final String? subtitle;
-    switch (state.status) {
-      case AccountStatus.initialising:
-        title = 'Checking Google account…';
-        subtitle = null;
-      case AccountStatus.notConnected:
-        title = 'Guest';
-        subtitle = 'Google account not connected';
-      case AccountStatus.connected ||
-          AccountStatus.reconnecting ||
-          AccountStatus.expired ||
-          AccountStatus.needsDrivePermission ||
-          AccountStatus.error:
-        title = account?.name ?? 'Guest';
-        subtitle = account?.email ?? 'Google account not connected';
-    }
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-      child: AppCard(
-        onTap: () => _tap(context, ref, state),
-        child: Row(
-          children: [
-            AccountAvatar(account: account, radius: 26),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: textTheme.titleMedium),
-                  if (subtitle != null)
-                    Text(
-                      subtitle,
-                      style: textTheme.bodySmall,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  if (account != null &&
-                      state.status != AccountStatus.initialising)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: AccountStatusChip(status: state.status),
-                    ),
-                ],
-              ),
+    final guest = account == null && state.status != AccountStatus.initialising;
+
+    final Widget content;
+    if (guest) {
+      // Signed out: a short invitation, like a card at the top of a profile.
+      content = Column(
+        children: [
+          const AccountAvatar(radius: 30),
+          const SizedBox(height: 12),
+          Text('Guest', style: textTheme.titleMedium),
+          const SizedBox(height: 2),
+          Text(
+            'Google account not connected',
+            style: textTheme.bodySmall,
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Sign in to back up your data to Google Drive. The app works '
+            'fully without it.',
+            style: textTheme.bodySmall,
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 16),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: state.isLoading
+                  ? null
+                  : () => _tap(context, ref, state),
+              icon: const Icon(Icons.login),
+              label: const Text('Sign in with Google'),
             ),
-            if (state.isLoading)
-              const SizedBox(
-                width: 20,
-                height: 20,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              )
-            else
-              const Icon(Icons.chevron_right),
-          ],
-        ),
-      ),
-    );
+          ),
+        ],
+      );
+    } else {
+      final title = state.status == AccountStatus.initialising
+          ? 'Checking Google account…'
+          : account!.name;
+      content = Row(
+        children: [
+          AccountAvatar(account: account, radius: 26),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: textTheme.titleMedium),
+                if (account != null)
+                  Text(
+                    account.email,
+                    style: textTheme.bodySmall,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                if (account != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: AccountStatusChip(status: state.status),
+                  ),
+              ],
+            ),
+          ),
+          if (state.isLoading)
+            const SizedBox(
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          else
+            const Icon(Icons.chevron_right),
+        ],
+      );
+    }
+    return AppCard(onTap: () => _tap(context, ref, state), child: content);
   }
 }

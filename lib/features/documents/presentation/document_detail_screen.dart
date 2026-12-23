@@ -224,7 +224,7 @@ class _PageTile extends ConsumerWidget {
                 file,
                 fit: BoxFit.cover,
                 cacheWidth: 144,
-                errorBuilder: (_, __, ___) =>
+                errorBuilder: (context, error, stack) =>
                     const Icon(Icons.broken_image_outlined),
               ),
       ),

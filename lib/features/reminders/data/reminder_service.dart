@@ -111,8 +111,8 @@ final reminderAutoSyncProvider = Provider<void>((ref) {
   }
 
   ref
-    ..listen(commitmentListProvider, (_, __) => schedule())
-    ..listen(reminderSettingsProvider, (_, __) => schedule())
+    ..listen(commitmentListProvider, (previous, next) => schedule())
+    ..listen(reminderSettingsProvider, (previous, next) => schedule())
     ..onDispose(() => timer?.cancel());
   schedule();
 });

@@ -187,8 +187,8 @@ final budgetAlertAutoSyncProvider = Provider<void>((ref) {
   }
 
   ref
-    ..listen(currentBudgetViewProvider, (_, __) => schedule())
-    ..listen(reminderSettingsProvider, (_, __) => schedule())
+    ..listen(currentBudgetViewProvider, (previous, next) => schedule())
+    ..listen(reminderSettingsProvider, (previous, next) => schedule())
     ..onDispose(() => timer?.cancel());
   schedule();
 });

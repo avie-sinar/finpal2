@@ -109,14 +109,14 @@ Future<GoRouter> _pump(
   ];
   final router = GoRouter(
     routes: [
-      GoRoute(path: '/', builder: (_, __) => const Text('home')),
+      GoRoute(path: '/', builder: (context, state) => const Text('home')),
       GoRoute(
         path: AppRoutes.scanReceipt,
-        builder: (_, __) => const ScanReceiptScreen(),
+        builder: (context, state) => const ScanReceiptScreen(),
       ),
       GoRoute(
         path: AppRoutes.reviewReceipt,
-        builder: (_, __) => const Text('review screen'),
+        builder: (context, state) => const Text('review screen'),
       ),
     ],
   );

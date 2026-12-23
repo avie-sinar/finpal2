@@ -1,74 +1,111 @@
 import 'package:finance_planner/app/router/app_router.dart';
+import 'package:finance_planner/core/widgets/menu_group.dart';
+import 'package:finance_planner/features/account/data/account_controller.dart';
+import 'package:finance_planner/features/account/domain/account_models.dart';
 import 'package:finance_planner/features/account/presentation/account_header.dart';
-import 'package:go_router/go_router.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-class MoreScreen extends StatelessWidget {
+/// More: the account at the top, then everything else in a few grouped cards,
+/// each row with a coloured icon, a title and a short description.
+class MoreScreen extends ConsumerWidget {
   const MoreScreen({super.key});
 
+  static String _driveSubtitle(AccountStatus status) => switch (status) {
+    AccountStatus.connected => 'Back up and restore with Google Drive',
+    AccountStatus.notConnected => 'Sign in to enable backup',
+    AccountStatus.initialising ||
+    AccountStatus.reconnecting => 'Checking your Google account…',
+    AccountStatus.expired => 'Sign in again to keep backing up',
+    AccountStatus.needsDrivePermission => 'Allow Drive access to back up',
+    AccountStatus.error => 'Your account could not be checked',
+  };
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final status = ref.watch(accountProvider.select((a) => a.status));
+    final needsAttention =
+        status == AccountStatus.expired ||
+        status == AccountStatus.needsDrivePermission ||
+        status == AccountStatus.error;
     return Scaffold(
       appBar: AppBar(title: const Text('More')),
       body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
           const AccountHeader(),
-          ListTile(
-            leading: const Icon(Icons.cloud_outlined),
-            title: const Text('Google Drive Sync'),
-            subtitle: const Text(
-              'Back up and restore your financial data using Google Drive.',
-            ),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => context.push(AppRoutes.driveSync),
+          const SizedBox(height: 16),
+          MenuGroup(
+            children: [
+              MenuTile(
+                icon: Icons.cloud_outlined,
+                color: const Color(0xFF14B8A6),
+                title: 'Google Drive Sync',
+                subtitle: _driveSubtitle(status),
+                attention: needsAttention,
+                route: AppRoutes.driveSync,
+              ),
+            ],
           ),
-          _tile(
-            context,
-            Icons.account_balance_wallet_outlined,
-            'Planner',
-            AppRoutes.planner,
+          const SizedBox(height: 16),
+          const MenuGroup(
+            children: [
+              MenuTile(
+                icon: Icons.account_balance_wallet_outlined,
+                color: Color(0xFF3B82F6),
+                title: 'Planner',
+                subtitle: 'Plan the month ahead',
+                route: AppRoutes.planner,
+              ),
+              MenuTile(
+                icon: Icons.pie_chart_outline,
+                color: Color(0xFFF59E0B),
+                title: 'Budgets',
+                subtitle: 'Spending limits per category',
+                route: AppRoutes.budgets,
+              ),
+              MenuTile(
+                icon: Icons.bar_chart_outlined,
+                color: Color(0xFFA855F7),
+                title: 'Reports',
+                subtitle: 'Charts, comparisons and exports',
+                route: AppRoutes.reports,
+              ),
+            ],
           ),
-          _tile(context, Icons.pie_chart_outline, 'Budgets', AppRoutes.budgets),
-          _tile(
-            context,
-            Icons.bar_chart_outlined,
-            'Reports',
-            AppRoutes.reports,
+          const SizedBox(height: 16),
+          const MenuGroup(
+            children: [
+              MenuTile(
+                icon: Icons.account_balance_outlined,
+                color: Color(0xFF22C55E),
+                title: 'Accounts',
+                subtitle: 'Cash, banks, cards and wallets',
+                route: AppRoutes.accounts,
+              ),
+              MenuTile(
+                icon: Icons.category_outlined,
+                color: Color(0xFFEC4899),
+                title: 'Categories',
+                subtitle: 'Create, edit or hide categories',
+                route: AppRoutes.categories,
+              ),
+            ],
           ),
-          _tile(
-            context,
-            Icons.account_balance_outlined,
-            'Accounts',
-            AppRoutes.accounts,
-          ),
-          _tile(
-            context,
-            Icons.category_outlined,
-            'Categories',
-            AppRoutes.categories,
-          ),
-          _tile(
-            context,
-            Icons.settings_outlined,
-            'Settings',
-            AppRoutes.settings,
+          const SizedBox(height: 16),
+          const MenuGroup(
+            children: [
+              MenuTile(
+                icon: Icons.settings_outlined,
+                color: Color(0xFF64748B),
+                title: 'Settings',
+                subtitle: 'Appearance, reminders, backup',
+                route: AppRoutes.settings,
+              ),
+            ],
           ),
         ],
       ),
-    );
-  }
-
-  Widget _tile(
-    BuildContext context,
-    IconData icon,
-    String title,
-    String route,
-  ) {
-    return ListTile(
-      leading: Icon(icon),
-      title: Text(title),
-      trailing: const Icon(Icons.chevron_right),
-      onTap: () => context.push(route),
     );
   }
 }

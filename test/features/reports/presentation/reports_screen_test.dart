@@ -144,10 +144,10 @@ Future<void> _pump(
   ];
   final router = GoRouter(
     routes: [
-      GoRoute(path: '/', builder: (_, __) => const ReportsScreen()),
+      GoRoute(path: '/', builder: (context, state) => const ReportsScreen()),
       GoRoute(
         path: '/transactions',
-        builder: (_, __) => const Text('transactions screen'),
+        builder: (context, state) => const Text('transactions screen'),
       ),
     ],
   );

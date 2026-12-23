@@ -250,7 +250,7 @@ class DocumentRepository {
         for (var i = 0; i < pages.length; i++) {
           final original = originals?[i];
           // The original first: the page row refers to it.
-          for (final f in [if (original != null) original, pages[i]]) {
+          for (final f in [?original, pages[i]]) {
             if (!registered.add(f.id)) continue;
             await _db
                 .into(_db.appFiles)

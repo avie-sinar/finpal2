@@ -191,15 +191,16 @@ Future<_Env> _pump(
     routes: [
       GoRoute(
         path: '/',
-        builder: (_, __) => const Scaffold(body: Text('home')),
+        builder: (context, state) => const Scaffold(body: Text('home')),
       ),
       GoRoute(
         path: AppRoutes.reviewReceipt,
-        builder: (_, __) => const ReceiptReviewScreen(),
+        builder: (context, state) => const ReceiptReviewScreen(),
       ),
       GoRoute(
         path: '/document/:id',
-        builder: (_, __) => const Scaffold(body: Text('document page')),
+        builder: (context, state) =>
+            const Scaffold(body: Text('document page')),
       ),
     ],
   );
