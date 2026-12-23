@@ -64,9 +64,13 @@ class _CloudBackupSectionState extends ConsumerState<CloudBackupSection> {
     if (!mounted) return;
     final state = ref.read(driveSyncProvider);
     if (state.backup == DriveBackupStatus.successful) {
-      showMessage(context, 'Backup saved to Google Drive.');
+      showMessage(
+        context,
+        'Backup saved to Google Drive.',
+        kind: MessageKind.success,
+      );
     } else if (state.backupMessage != null) {
-      showMessage(context, state.backupMessage!);
+      showMessage(context, state.backupMessage!, kind: MessageKind.error);
     }
   }
 

@@ -105,7 +105,7 @@ class PlanRepository {
     final items = await _db
         .customSelect(
           'SELECT id, name, amount_minor, category_id FROM planned_expenses '
-          'WHERE plan_id = ? AND deleted_at IS NULL ORDER BY created_at, id',
+          'WHERE plan_id = ? AND deleted_at IS NULL ORDER BY created_at, rowid',
           variables: [Variable.withString(plan.read<String>('id'))],
         )
         .get();
