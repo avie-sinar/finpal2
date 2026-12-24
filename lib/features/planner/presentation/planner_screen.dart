@@ -230,10 +230,15 @@ class _CommitmentsCard extends StatelessWidget {
       children: [
         const SectionHeader(title: 'Commitments due'),
         if (view.commitments.isEmpty)
-          AppCard(
-            child: Text(
-              'Nothing left to pay this month.',
-              style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+          SizedBox(
+            width: double.infinity,
+            child: AppCard(
+              child: Text(
+                'Nothing left to pay this month.',
+                style: text.bodyMedium?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
             ),
           )
         else
@@ -284,11 +289,16 @@ class _ItemsCard extends StatelessWidget {
       children: [
         const SectionHeader(title: 'Planned expenses'),
         if (view.figures.items.isEmpty)
-          AppCard(
-            child: Text(
-              'Add what you expect to spend besides commitments, such as '
-              'groceries or fuel.',
-              style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+          SizedBox(
+            width: double.infinity,
+            child: AppCard(
+              child: Text(
+                'Add what you expect to spend besides commitments, such as '
+                'groceries or fuel.',
+                style: text.bodyMedium?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
             ),
           )
         else
