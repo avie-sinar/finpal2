@@ -18,6 +18,7 @@ import 'package:finance_planner/features/more/presentation/more_screen.dart';
 import 'package:finance_planner/features/planner/presentation/planner_screen.dart';
 import 'package:finance_planner/features/reminders/presentation/reminder_settings_screen.dart';
 import 'package:finance_planner/features/reports/presentation/reports_screen.dart';
+import 'package:finance_planner/features/settings/presentation/about_screen.dart';
 import 'package:finance_planner/features/settings/presentation/appearance_screen.dart';
 import 'package:finance_planner/features/settings/presentation/settings_screen.dart';
 import 'package:finance_planner/features/transactions/presentation/transaction_form_screen.dart';
@@ -49,6 +50,7 @@ abstract final class AppRoutes {
   static const driveSync = '/more/drive-sync';
   static const account = '/more/account';
   static const missingFiles = '/more/settings/missing-files';
+  static const about = '/more/settings/about';
   static const addTransaction = '/add-transaction';
   static const editTransactionPattern = '/transaction/:id';
 
@@ -156,6 +158,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                       GoRoute(
                         path: 'backup',
                         builder: (context, state) => const BackupScreen(),
+                      ),
+                      GoRoute(
+                        path: 'about',
+                        builder: (context, state) => const AboutScreen(),
                       ),
                       GoRoute(
                         path: 'missing-files',

@@ -49,6 +49,18 @@ class SettingsScreen extends StatelessWidget {
               ),
             ],
           ),
+          SizedBox(height: 16),
+          MenuGroup(
+            children: [
+              MenuTile(
+                icon: Icons.privacy_tip_outlined,
+                color: Color(0xFF14B8A6),
+                title: 'About & privacy',
+                subtitle: 'Version, what is stored and what is shared',
+                route: AppRoutes.about,
+              ),
+            ],
+          ),
         ],
       ),
     );

@@ -32,7 +32,7 @@ are not included.
 
 ## Delivery
 7a engine (no screens) · 7b screens and local file · 7c Google Drive
-(`drive.appdata`) · 7d finalisation.
+(`drive.appdata`) · 7d finalisation (done).
 
 ## 7b notes
 - Screens: Settings > Backup & restore. Backup and restore run in a background
@@ -80,3 +80,16 @@ Account state is separate from backup state. Signing in never restores.
   (`restoreInProgressProvider`), closes the database, runs the same swap as at
   startup, then reopens it. Theme (SharedPreferences) travels in
   `preferences.json`. App version comes from `package_info_plus`.
+
+## 7d: finalisation
+
+- About & privacy screen (Settings): version, what is stored, what can leave
+  the device, permissions, licences. Its text is data (`privacyPoints`) with a
+  test.
+- `test/hygiene/source_hygiene_test.dart` fails if code prints outside
+  `AppLogger`, leaves TODO/FIXME markers or interpolates values into log calls.
+- README rewritten for the current app; `docs/release-notes.md` and
+  `docs/release-checklist.md` added.
+- Sweep result: no placeholders in use (`PlaceholderScreen` is unused and can
+  be deleted), logger prints event names and error types only, debug builds
+  only, no error text shown to users comes from raw exceptions.
