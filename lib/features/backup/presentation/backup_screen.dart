@@ -4,8 +4,8 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:finance_planner/core/dates/local_date.dart';
 import 'package:finance_planner/core/errors/result.dart';
-import 'package:finance_planner/core/widgets/app_card.dart';
 import 'package:finance_planner/core/widgets/feedback.dart';
+import 'package:finance_planner/core/widgets/menu_group.dart';
 import 'package:finance_planner/features/backup/data/backup_providers.dart';
 import 'package:finance_planner/features/backup/data/restore_swap.dart';
 import 'package:finance_planner/features/backup/domain/backup_models.dart';
@@ -183,51 +183,41 @@ class BackupScreen extends ConsumerWidget {
         error: (error, stack) =>
             const Center(child: Text('The backup status could not be read.')),
         data: (status) => ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           children: [
             if (status.restorePending) ...[
-              AppCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Restart the app to finish',
-                      style: textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: 4),
-                    const Text(
-                      'A restore is ready. Close the app completely and open '
-                      'it again. Until then nothing has changed.',
-                    ),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton(
-                        onPressed: () => _cancelPending(context, ref),
-                        child: const Text('Cancel the restore'),
-                      ),
-                    ),
-                  ],
+              SectionCard(
+                icon: Icons.restart_alt,
+                color: const Color(0xFFF59E0B),
+                title: 'Restart the app to finish',
+                subtitle:
+                    'A restore is ready. Close the app completely and '
+                    'open it again. Until then nothing has changed.',
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: () => _cancelPending(context, ref),
+                    child: const Text('Cancel the restore'),
+                  ),
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 16),
             ],
             if (status.lastRestore case final restore?) ...[
               _RestoreNote(outcome: restore),
-              const SizedBox(height: 12),
+              const SizedBox(height: 16),
             ],
-            AppCard(
+            SectionCard(
+              icon: Icons.backup_outlined,
+              color: const Color(0xFF3B82F6),
+              title: 'Back up',
+              subtitle: status.lastBackup == null
+                  ? 'No backup has been made yet.'
+                  : 'Last backup: ${formatBackupTime(status.lastBackup!.atUtcMillis)} '
+                        '(${formatBackupSize(status.lastBackup!.sizeBytes)})',
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Back up', style: textTheme.titleMedium),
-                  const SizedBox(height: 4),
-                  Text(
-                    status.lastBackup == null
-                        ? 'No backup has been made yet.'
-                        : 'Last backup: ${formatBackupTime(status.lastBackup!.atUtcMillis)} '
-                              '(${formatBackupSize(status.lastBackup!.sizeBytes)})',
-                  ),
-                  const SizedBox(height: 4),
                   Text(
                     'Everything is saved in one file, locked with a password '
                     'you choose: your records and the stored receipts. Save '
@@ -236,31 +226,38 @@ class BackupScreen extends ConsumerWidget {
                     style: textTheme.bodySmall,
                   ),
                   const SizedBox(height: 12),
-                  FilledButton.icon(
-                    onPressed: () => _backUp(context, ref),
-                    icon: const Icon(Icons.backup_outlined),
-                    label: const Text('Back up now'),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      onPressed: () => _backUp(context, ref),
+                      icon: const Icon(Icons.backup_outlined),
+                      label: const Text('Back up now'),
+                    ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 12),
-            AppCard(
+            const SizedBox(height: 16),
+            SectionCard(
+              icon: Icons.restore_outlined,
+              color: const Color(0xFF22C55E),
+              title: 'Restore',
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Restore', style: textTheme.titleMedium),
-                  const SizedBox(height: 4),
                   Text(
                     'Pick a backup file and enter its password. Everything on '
                     'this phone is replaced by what is in the backup.',
                     style: textTheme.bodySmall,
                   ),
                   const SizedBox(height: 12),
-                  OutlinedButton.icon(
-                    onPressed: () => _restore(context, ref),
-                    icon: const Icon(Icons.restore_outlined),
-                    label: const Text('Restore from a file'),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: () => _restore(context, ref),
+                      icon: const Icon(Icons.restore_outlined),
+                      label: const Text('Restore from a file'),
+                    ),
                   ),
                   if (status.hasSafetyCopy && !status.restorePending)
                     Padding(
@@ -297,6 +294,12 @@ class _RestoreNote extends StatelessWidget {
       RestoreStatus.failed =>
         'The restore on $when could not be done. Your data was not changed.',
     };
-    return Text(text, style: Theme.of(context).textTheme.bodySmall);
+    final failed = outcome.status != RestoreStatus.applied;
+    return SectionCard(
+      icon: failed ? Icons.error_outline : Icons.check_circle_outline,
+      color: failed ? const Color(0xFFEF4444) : const Color(0xFF22C55E),
+      title: 'Last restore',
+      child: Text(text),
+    );
   }
 }
