@@ -80,6 +80,7 @@ class _CommitmentDetailScreenState
   ) async {
     final status = row.statusOn(today);
     final action = await showModalBottomSheet<_RowAction>(
+      useRootNavigator: true,
       context: context,
       showDragHandle: true,
       isScrollControlled: true,

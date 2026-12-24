@@ -95,6 +95,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
               child: const Icon(Icons.filter_list),
             ),
             onPressed: () => showModalBottomSheet<void>(
+              useRootNavigator: true,
               context: context,
               isScrollControlled: true,
               showDragHandle: true,

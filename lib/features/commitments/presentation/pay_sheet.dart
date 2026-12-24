@@ -215,6 +215,7 @@ Future<bool> showPaySheet(
   required ScheduleItem schedule,
 }) async {
   final saved = await showModalBottomSheet<bool>(
+    useRootNavigator: true,
     context: context,
     isScrollControlled: true,
     showDragHandle: true,

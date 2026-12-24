@@ -31,6 +31,7 @@ class CommitmentDocumentsSection extends ConsumerWidget {
 
   Future<void> _attach(BuildContext context, WidgetRef ref) async {
     final picked = await showModalBottomSheet<LedgerDocument>(
+      useRootNavigator: true,
       context: context,
       showDragHandle: true,
       isScrollControlled: true,

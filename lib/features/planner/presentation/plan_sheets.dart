@@ -284,6 +284,7 @@ class _ItemSheetState extends ConsumerState<ItemSheet> {
 
 Future<void> showFiguresSheet(BuildContext context, PlanMonthView view) =>
     showModalBottomSheet<bool>(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
@@ -295,6 +296,7 @@ Future<void> showItemSheet(
   PlanMonthView view, {
   PlannedItem? item,
 }) => showModalBottomSheet<bool>(
+  useRootNavigator: true,
   context: context,
   isScrollControlled: true,
   showDragHandle: true,

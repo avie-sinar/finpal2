@@ -33,6 +33,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen>
 
   Future<void> _openEditor(CategoryKind kind, [FinanceCategory? category]) {
     return showModalBottomSheet<void>(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       showDragHandle: true,

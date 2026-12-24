@@ -12,6 +12,7 @@ class AccountsScreen extends ConsumerWidget {
 
   Future<void> _openEditor(BuildContext context, [FinanceAccount? account]) {
     return showModalBottomSheet<void>(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       showDragHandle: true,

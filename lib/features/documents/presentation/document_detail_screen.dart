@@ -114,6 +114,7 @@ class DocumentDetailScreen extends ConsumerWidget {
                 icon: const Icon(Icons.edit_outlined),
                 tooltip: 'Edit',
                 onPressed: () => showModalBottomSheet<void>(
+                  useRootNavigator: true,
                   context: context,
                   isScrollControlled: true,
                   showDragHandle: true,

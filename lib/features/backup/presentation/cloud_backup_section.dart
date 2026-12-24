@@ -87,6 +87,7 @@ class _CloudBackupSectionState extends ConsumerState<CloudBackupSection> {
       return;
     }
     final chosen = await showModalBottomSheet<DriveBackupFile>(
+      useRootNavigator: true,
       context: context,
       showDragHandle: true,
       isScrollControlled: true,

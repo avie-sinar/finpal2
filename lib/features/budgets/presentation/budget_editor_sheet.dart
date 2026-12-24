@@ -247,6 +247,7 @@ Future<void> showBudgetEditor(
   BudgetMonthView view, {
   String? categoryId,
 }) => showModalBottomSheet<bool>(
+  useRootNavigator: true,
   context: context,
   isScrollControlled: true,
   showDragHandle: true,
