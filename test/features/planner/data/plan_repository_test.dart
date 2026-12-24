@@ -291,4 +291,23 @@ void main() {
   test('uses the same month key as budgets', () {
     expect(BudgetRepository.monthKey(december), '2026-12');
   });
+
+  test(
+    'the watched month updates even while another screen is watching',
+    () async {
+      // Streams are shared by their SQL text; each one must keep its own tables.
+      final budgets = BudgetRepository(env.db, env.profiles);
+      final budgetSub = budgets.watchMonth(december).listen((_) {});
+      addTearDown(budgetSub.cancel);
+      final seen = <int>[];
+      final sub = repo
+          .watchMonth(december)
+          .listen((v) => seen.add(v.figures.items.length));
+      addTearDown(sub.cancel);
+      await pumpEventQueue();
+      expectOk(await repo.addItem(december, name: 'Rent', amountMinor: 100000));
+      await pumpEventQueue();
+      expect(seen.last, 1);
+    },
+  );
 }

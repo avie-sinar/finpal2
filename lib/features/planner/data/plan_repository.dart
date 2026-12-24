@@ -53,7 +53,7 @@ class PlanRepository {
 
   Stream<PlanMonthView> watchMonth(DateTime month) => _db
       .customSelect(
-        'SELECT 1',
+        'SELECT 1 AS plan_month',
         readsFrom: {
           _db.monthlyPlans,
           _db.plannedExpenses,

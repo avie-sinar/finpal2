@@ -61,7 +61,7 @@ class BudgetRepository {
 
   Stream<BudgetMonthView> watchMonth(DateTime month) => _db
       .customSelect(
-        'SELECT 1',
+        'SELECT 1 AS budget_month',
         readsFrom: {
           _db.budgets,
           _db.budgetCategories,

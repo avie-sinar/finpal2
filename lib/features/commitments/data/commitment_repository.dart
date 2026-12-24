@@ -51,7 +51,7 @@ class CommitmentRepository {
 
   Stream<List<LedgerCommitment>> watchList() => _db
       .customSelect(
-        'SELECT 1',
+        'SELECT 1 AS commitment_list',
         readsFrom: {
           _db.commitments,
           _db.commitmentSchedules,
@@ -76,7 +76,7 @@ class CommitmentRepository {
 
   Stream<CommitmentDetail?> watchDetail(String id) => _db
       .customSelect(
-        'SELECT 1',
+        'SELECT 1 AS commitment_detail',
         readsFrom: {
           _db.commitments,
           _db.commitmentSchedules,
@@ -296,7 +296,7 @@ class CommitmentRepository {
     int limit = 5,
   }) => _db
       .customSelect(
-        'SELECT 1',
+        'SELECT 1 AS commitment_upcoming',
         readsFrom: {
           _db.commitments,
           _db.commitmentSchedules,
