@@ -136,20 +136,14 @@ class _CategoryEditorSheetState extends ConsumerState<CategoryEditorSheet> {
               autofocus: !_editing,
               textCapitalization: TextCapitalization.sentences,
               maxLength: 80,
-              decoration: const InputDecoration(
-                labelText: 'Name',
-                border: OutlineInputBorder(),
-              ),
+              decoration: const InputDecoration(labelText: 'Name'),
             ),
             if (!hasChildren && parents.isNotEmpty) ...[
               const SizedBox(height: 8),
               DropdownButtonFormField<String?>(
                 key: ValueKey('parent-$_parentId'),
                 initialValue: _parentId,
-                decoration: const InputDecoration(
-                  labelText: 'Inside',
-                  border: OutlineInputBorder(),
-                ),
+                decoration: const InputDecoration(labelText: 'Inside'),
                 items: [
                   const DropdownMenuItem<String?>(
                     value: null,

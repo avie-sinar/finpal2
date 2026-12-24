@@ -67,6 +67,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                 autofocus: true,
                 decoration: const InputDecoration(
                   hintText: 'Search title, notes, category, items',
+                  filled: false,
                   border: InputBorder.none,
                 ),
                 onChanged: ref

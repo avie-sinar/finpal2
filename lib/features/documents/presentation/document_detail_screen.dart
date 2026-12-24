@@ -3,7 +3,10 @@ import 'dart:io';
 import 'package:finance_planner/app/router/app_router.dart';
 import 'package:finance_planner/core/dates/local_date.dart';
 import 'package:finance_planner/core/money/money.dart';
+import 'package:finance_planner/core/widgets/app_card.dart';
 import 'package:finance_planner/core/widgets/feedback.dart';
+import 'package:finance_planner/core/widgets/list_widgets.dart';
+import 'package:finance_planner/core/widgets/menu_group.dart';
 import 'package:finance_planner/core/widgets/money_text.dart';
 import 'package:finance_planner/features/documents/data/document_exporter.dart';
 import 'package:finance_planner/features/documents/data/document_providers.dart';
@@ -133,37 +136,57 @@ class DocumentDetailScreen extends ConsumerWidget {
             ],
           ),
           body: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
             children: [
-              _field('Type', doc.kind.label),
-              _field('Merchant', doc.merchant),
-              _field('Document number', doc.documentNumber),
-              _field(
-                'Date',
-                doc.documentDate == null
-                    ? null
-                    : formatShortDate(parseIsoDate(doc.documentDate!)),
-              ),
-              _money('Subtotal', doc.subtotalMinor, doc.currencyCode),
-              _money('Tax', doc.taxMinor, doc.currencyCode),
-              _money('Total', doc.totalMinor, doc.currencyCode),
-              _field('Text recognition', _ocrLabel(doc)),
-              _field('Notes', doc.notes),
-              const Divider(),
-              _heading(context, 'Pages'),
-              for (final page in data.pages) _PageTile(page: page),
-              const Divider(),
-              _heading(context, 'Attached to'),
-              if (data.linkedTransactions.isEmpty)
-                const ListTile(title: Text('Not attached to a transaction')),
-              for (final tx in data.linkedTransactions)
-                ListTile(
-                  leading: const Icon(Icons.link),
-                  title: Text(tx.title),
-                  subtitle: Text(formatShortDate(parseIsoDate(tx.occurredOn))),
-                  trailing: MoneyText(
-                    Money(tx.amountMinor, currencyCode: tx.currencyCode),
+              MenuGroup(
+                dividerIndent: 16,
+                children: [
+                  InfoRow(label: 'Type', value: doc.kind.label),
+                  InfoRow(label: 'Merchant', value: doc.merchant),
+                  InfoRow(label: 'Document number', value: doc.documentNumber),
+                  InfoRow(
+                    label: 'Date',
+                    value: doc.documentDate == null
+                        ? null
+                        : formatShortDate(parseIsoDate(doc.documentDate!)),
                   ),
-                  onTap: () => context.push(AppRoutes.editTransaction(tx.id)),
+                  _money('Subtotal', doc.subtotalMinor, doc.currencyCode),
+                  _money('Tax', doc.taxMinor, doc.currencyCode),
+                  _money('Total', doc.totalMinor, doc.currencyCode),
+                  InfoRow(label: 'Text recognition', value: _ocrLabel(doc)),
+                  InfoRow(label: 'Notes', value: doc.notes),
+                ],
+              ),
+              const SectionHeader(title: 'Pages'),
+              MenuGroup(
+                dividerIndent: RowTile.dividerIndent,
+                children: [
+                  for (final page in data.pages) _PageTile(page: page),
+                ],
+              ),
+              const SectionHeader(title: 'Attached to'),
+              if (data.linkedTransactions.isEmpty)
+                const AppCard(child: Text('Not attached to a transaction'))
+              else
+                MenuGroup(
+                  dividerIndent: RowTile.dividerIndent,
+                  children: [
+                    for (final tx in data.linkedTransactions)
+                      RowTile(
+                        leading: IconTile(
+                          icon: Icons.link,
+                          color: Theme.of(context).colorScheme.primary,
+                          size: 40,
+                        ),
+                        title: tx.title,
+                        subtitle: formatShortDate(parseIsoDate(tx.occurredOn)),
+                        trailing: MoneyText(
+                          Money(tx.amountMinor, currencyCode: tx.currencyCode),
+                        ),
+                        onTap: () =>
+                            context.push(AppRoutes.editTransaction(tx.id)),
+                      ),
+                  ],
                 ),
             ],
           ),
@@ -183,26 +206,12 @@ class DocumentDetailScreen extends ConsumerWidget {
     OcrStatus.manual => 'Entered by hand',
   };
 
-  static Widget _field(String label, String? value) => ListTile(
-    dense: true,
-    title: Text(label),
-    trailing: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 220),
-      child: Text(value ?? '-', textAlign: TextAlign.end),
-    ),
-  );
-
-  static Widget _money(String label, int? minor, String currency) => ListTile(
-    dense: true,
-    title: Text(label),
+  static Widget _money(String label, int? minor, String currency) => InfoRow(
+    label: label,
+    value: minor == null ? '-' : null,
     trailing: minor == null
-        ? const Text('-')
+        ? null
         : MoneyText(Money(minor, currencyCode: currency)),
-  );
-
-  static Widget _heading(BuildContext context, String text) => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-    child: Text(text, style: Theme.of(context).textTheme.titleSmall),
   );
 }
 
@@ -216,22 +225,25 @@ class _PageTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final store = ref.watch(fileStoreProvider).value;
     final file = store?.resolve(page.thumbnailPath ?? page.relativePath);
-    return ListTile(
-      leading: SizedBox(
-        width: 48,
-        height: 48,
-        child: file == null
-            ? const Icon(Icons.image_outlined)
-            : Image.file(
-                file,
-                fit: BoxFit.cover,
-                cacheWidth: 144,
-                errorBuilder: (context, error, stack) =>
-                    const Icon(Icons.broken_image_outlined),
-              ),
+    return RowTile(
+      leading: ClipRRect(
+        borderRadius: BorderRadius.circular(10),
+        child: SizedBox(
+          width: 40,
+          height: 40,
+          child: file == null
+              ? const Icon(Icons.image_outlined)
+              : Image.file(
+                  file,
+                  fit: BoxFit.cover,
+                  cacheWidth: 144,
+                  errorBuilder: (context, error, stack) =>
+                      const Icon(Icons.broken_image_outlined),
+                ),
+        ),
       ),
-      title: Text('Page ${page.pageNo}'),
-      subtitle: Text(page.isEdited ? 'Edited (original kept)' : page.mimeType),
+      title: 'Page ${page.pageNo}',
+      subtitle: page.isEdited ? 'Edited (original kept)' : page.mimeType,
       onTap: store == null
           ? null
           : () => showDialog<void>(

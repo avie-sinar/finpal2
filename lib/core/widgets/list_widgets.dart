@@ -223,3 +223,47 @@ class HeroSurface extends StatelessWidget {
     );
   }
 }
+
+/// A label on the left and a value on the right, for detail screens.
+class InfoRow extends StatelessWidget {
+  const InfoRow({required this.label, this.value, this.trailing, super.key});
+
+  final String label;
+  final String? value;
+
+  /// Shown instead of [value] when given, such as an amount.
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: textTheme.bodyMedium?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          const SizedBox(width: 16),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 220),
+            child:
+                trailing ??
+                Text(
+                  value ?? '-',
+                  textAlign: TextAlign.end,
+                  style: textTheme.bodyLarge,
+                ),
+          ),
+        ],
+      ),
+    );
+  }
+}

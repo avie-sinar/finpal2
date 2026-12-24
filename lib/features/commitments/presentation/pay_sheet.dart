@@ -141,7 +141,6 @@ class _PaySheetState extends ConsumerState<PaySheet> {
                 helperText: widget.schedule.paidMinor > 0
                     ? 'Part of this due date is already paid'
                     : 'Change it to record a part payment',
-                border: const OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 16),
@@ -162,10 +161,7 @@ class _PaySheetState extends ConsumerState<PaySheet> {
               DropdownButtonFormField<String>(
                 key: ValueKey('pay-account-$selected'),
                 initialValue: selected,
-                decoration: const InputDecoration(
-                  labelText: 'Paid from',
-                  border: OutlineInputBorder(),
-                ),
+                decoration: const InputDecoration(labelText: 'Paid from'),
                 items: [
                   for (final account in accounts)
                     DropdownMenuItem(
@@ -179,10 +175,7 @@ class _PaySheetState extends ConsumerState<PaySheet> {
             TextField(
               controller: _notes,
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                labelText: 'Notes (optional)',
-                border: OutlineInputBorder(),
-              ),
+              decoration: const InputDecoration(labelText: 'Notes (optional)'),
             ),
             if (_error != null) ...[
               const SizedBox(height: 12),

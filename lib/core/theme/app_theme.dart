@@ -53,8 +53,10 @@ class AppTheme {
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(radius),
     );
+    // Fields are filled, rounded and have no outline until focused.
     final inputBorder = OutlineInputBorder(
       borderRadius: BorderRadius.circular(radius),
+      borderSide: BorderSide.none,
     );
 
     return ThemeData(
@@ -71,12 +73,32 @@ class AppTheme {
         centerTitle: false,
       ),
       inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: scheme.surfaceContainerHigh,
         border: inputBorder,
         enabledBorder: inputBorder,
         focusedBorder: inputBorder.copyWith(
           borderSide: BorderSide(color: scheme.primary, width: 2),
         ),
+        errorBorder: inputBorder.copyWith(
+          borderSide: BorderSide(color: scheme.error),
+        ),
+        focusedErrorBorder: inputBorder.copyWith(
+          borderSide: BorderSide(color: scheme.error, width: 2),
+        ),
         isDense: compact,
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: scheme.surface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(radius + 8)),
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(radius + 8),
+        ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(shape: shape),

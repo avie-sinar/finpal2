@@ -153,10 +153,7 @@ class _TransactionFilterSheetState
           DropdownButtonFormField<String?>(
             key: ValueKey('filter-category-${_draft.categoryId}'),
             initialValue: _draft.categoryId,
-            decoration: const InputDecoration(
-              labelText: 'Category',
-              border: OutlineInputBorder(),
-            ),
+            decoration: const InputDecoration(labelText: 'Category'),
             items: [
               const DropdownMenuItem<String?>(
                 value: null,
@@ -178,10 +175,7 @@ class _TransactionFilterSheetState
           DropdownButtonFormField<String?>(
             key: ValueKey('filter-account-${_draft.accountId}'),
             initialValue: _draft.accountId,
-            decoration: const InputDecoration(
-              labelText: 'Account',
-              border: OutlineInputBorder(),
-            ),
+            decoration: const InputDecoration(labelText: 'Account'),
             items: [
               const DropdownMenuItem<String?>(
                 value: null,

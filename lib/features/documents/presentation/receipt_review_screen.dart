@@ -359,7 +359,6 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
     final flagged = field != null && _session.check.contains(field);
     return InputDecoration(
       labelText: label,
-      border: const OutlineInputBorder(),
       helperText: flagged ? 'Please check' : null,
       suffixIcon: flagged
           ? Icon(
@@ -676,10 +675,7 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
                 DropdownButtonFormField<String>(
                   key: ValueKey('account-$_accountId-${accounts.length}'),
                   initialValue: _accountId,
-                  decoration: const InputDecoration(
-                    labelText: 'Account',
-                    border: OutlineInputBorder(),
-                  ),
+                  decoration: const InputDecoration(labelText: 'Account'),
                   items: [
                     for (final a in accounts)
                       DropdownMenuItem(
@@ -693,10 +689,7 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
               DropdownButtonFormField<String?>(
                 key: ValueKey('category-$validCategory'),
                 initialValue: validCategory,
-                decoration: const InputDecoration(
-                  labelText: 'Category',
-                  border: OutlineInputBorder(),
-                ),
+                decoration: const InputDecoration(labelText: 'Category'),
                 items: [
                   const DropdownMenuItem<String?>(
                     value: null,
@@ -716,7 +709,6 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
                   controller: _rate,
                   decoration: InputDecoration(
                     labelText: '1 $currency = ? $base',
-                    border: const OutlineInputBorder(),
                   ),
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
@@ -727,10 +719,7 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
             const SizedBox(height: 16),
             TextField(
               controller: _notes,
-              decoration: const InputDecoration(
-                labelText: 'Notes',
-                border: OutlineInputBorder(),
-              ),
+              decoration: const InputDecoration(labelText: 'Notes'),
               maxLines: 3,
             ),
             if (_error != null)
