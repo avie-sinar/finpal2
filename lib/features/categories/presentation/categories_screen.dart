@@ -1,4 +1,5 @@
-import 'package:finance_planner/core/widgets/category_icons.dart';
+import 'package:finance_planner/core/widgets/list_widgets.dart';
+import 'package:finance_planner/core/widgets/menu_group.dart';
 import 'package:finance_planner/features/categories/data/category_repository.dart';
 import 'package:finance_planner/features/categories/domain/category.dart';
 import 'package:finance_planner/features/categories/presentation/category_editor_sheet.dart';
@@ -93,24 +94,28 @@ class _KindList extends StatelessWidget {
         if (!c.isSubcategory) c,
     ];
     if (topLevel.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Text(
-            'No ${kind.label.toLowerCase()} categories yet.',
-            style: Theme.of(context).textTheme.bodyLarge,
-          ),
-        ),
+      return EmptyState(
+        icon: Icons.category_outlined,
+        title: 'No ${kind.label.toLowerCase()} categories yet.',
       );
     }
     return ListView(
-      padding: const EdgeInsets.only(bottom: 96),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
       children: [
-        for (final parent in topLevel) ...[
-          _tile(context, parent, indent: false),
-          for (final child in ofKind.where((c) => c.parentId == parent.id))
-            _tile(context, child, indent: true),
-        ],
+        for (final parent in topLevel)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: MenuGroup(
+              dividerIndent: RowTile.dividerIndent,
+              children: [
+                _tile(context, parent, indent: false),
+                for (final child in ofKind.where(
+                  (c) => c.parentId == parent.id,
+                ))
+                  _tile(context, child, indent: true),
+              ],
+            ),
+          ),
       ],
     );
   }
@@ -120,14 +125,14 @@ class _KindList extends StatelessWidget {
     FinanceCategory category, {
     required bool indent,
   }) {
-    return ListTile(
-      contentPadding: EdgeInsets.only(left: indent ? 48 : 16, right: 16),
-      leading: CategoryAvatar(
+    return RowTile(
+      leftPadding: indent ? 40 : 16,
+      leading: CategoryTile(
         colorValue: category.colorValue,
         iconKey: category.iconKey,
         size: indent ? 32 : 40,
       ),
-      title: Text(category.name),
+      title: category.name,
       onTap: () => onTap(category),
     );
   }

@@ -125,6 +125,7 @@ class SectionCard extends StatelessWidget {
     this.subtitle,
     this.trailing,
     this.child,
+    this.onTap,
     super.key,
   });
 
@@ -134,12 +135,14 @@ class SectionCard extends StatelessWidget {
   final String? subtitle;
   final Widget? trailing;
   final Widget? child;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
     return AppCard(
+      onTap: onTap,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

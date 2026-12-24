@@ -1,3 +1,4 @@
+import 'package:finance_planner/core/theme/app_style.dart';
 import 'package:finance_planner/core/widgets/category_icons.dart';
 import 'package:finance_planner/core/widgets/menu_group.dart';
 import 'package:material_ui/material_ui.dart';
@@ -63,6 +64,7 @@ class RowTile extends StatelessWidget {
     this.subtitleColor,
     this.trailing,
     this.onTap,
+    this.leftPadding = 16,
     super.key,
   });
 
@@ -72,6 +74,9 @@ class RowTile extends StatelessWidget {
   final Color? subtitleColor;
   final Widget? trailing;
   final VoidCallback? onTap;
+
+  /// Extra room on the left, for rows nested under another row.
+  final double leftPadding;
 
   /// Where a [MenuGroup] divider should start for rows with a 40 px tile.
   static const double dividerIndent = 68;
@@ -83,7 +88,7 @@ class RowTile extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        padding: EdgeInsets.fromLTRB(leftPadding, 10, 16, 10),
         child: Row(
           children: [
             leading,
@@ -187,6 +192,34 @@ class EmptyState extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// The accent-coloured card at the top of a screen. Text on it should use
+/// `colorScheme.onPrimary`.
+class HeroSurface extends StatelessWidget {
+  const HeroSurface({required this.child, super.key});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(context.appStyle.radius),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            scheme.primary,
+            Color.lerp(scheme.primary, Colors.black, 0.28)!,
+          ],
+        ),
+      ),
+      child: child,
     );
   }
 }

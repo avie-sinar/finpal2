@@ -3,6 +3,8 @@ import 'package:finance_planner/core/dates/local_date.dart';
 import 'package:finance_planner/core/money/money.dart';
 import 'package:finance_planner/core/widgets/app_card.dart';
 import 'package:finance_planner/core/widgets/feedback.dart';
+import 'package:finance_planner/core/widgets/list_widgets.dart';
+import 'package:finance_planner/core/widgets/menu_group.dart';
 import 'package:finance_planner/core/widgets/money_text.dart';
 import 'package:finance_planner/core/widgets/month_switcher.dart';
 import 'package:finance_planner/features/commitments/presentation/commitment_format.dart';
@@ -65,7 +67,7 @@ class PlannerScreen extends ConsumerWidget {
         v.figures.items.isEmpty;
     return [
       PlanSummaryCard(view: v),
-      const SizedBox(height: 12),
+      const SizedBox(height: 16),
       if (empty)
         Padding(
           padding: const EdgeInsets.only(bottom: 12),
@@ -86,11 +88,9 @@ class PlannerScreen extends ConsumerWidget {
           ),
         ),
       _FiguresCard(view: v),
-      const SizedBox(height: 12),
       _CommitmentsCard(view: v),
-      const SizedBox(height: 12),
       _ItemsCard(view: v),
-      const SizedBox(height: 12),
+      const SizedBox(height: 16),
       PlanVsActualCard(view: v),
     ];
   }
@@ -121,49 +121,57 @@ class PlanSummaryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = view.summary;
     final text = Theme.of(context).textTheme;
-    return AppCard(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              s.isOverPlanned ? 'Over planned by' : 'Left to spend',
-              style: text.labelLarge,
+    final onHero = Theme.of(context).colorScheme.onPrimary;
+    final soft = onHero.withValues(alpha: 0.78);
+    Widget row(String label, int minor) => Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Flexible(
+            child: Text(label, style: text.bodyMedium?.copyWith(color: soft)),
+          ),
+          MoneyText(
+            _money(view, minor),
+            style: text.bodyMedium?.copyWith(
+              color: onHero,
+              fontWeight: FontWeight.w600,
             ),
-            MoneyText(
-              _money(view, s.leftMinor.abs()),
-              tone: s.isOverPlanned ? MoneyTone.expense : MoneyTone.neutral,
-              style: text.headlineSmall,
+          ),
+        ],
+      ),
+    );
+    return HeroSurface(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            s.isOverPlanned ? 'Over planned by' : 'Left to spend',
+            style: text.bodyMedium?.copyWith(color: soft),
+          ),
+          const SizedBox(height: 2),
+          MoneyText(
+            _money(view, s.leftMinor.abs()),
+            style: text.headlineMedium?.copyWith(
+              color: onHero,
+              fontWeight: FontWeight.w700,
             ),
-            const SizedBox(height: 8),
-            _row(context, 'Income', MoneyText(_money(view, s.incomeMinor))),
-            _row(
-              context,
-              'Commitments still to pay',
-              MoneyText(_money(view, s.commitmentsMinor)),
-            ),
-            _row(
-              context,
-              'Planned expenses',
-              MoneyText(_money(view, s.plannedMinor)),
-            ),
-            _row(
-              context,
-              'Savings and investments',
-              MoneyText(_money(view, s.targetsMinor)),
-            ),
-            if (s.excludedCommitments > 0)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(
-                  '${s.excludedCommitments} commitment(s) in another currency '
-                  'are not counted.',
-                  style: text.bodySmall,
-                ),
+          ),
+          const SizedBox(height: 12),
+          row('Income', s.incomeMinor),
+          row('Commitments still to pay', s.commitmentsMinor),
+          row('Planned expenses', s.plannedMinor),
+          row('Savings and investments', s.targetsMinor),
+          if (s.excludedCommitments > 0)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Text(
+                '${s.excludedCommitments} commitment(s) in another currency '
+                'are not counted.',
+                style: text.bodySmall?.copyWith(color: soft),
               ),
-          ],
-        ),
+            ),
+        ],
       ),
     );
   }
@@ -177,43 +185,32 @@ class _FiguresCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final f = view.figures;
-    return AppCard(
+    final scheme = Theme.of(context).colorScheme;
+    return SectionCard(
+      icon: Icons.tune,
+      color: const Color(0xFF3B82F6),
+      title: 'Income and targets',
+      trailing: Icon(Icons.edit_outlined, size: 18, color: scheme.outline),
       onTap: () => showFiguresSheet(context, view),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Income and targets',
-                    style: Theme.of(context).textTheme.titleSmall,
-                  ),
-                ),
-                const Icon(Icons.edit_outlined, size: 18),
-              ],
-            ),
-            const SizedBox(height: 8),
-            _row(context, 'Salary', MoneyText(_money(view, f.salaryMinor))),
-            _row(
-              context,
-              'Extra income',
-              MoneyText(_money(view, f.extraIncomeMinor)),
-            ),
-            _row(
-              context,
-              'Savings target',
-              MoneyText(_money(view, f.savingsTargetMinor)),
-            ),
-            _row(
-              context,
-              'Investment target',
-              MoneyText(_money(view, f.investmentTargetMinor)),
-            ),
-          ],
-        ),
+      child: Column(
+        children: [
+          _row(context, 'Salary', MoneyText(_money(view, f.salaryMinor))),
+          _row(
+            context,
+            'Extra income',
+            MoneyText(_money(view, f.extraIncomeMinor)),
+          ),
+          _row(
+            context,
+            'Savings target',
+            MoneyText(_money(view, f.savingsTargetMinor)),
+          ),
+          _row(
+            context,
+            'Investment target',
+            MoneyText(_money(view, f.investmentTargetMinor)),
+          ),
+        ],
       ),
     );
   }
@@ -227,35 +224,48 @@ class _CommitmentsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return AppCard(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Commitments due', style: text.titleSmall),
-            const SizedBox(height: 4),
-            if (view.commitments.isEmpty)
-              Text('Nothing left to pay this month.', style: text.bodySmall),
-            for (final c in view.commitments)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                dense: true,
-                title: Text(c.name),
-                subtitle: Text(
-                  c.inDefaultCurrency
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SectionHeader(title: 'Commitments due'),
+        if (view.commitments.isEmpty)
+          AppCard(
+            child: Text(
+              'Nothing left to pay this month.',
+              style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+            ),
+          )
+        else
+          MenuGroup(
+            dividerIndent: RowTile.dividerIndent,
+            children: [
+              for (final c in view.commitments)
+                RowTile(
+                  leading: const IconTile(
+                    icon: Icons.event_outlined,
+                    color: Color(0xFFF59E0B),
+                    size: 40,
+                  ),
+                  title: c.name,
+                  subtitle: c.inDefaultCurrency
                       ? formatShortDate(c.dueDate)
                       : '${formatShortDate(c.dueDate)} · other currency, '
                             'not counted',
+                  trailing: c.inDefaultCurrency
+                      ? MoneyText(
+                          _money(view, c.outstandingMinor),
+                          style: text.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        )
+                      : null,
+                  onTap: () =>
+                      context.push(AppRoutes.commitment(c.commitmentId)),
                 ),
-                trailing: c.inDefaultCurrency
-                    ? MoneyText(_money(view, c.outstandingMinor))
-                    : null,
-                onTap: () => context.push(AppRoutes.commitment(c.commitmentId)),
-              ),
-          ],
-        ),
-      ),
+            ],
+          ),
+      ],
     );
   }
 }
@@ -268,36 +278,50 @@ class _ItemsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return AppCard(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Planned expenses', style: text.titleSmall),
-            const SizedBox(height: 4),
-            if (view.figures.items.isEmpty)
-              Text(
-                'Add what you expect to spend besides commitments, such as '
-                'groceries or fuel.',
-                style: text.bodySmall,
-              ),
-            for (final item in view.figures.items)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                dense: true,
-                title: Text(item.name),
-                trailing: MoneyText(_money(view, item.amountMinor)),
-                onTap: () => showItemSheet(context, view, item: item),
-              ),
-            TextButton.icon(
-              onPressed: () => showItemSheet(context, view),
-              icon: const Icon(Icons.add),
-              label: const Text('Add planned expense'),
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SectionHeader(title: 'Planned expenses'),
+        if (view.figures.items.isEmpty)
+          AppCard(
+            child: Text(
+              'Add what you expect to spend besides commitments, such as '
+              'groceries or fuel.',
+              style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
             ),
-          ],
+          )
+        else
+          MenuGroup(
+            dividerIndent: RowTile.dividerIndent,
+            children: [
+              for (final item in view.figures.items)
+                RowTile(
+                  leading: IconTile(
+                    icon: Icons.shopping_basket_outlined,
+                    color: scheme.primary,
+                    size: 40,
+                  ),
+                  title: item.name,
+                  trailing: MoneyText(
+                    _money(view, item.amountMinor),
+                    style: text.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  onTap: () => showItemSheet(context, view, item: item),
+                ),
+            ],
+          ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: () => showItemSheet(context, view),
+            icon: const Icon(Icons.add),
+            label: const Text('Add planned expense'),
+          ),
         ),
-      ),
+      ],
     );
   }
 }
@@ -310,63 +334,62 @@ class PlanVsActualCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
     final s = view.summary;
     final plannedSpending =
         s.commitmentsMinor + view.paidCommitmentsMinor + s.plannedMinor;
     final spendVar = view.comparison.spendingVarianceMinor;
     final incomeVar = view.comparison.incomeVarianceMinor;
-    return AppCard(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Plan against what happened', style: text.titleSmall),
-            const SizedBox(height: 8),
-            _row(
-              context,
-              'Income: planned',
-              MoneyText(_money(view, s.incomeMinor)),
+    return SectionCard(
+      icon: Icons.compare_arrows,
+      color: const Color(0xFFA855F7),
+      title: 'Plan against what happened',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _row(
+            context,
+            'Income: planned',
+            MoneyText(_money(view, s.incomeMinor)),
+          ),
+          _row(
+            context,
+            'Income: actual',
+            MoneyText(_money(view, view.actualIncomeMinor)),
+          ),
+          _row(
+            context,
+            'Spending: planned',
+            MoneyText(_money(view, plannedSpending)),
+          ),
+          _row(
+            context,
+            'Spending: actual',
+            MoneyText(_money(view, view.actualSpentMinor)),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            _sentence(
+              spendVar,
+              under: 'Spending is under plan by',
+              over: 'Spending is over plan by',
+              even: 'Spending matches the plan.',
+              view: view,
             ),
-            _row(
-              context,
-              'Income: actual',
-              MoneyText(_money(view, view.actualIncomeMinor)),
+            style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+          ),
+          Text(
+            _sentence(
+              incomeVar,
+              under: 'Income is below plan by',
+              over: 'Income is above plan by',
+              even: 'Income matches the plan.',
+              view: view,
+              positiveIsOver: true,
             ),
-            _row(
-              context,
-              'Spending: planned',
-              MoneyText(_money(view, plannedSpending)),
-            ),
-            _row(
-              context,
-              'Spending: actual',
-              MoneyText(_money(view, view.actualSpentMinor)),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              _sentence(
-                spendVar,
-                under: 'Spending is under plan by',
-                over: 'Spending is over plan by',
-                even: 'Spending matches the plan.',
-                view: view,
-              ),
-              style: text.bodySmall,
-            ),
-            Text(
-              _sentence(
-                incomeVar,
-                under: 'Income is below plan by',
-                over: 'Income is above plan by',
-                even: 'Income matches the plan.',
-                view: view,
-                positiveIsOver: true,
-              ),
-              style: text.bodySmall,
-            ),
-          ],
-        ),
+            style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+          ),
+        ],
       ),
     );
   }
