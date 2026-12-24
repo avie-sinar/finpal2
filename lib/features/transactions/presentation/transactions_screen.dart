@@ -1,6 +1,8 @@
 import 'package:finance_planner/app/router/app_router.dart';
 import 'package:finance_planner/core/dates/local_date.dart';
 import 'package:finance_planner/core/widgets/feedback.dart';
+import 'package:finance_planner/core/widgets/list_widgets.dart';
+import 'package:finance_planner/core/widgets/menu_group.dart';
 import 'package:finance_planner/features/transactions/data/transaction_providers.dart';
 import 'package:finance_planner/features/transactions/data/transaction_repository.dart';
 import 'package:finance_planner/features/transactions/domain/ledger_transaction.dart';
@@ -56,7 +58,6 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
   Widget build(BuildContext context) {
     final filter = ref.watch(transactionFilterProvider);
     final transactions = ref.watch(transactionListProvider);
-    final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
       appBar: AppBar(
@@ -107,48 +108,25 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
             child: Row(
               children: [
-                Icon(
-                  Icons.calendar_month_outlined,
-                  size: 18,
-                  color: scheme.outline,
+                _InfoChip(
+                  icon: Icons.calendar_month_outlined,
+                  label: describePeriod(filter),
                 ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    describePeriod(filter),
-                    style: Theme.of(context).textTheme.labelLarge,
+                if (filter.scopeLabel != null) ...[
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: _InfoChip(
+                      icon: Icons.filter_alt_outlined,
+                      label: 'Showing ${filter.scopeLabel}',
+                      onClear: () => ref
+                          .read(transactionFilterProvider.notifier)
+                          .set(filter.copyWith(clearScope: true)),
+                    ),
                   ),
-                ),
+                ],
               ],
             ),
           ),
-          if (filter.scopeLabel != null)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 8, 4),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.filter_alt_outlined,
-                    size: 18,
-                    color: scheme.outline,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'Showing ${filter.scopeLabel}',
-                      style: Theme.of(context).textTheme.labelLarge,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: () => ref
-                        .read(transactionFilterProvider.notifier)
-                        .set(filter.copyWith(clearScope: true)),
-                    child: const Text('Clear'),
-                  ),
-                ],
-              ),
-            ),
           Expanded(
             child: transactions.when(
               loading: () => const Center(child: CircularProgressIndicator()),
@@ -170,6 +148,53 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
   }
 }
 
+class _InfoChip extends StatelessWidget {
+  const _InfoChip({required this.icon, required this.label, this.onClear});
+
+  final IconData icon;
+  final String label;
+  final VoidCallback? onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.primary.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(12, 6, onClear == null ? 12 : 4, 6),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 16, color: scheme.primary),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                label,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(
+                  context,
+                ).textTheme.labelLarge?.copyWith(color: scheme.primary),
+              ),
+            ),
+            if (onClear != null)
+              InkWell(
+                onTap: onClear,
+                borderRadius: BorderRadius.circular(12),
+                child: const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                  child: Text('Clear'),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _EmptyState extends StatelessWidget {
   const _EmptyState({required this.filtered});
 
@@ -177,32 +202,18 @@ class _EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.receipt_long_outlined, size: 48, color: scheme.outline),
-            const SizedBox(height: 16),
-            Text(
-              filtered
-                  ? 'Nothing matches your search or filters.'
-                  : 'No transactions in this period.',
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.titleMedium,
+    return EmptyState(
+      icon: Icons.receipt_long_outlined,
+      title: filtered
+          ? 'Nothing matches your search or filters.'
+          : 'No transactions in this period.',
+      action: filtered
+          ? null
+          : FilledButton.icon(
+              onPressed: () => context.push(AppRoutes.addTransaction),
+              icon: const Icon(Icons.add),
+              label: const Text('Add a transaction'),
             ),
-            const SizedBox(height: 16),
-            if (!filtered)
-              FilledButton.icon(
-                onPressed: () => context.push(AppRoutes.addTransaction),
-                icon: const Icon(Icons.add),
-                label: const Text('Add a transaction'),
-              ),
-          ],
-        ),
-      ),
     );
   }
 }
@@ -222,45 +233,53 @@ class _TransactionList extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final today = DateTime.now();
     final scheme = Theme.of(context).colorScheme;
-    final children = <Widget>[];
-    DateTime? currentDay;
+
+    // Group the (already date-ordered) rows into one card per day.
+    final days = <DateTime, List<LedgerTransaction>>{};
     for (final tx in items) {
-      if (currentDay != tx.occurredOn) {
-        currentDay = tx.occurredOn;
-        children.add(
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-            child: Text(
-              formatDayHeading(tx.occurredOn, today: today),
-              style: Theme.of(
-                context,
-              ).textTheme.titleSmall?.copyWith(color: scheme.outline),
-            ),
+      days.putIfAbsent(tx.occurredOn, () => []).add(tx);
+    }
+
+    final children = <Widget>[];
+    for (final entry in days.entries) {
+      children
+        ..add(
+          SectionHeader(
+            title: formatDayHeading(entry.key, today: today),
+            padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
+          ),
+        )
+        ..add(
+          MenuGroup(
+            dividerIndent: RowTile.dividerIndent,
+            children: [
+              for (final tx in entry.value)
+                Dismissible(
+                  key: ValueKey(tx.id),
+                  direction: DismissDirection.endToStart,
+                  background: Container(
+                    color: scheme.errorContainer,
+                    alignment: Alignment.centerRight,
+                    padding: const EdgeInsets.only(right: 24),
+                    child: Icon(
+                      Icons.delete_outline,
+                      color: scheme.onErrorContainer,
+                    ),
+                  ),
+                  onDismissed: (_) => onDelete(tx),
+                  child: TransactionTile(
+                    transaction: tx,
+                    onTap: () => context.push(AppRoutes.editTransaction(tx.id)),
+                  ),
+                ),
+            ],
           ),
         );
-      }
-      children.add(
-        Dismissible(
-          key: ValueKey(tx.id),
-          direction: DismissDirection.endToStart,
-          background: Container(
-            color: scheme.errorContainer,
-            alignment: Alignment.centerRight,
-            padding: const EdgeInsets.only(right: 24),
-            child: Icon(Icons.delete_outline, color: scheme.onErrorContainer),
-          ),
-          onDismissed: (_) => onDelete(tx),
-          child: TransactionTile(
-            transaction: tx,
-            onTap: () => context.push(AppRoutes.editTransaction(tx.id)),
-          ),
-        ),
-      );
     }
     if (items.length >= limit) {
       children.add(
         Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.only(top: 16),
           child: OutlinedButton(
             onPressed: ref.read(transactionFilterProvider.notifier).loadMore,
             child: const Text('Show older transactions'),
@@ -269,7 +288,7 @@ class _TransactionList extends ConsumerWidget {
       );
     }
     return ListView(
-      padding: const EdgeInsets.only(bottom: 96),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
       children: children,
     );
   }

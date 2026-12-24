@@ -4,15 +4,18 @@ import 'package:material_ui/material_ui.dart';
 
 /// A card holding rows, with a thin line between them.
 class MenuGroup extends StatelessWidget {
-  const MenuGroup({required this.children, super.key});
+  const MenuGroup({required this.children, this.dividerIndent = 72, super.key});
 
   final List<Widget> children;
+
+  /// How far the line between rows is inset from the left edge.
+  final double dividerIndent;
 
   @override
   Widget build(BuildContext context) {
     final divider = Divider(
       height: 1,
-      indent: 72,
+      indent: dividerIndent,
       color: Theme.of(context).colorScheme.outlineVariant,
     );
     return AppCard(
