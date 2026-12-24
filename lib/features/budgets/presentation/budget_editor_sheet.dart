@@ -151,6 +151,7 @@ class _BudgetEditorSheetState extends ConsumerState<BudgetEditorSheet> {
               if (!editing)
                 DropdownButtonFormField<String>(
                   initialValue: _categoryId,
+                  isExpanded: true,
                   decoration: InputDecoration(
                     labelText: 'Category',
                     errorText: _categoryError,
