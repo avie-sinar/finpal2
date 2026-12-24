@@ -1,3 +1,4 @@
+import 'package:finance_planner/core/errors/result.dart';
 import 'package:finance_planner/core/widgets/category_icons.dart';
 import 'package:finance_planner/core/widgets/feedback.dart';
 import 'package:finance_planner/features/categories/data/category_repository.dart';
@@ -23,6 +24,8 @@ class _CategoryEditorSheetState extends ConsumerState<CategoryEditorSheet> {
   String? _iconKey;
   int? _color;
   String? _error;
+  String? _nameError;
+  String? _parentError;
   bool _busy = false;
 
   bool get _editing => widget.category != null;
@@ -43,10 +46,31 @@ class _CategoryEditorSheetState extends ConsumerState<CategoryEditorSheet> {
     super.dispose();
   }
 
+  /// Puts a failure under the field it is about, or at the bottom if it is
+  /// not about one.
+  void _showFailure(Failure failure) {
+    _busy = false;
+    final message = failure.message;
+    final lower = message.toLowerCase();
+    if (failure is ValidationFailure || failure is ConflictFailure) {
+      if (lower.contains('parent') || lower.contains('subcategor')) {
+        _parentError = message;
+      } else {
+        _nameError = message;
+      }
+    } else if (failure is NotFoundFailure && lower.contains('parent')) {
+      _parentError = message;
+    } else {
+      _error = message;
+    }
+  }
+
   Future<void> _save() async {
     setState(() {
       _busy = true;
       _error = null;
+      _nameError = null;
+      _parentError = null;
     });
     final repository = ref.read(categoryRepositoryProvider);
     final result = _editing
@@ -67,10 +91,7 @@ class _CategoryEditorSheetState extends ConsumerState<CategoryEditorSheet> {
     if (!mounted) return;
     result.when(
       ok: (_) => Navigator.of(context).pop(),
-      err: (failure) => setState(() {
-        _busy = false;
-        _error = failure.message;
-      }),
+      err: (failure) => setState(() => _showFailure(failure)),
     );
   }
 
@@ -136,14 +157,21 @@ class _CategoryEditorSheetState extends ConsumerState<CategoryEditorSheet> {
               autofocus: !_editing,
               textCapitalization: TextCapitalization.sentences,
               maxLength: 80,
-              decoration: const InputDecoration(labelText: 'Name'),
+              onChanged: (_) => setState(() => _nameError = null),
+              decoration: InputDecoration(
+                errorText: _nameError,
+                labelText: 'Name',
+              ),
             ),
             if (!hasChildren && parents.isNotEmpty) ...[
               const SizedBox(height: 8),
               DropdownButtonFormField<String?>(
                 key: ValueKey('parent-$_parentId'),
                 initialValue: _parentId,
-                decoration: const InputDecoration(labelText: 'Inside'),
+                decoration: InputDecoration(
+                  labelText: 'Inside',
+                  errorText: _parentError,
+                ),
                 items: [
                   const DropdownMenuItem<String?>(
                     value: null,
@@ -155,7 +183,10 @@ class _CategoryEditorSheetState extends ConsumerState<CategoryEditorSheet> {
                       child: Text(parent.name),
                     ),
                 ],
-                onChanged: (value) => setState(() => _parentId = value),
+                onChanged: (value) => setState(() {
+                  _parentId = value;
+                  _parentError = null;
+                }),
               ),
             ],
             const SizedBox(height: 16),

@@ -28,6 +28,8 @@ class _BudgetEditorSheetState extends ConsumerState<BudgetEditorSheet> {
   late bool _thisMonthOnly;
   bool _busy = false;
   String? _error;
+  String? _categoryError;
+  String? _amountError;
 
   BudgetMonthView get _view => widget.view;
   bool get _hasOverride => _view.overrides.containsKey(widget.categoryId);
@@ -57,17 +59,20 @@ class _BudgetEditorSheetState extends ConsumerState<BudgetEditorSheet> {
   Future<void> _save() async {
     final id = _categoryId;
     final minor = parseMinorUnits(_amount.text, _view.currencyCode);
-    if (id == null) {
-      setState(() => _error = 'Choose a category');
-      return;
-    }
-    if (minor == null) {
-      setState(() => _error = 'Enter an amount, for example 500.00');
+    if (id == null || minor == null) {
+      setState(() {
+        _categoryError = id == null ? 'Choose a category' : null;
+        _amountError = minor == null
+            ? 'Enter an amount, for example 500.00'
+            : null;
+      });
       return;
     }
     setState(() {
       _busy = true;
       _error = null;
+      _categoryError = null;
+      _amountError = null;
     });
     final repo = ref.read(budgetRepositoryProvider);
     final result = await repo.setLimit(
@@ -85,7 +90,14 @@ class _BudgetEditorSheetState extends ConsumerState<BudgetEditorSheet> {
     if (text != null) {
       setState(() {
         _busy = false;
-        _error = text;
+        final lower = text.toLowerCase();
+        if (lower.contains('limit')) {
+          _amountError = text;
+        } else if (lower.contains('categor')) {
+          _categoryError = text;
+        } else {
+          _error = text;
+        }
       });
       return;
     }
@@ -139,7 +151,10 @@ class _BudgetEditorSheetState extends ConsumerState<BudgetEditorSheet> {
               if (!editing)
                 DropdownButtonFormField<String>(
                   initialValue: _categoryId,
-                  decoration: const InputDecoration(labelText: 'Category'),
+                  decoration: InputDecoration(
+                    labelText: 'Category',
+                    errorText: _categoryError,
+                  ),
                   items: [
                     for (final c in choices)
                       DropdownMenuItem(
@@ -162,7 +177,10 @@ class _BudgetEditorSheetState extends ConsumerState<BudgetEditorSheet> {
                         ),
                       ),
                   ],
-                  onChanged: (value) => setState(() => _categoryId = value),
+                  onChanged: (value) => setState(() {
+                    _categoryId = value;
+                    _categoryError = null;
+                  }),
                 ),
               if (!editing) const SizedBox(height: 12),
               TextField(
@@ -171,7 +189,9 @@ class _BudgetEditorSheetState extends ConsumerState<BudgetEditorSheet> {
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
+                onChanged: (_) => setState(() => _amountError = null),
                 decoration: InputDecoration(
+                  errorText: _amountError,
                   labelText: 'Limit (${_view.currencyCode})',
                 ),
               ),

@@ -355,7 +355,7 @@ void main() {
       final env = await _pump(tester, session: _session());
       await tester.enterText(_field('Total (MYR)'), 'abc');
       await _save(tester);
-      expect(find.text('Total is not a valid amount'), findsOneWidget);
+      expect(find.text('Not a valid amount'), findsOneWidget);
       expect(env.saver.documents, isEmpty);
     });
 
@@ -372,7 +372,7 @@ void main() {
       expect(find.byTooltip('Remove item'), findsNWidgets(2));
       await _save(tester);
       // The new row has no price yet (item 2 now).
-      expect(find.text('Item 2 needs a price'), findsOneWidget);
+      expect(find.text('Enter a price'), findsOneWidget);
       expect(env.saver.documents, isEmpty);
     });
 

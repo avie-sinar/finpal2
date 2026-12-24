@@ -1,5 +1,6 @@
 import 'package:finance_planner/core/dates/local_date.dart';
 import 'package:finance_planner/core/money/money.dart';
+import 'package:finance_planner/core/widgets/field_errors.dart';
 import 'package:finance_planner/features/documents/data/document_providers.dart';
 import 'package:finance_planner/features/documents/domain/document_models.dart';
 import 'package:flutter/services.dart';
@@ -27,6 +28,7 @@ class _DocumentEditorSheetState extends ConsumerState<DocumentEditorSheet> {
   late DocumentKind _kind;
   DateTime? _date;
   String? _error;
+  String? _amountsError;
   bool _busy = false;
 
   String get _currency => widget.document.currencyCode;
@@ -86,12 +88,13 @@ class _DocumentEditorSheetState extends ConsumerState<DocumentEditorSheet> {
       tax = _amount(_tax.text);
       total = _amount(_total.text);
     } on FormatException {
-      setState(() => _error = 'Enter amounts as plain positive numbers');
+      setState(() => _amountsError = 'Enter amounts as plain positive numbers');
       return;
     }
     setState(() {
       _busy = true;
       _error = null;
+      _amountsError = null;
     });
     final d = widget.document;
     final result = await ref
@@ -188,11 +191,13 @@ class _DocumentEditorSheetState extends ConsumerState<DocumentEditorSheet> {
                           decimal: true,
                         ),
                         inputFormatters: amountFormatters,
+                        onChanged: (_) => setState(() => _amountsError = null),
                       ),
                     ),
                   ),
               ],
             ),
+            FieldErrorText(_amountsError),
             TextField(
               controller: _notes,
               decoration: const InputDecoration(labelText: 'Notes'),

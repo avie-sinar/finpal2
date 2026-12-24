@@ -44,6 +44,7 @@ class _FiguresSheetState extends ConsumerState<FiguresSheet> {
   late final TextEditingController _savings;
   late final TextEditingController _investment;
   String? _error;
+  final _badFields = <TextEditingController>{};
   bool _busy = false;
 
   String get _currency => widget.view.currencyCode;
@@ -82,12 +83,20 @@ class _FiguresSheetState extends ConsumerState<FiguresSheet> {
   Future<void> _save() async {
     final values = [_salary, _extra, _savings, _investment].map(_read).toList();
     if (values.any((v) => v == null)) {
-      setState(() => _error = 'Enter amounts like 500.00, or leave blank');
+      setState(() {
+        _badFields
+          ..clear()
+          ..addAll([
+            for (final c in [_salary, _extra, _savings, _investment])
+              if (_read(c) == null) c,
+          ]);
+      });
       return;
     }
     setState(() {
       _busy = true;
       _error = null;
+      _badFields.clear();
     });
     final result = await ref
         .read(planRepositoryProvider)
@@ -115,7 +124,13 @@ class _FiguresSheetState extends ConsumerState<FiguresSheet> {
     child: TextField(
       controller: c,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
-      decoration: InputDecoration(labelText: '$label ($_currency)'),
+      onChanged: (_) => setState(() => _badFields.remove(c)),
+      decoration: InputDecoration(
+        labelText: '$label ($_currency)',
+        errorText: _badFields.contains(c)
+            ? 'Enter an amount like 500.00, or leave blank'
+            : null,
+      ),
     ),
   );
 
@@ -159,6 +174,7 @@ class _ItemSheetState extends ConsumerState<ItemSheet> {
   late final TextEditingController _name;
   late final TextEditingController _amount;
   String? _error;
+  String? _amountError;
   bool _busy = false;
 
   String get _currency => widget.view.currencyCode;
@@ -182,12 +198,13 @@ class _ItemSheetState extends ConsumerState<ItemSheet> {
   Future<void> _save() async {
     final minor = parseMinorUnits(_amount.text, _currency);
     if (minor == null) {
-      setState(() => _error = 'Enter an amount, for example 80.00');
+      setState(() => _amountError = 'Enter an amount, for example 80.00');
       return;
     }
     setState(() {
       _busy = true;
       _error = null;
+      _amountError = null;
     });
     final repo = ref.read(planRepositoryProvider);
     final item = widget.item;
@@ -240,7 +257,11 @@ class _ItemSheetState extends ConsumerState<ItemSheet> {
       TextField(
         controller: _amount,
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
-        decoration: InputDecoration(labelText: 'Amount ($_currency)'),
+        onChanged: (_) => setState(() => _amountError = null),
+        decoration: InputDecoration(
+          labelText: 'Amount ($_currency)',
+          errorText: _amountError,
+        ),
       ),
       if (_error != null)
         Padding(

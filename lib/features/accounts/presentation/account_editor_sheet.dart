@@ -1,3 +1,4 @@
+import 'package:finance_planner/core/errors/result.dart';
 import 'package:finance_planner/core/money/currencies.dart';
 import 'package:finance_planner/core/money/money.dart';
 import 'package:finance_planner/core/widgets/feedback.dart';
@@ -23,6 +24,8 @@ class _AccountEditorSheetState extends ConsumerState<AccountEditorSheet> {
   late AccountType _type;
   String? _currency;
   String? _error;
+  String? _openingError;
+  String? _nameError;
   bool _busy = false;
 
   bool get _editing => widget.account != null;
@@ -55,12 +58,16 @@ class _AccountEditorSheetState extends ConsumerState<AccountEditorSheet> {
           ? 0
           : Money.parse(_opening.text, currencyCode: currency).minorUnits;
     } on FormatException {
-      setState(() => _error = 'Enter the opening balance as a plain number');
+      setState(
+        () => _openingError = 'Enter the opening balance as a plain number',
+      );
       return;
     }
     setState(() {
       _busy = true;
       _error = null;
+      _openingError = null;
+      _nameError = null;
     });
     final repository = ref.read(accountRepositoryProvider);
     final result = _editing
@@ -82,7 +89,12 @@ class _AccountEditorSheetState extends ConsumerState<AccountEditorSheet> {
       ok: (_) => Navigator.of(context).pop(),
       err: (failure) => setState(() {
         _busy = false;
-        _error = failure.message;
+        // A name that is empty, too long or already used belongs to the field.
+        if (failure is ValidationFailure || failure is ConflictFailure) {
+          _nameError = failure.message;
+        } else {
+          _error = failure.message;
+        }
       }),
     );
   }
@@ -144,7 +156,11 @@ class _AccountEditorSheetState extends ConsumerState<AccountEditorSheet> {
               autofocus: !_editing,
               textCapitalization: TextCapitalization.words,
               maxLength: 80,
-              decoration: const InputDecoration(labelText: 'Name'),
+              onChanged: (_) => setState(() => _nameError = null),
+              decoration: InputDecoration(
+                errorText: _nameError,
+                labelText: 'Name',
+              ),
             ),
             const SizedBox(height: 8),
             DropdownButtonFormField<AccountType>(
@@ -182,7 +198,9 @@ class _AccountEditorSheetState extends ConsumerState<AccountEditorSheet> {
                 decimal: true,
                 signed: true,
               ),
+              onChanged: (_) => setState(() => _openingError = null),
               decoration: InputDecoration(
+                errorText: _openingError,
                 labelText: 'Opening balance ($currency)',
                 helperText: 'Use a minus sign for money owed, such as a card',
               ),

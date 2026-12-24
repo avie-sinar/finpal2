@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:finance_planner/core/dates/local_date.dart';
 import 'package:finance_planner/core/money/money.dart';
+import 'package:finance_planner/core/widgets/field_errors.dart';
 import 'package:finance_planner/core/widgets/form_section.dart';
 import 'package:finance_planner/features/accounts/data/account_repository.dart';
 import 'package:finance_planner/features/accounts/domain/finance_account.dart';
@@ -66,6 +67,10 @@ class _CommitmentFormScreenState extends ConsumerState<CommitmentFormScreen> {
   bool _notFound = false;
   bool _busy = false;
   String? _error;
+  final _fieldErrors = FieldErrors();
+
+  /// The fields that can show a message, top to bottom.
+  static const _fieldOrder = ['name', 'amount', 'interval', 'endDate', 'count'];
 
   bool get _editing => widget.commitmentId != null;
 
@@ -143,24 +148,20 @@ class _CommitmentFormScreenState extends ConsumerState<CommitmentFormScreen> {
     );
   }
 
-  /// Reads the form; returns null after setting [_error] when something
-  /// cannot be understood.
+  /// Reads the form; returns null after recording a message for every field
+  /// that cannot be understood.
   CommitmentInput? _buildInput(String currency) {
+    _fieldErrors.clear();
     final name = _name.text.trim();
-    if (name.isEmpty) {
-      _error = 'Enter a name';
-      return null;
-    }
-    final Money amount;
+    if (name.isEmpty) _fieldErrors['name'] = 'Enter a name';
+    Money? amount;
     try {
       amount = Money.parse(_amount.text, currencyCode: currency);
+      if (amount.minorUnits <= 0) {
+        _fieldErrors['amount'] = 'Enter an amount above zero';
+      }
     } on FormatException {
-      _error = 'Enter the amount as a number, like 150.00';
-      return null;
-    }
-    if (amount.minorUnits <= 0) {
-      _error = 'Enter an amount above zero';
-      return null;
+      _fieldErrors['amount'] = 'Enter the amount as a number, like 150.00';
     }
 
     final oneTime = _frequency == CommitmentFrequency.oneTime;
@@ -170,32 +171,36 @@ class _CommitmentFormScreenState extends ConsumerState<CommitmentFormScreen> {
       if (_endMode == _EndMode.afterCount) {
         count = int.tryParse(_count.text.trim());
         if (count == null || count < 1) {
-          _error = 'Enter how many payments, such as 12';
-          return null;
+          _fieldErrors['count'] = 'Enter how many payments, such as 12';
         }
       } else if (_endMode == _EndMode.onDate) {
         until = _endDate;
         if (until == null) {
-          _error = 'Choose the end date';
-          return null;
-        }
-        if (until.isBefore(_start)) {
-          _error = 'The end date cannot be before the start date';
-          return null;
+          _fieldErrors['endDate'] = 'Choose the end date';
+        } else if (until.isBefore(_start)) {
+          _fieldErrors['endDate'] =
+              'The end date cannot be before the start date';
         }
       }
     }
 
+    int? interval;
+    if (_frequency == CommitmentFrequency.custom) {
+      interval = int.tryParse(_interval.text.trim());
+      if (interval == null || interval < 1) {
+        _fieldErrors['interval'] = 'Enter how often it repeats, such as 2';
+      }
+    }
+    if (_fieldErrors.isNotEmpty || amount == null) {
+      _fieldErrors.scrollToFirst(_fieldOrder);
+      return null;
+    }
+
     final RecurrenceRule rule;
     if (_frequency == CommitmentFrequency.custom) {
-      final interval = int.tryParse(_interval.text.trim());
-      if (interval == null || interval < 1) {
-        _error = 'Enter how often it repeats, such as 2';
-        return null;
-      }
       rule = RecurrenceRule(
         unit: _customUnit,
-        interval: interval,
+        interval: interval!,
         occurrenceCount: count,
         untilDate: until == null ? null : formatIsoDate(until),
       );
@@ -227,7 +232,7 @@ class _CommitmentFormScreenState extends ConsumerState<CommitmentFormScreen> {
 
   Future<void> _save(String currency) async {
     if (_busy) return;
-    setState(() => _error = null);
+    _error = null;
     final input = _buildInput(currency);
     if (input == null) {
       setState(() {});
@@ -249,17 +254,40 @@ class _CommitmentFormScreenState extends ConsumerState<CommitmentFormScreen> {
       message = failureText(result);
     }
     if (!mounted) return;
-    if (message == null) {
+    final problem = message;
+    if (problem == null) {
       if (!_editing && _remind) {
         // Ask for notification permission once the first reminder exists.
         unawaited(ref.read(reminderServiceProvider).ensurePermission());
       }
       context.pop();
     } else {
-      setState(() {
-        _busy = false;
-        _error = message;
-      });
+      setState(() => _showFailure(problem));
+    }
+  }
+
+  /// Puts a failure from saving under the field it is about, or at the
+  /// bottom when it is not about one.
+  void _showFailure(String message) {
+    _busy = false;
+    final lower = message.toLowerCase();
+    String? field;
+    if (lower.contains('end date') || lower.contains('until date')) {
+      field = 'endDate';
+    } else if (lower.contains('amount')) {
+      field = 'amount';
+    } else if (lower.contains('name')) {
+      field = 'name';
+    } else if (lower.contains('category')) {
+      field = 'category';
+    } else if (lower.contains('account')) {
+      field = 'account';
+    }
+    if (field == null) {
+      _error = message;
+    } else {
+      _fieldErrors[field] = message;
+      _fieldErrors.scrollToFirst([field]);
     }
   }
 
@@ -311,318 +339,357 @@ class _CommitmentFormScreenState extends ConsumerState<CommitmentFormScreen> {
       appBar: AppBar(
         title: Text(_editing ? 'Edit commitment' : 'Add commitment'),
       ),
-      body: ListView(
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
-        children: [
-          if (_editing)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 16),
-              child: Text(
-                'Changes apply to due dates from today that are not paid '
-                'yet. Past and paid due dates stay as they are.',
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
-            ),
-          FormSection(
-            icon: Icons.badge_outlined,
-            color: const Color(0xFF3B82F6),
-            title: 'Basics',
-            children: [
-              TextField(
-                controller: _name,
-                textCapitalization: TextCapitalization.words,
-                maxLength: 120,
-                decoration: const InputDecoration(
-                  labelText: 'Name',
-                  hintText: 'Electricity, Car loan, Netflix',
-                  counterText: '',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (_editing)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: Text(
+                  'Changes apply to due dates from today that are not paid '
+                  'yet. Past and paid due dates stay as they are.',
+                  style: Theme.of(context).textTheme.bodyMedium,
                 ),
               ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: _amount,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
+            FormSection(
+              icon: Icons.badge_outlined,
+              color: const Color(0xFF3B82F6),
+              title: 'Basics',
+              children: [
+                TextField(
+                  key: _fieldErrors.keyFor('name'),
+                  controller: _name,
+                  textCapitalization: TextCapitalization.words,
+                  maxLength: 120,
+                  onChanged: (_) => setState(() => _fieldErrors.remove('name')),
+                  decoration: InputDecoration(
+                    labelText: 'Name',
+                    hintText: 'Electricity, Car loan, Netflix',
+                    counterText: '',
+                    errorText: _fieldErrors['name'],
+                  ),
                 ),
-                decoration: InputDecoration(
-                  labelText: 'Amount each time ($currency)',
-                ),
-              ),
-            ],
-          ),
-          FormSection(
-            icon: Icons.event_repeat,
-            color: const Color(0xFFA855F7),
-            title: 'Schedule',
-            children: [
-              DropdownButtonFormField<CommitmentFrequency>(
-                key: ValueKey('frequency-$_frequency'),
-                initialValue: _frequency,
-                decoration: const InputDecoration(labelText: 'Repeats'),
-                items: [
-                  for (final f in CommitmentFrequency.values)
-                    DropdownMenuItem(value: f, child: Text(f.label)),
-                ],
-                onChanged: (value) =>
-                    setState(() => _frequency = value ?? _frequency),
-              ),
-              if (_frequency == CommitmentFrequency.custom) ...[
                 const SizedBox(height: 16),
-                Row(
-                  children: [
-                    SizedBox(
-                      width: 96,
-                      child: TextField(
-                        controller: _interval,
-                        keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(labelText: 'Every'),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: DropdownButtonFormField<RecurrenceUnit>(
-                        key: ValueKey('unit-$_customUnit'),
-                        initialValue: _customUnit,
-                        decoration: const InputDecoration(),
-                        items: const [
-                          DropdownMenuItem(
-                            value: RecurrenceUnit.daily,
-                            child: Text('day(s)'),
-                          ),
-                          DropdownMenuItem(
-                            value: RecurrenceUnit.weekly,
-                            child: Text('week(s)'),
-                          ),
-                          DropdownMenuItem(
-                            value: RecurrenceUnit.monthly,
-                            child: Text('month(s)'),
-                          ),
-                          DropdownMenuItem(
-                            value: RecurrenceUnit.yearly,
-                            child: Text('year(s)'),
-                          ),
-                        ],
-                        onChanged: (value) =>
-                            setState(() => _customUnit = value ?? _customUnit),
-                      ),
-                    ),
-                  ],
+                TextField(
+                  key: _fieldErrors.keyFor('amount'),
+                  controller: _amount,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  onChanged: (_) =>
+                      setState(() => _fieldErrors.remove('amount')),
+                  decoration: InputDecoration(
+                    labelText: 'Amount each time ($currency)',
+                    errorText: _fieldErrors['amount'],
+                  ),
                 ),
               ],
-              const SizedBox(height: 8),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.calendar_today_outlined),
-                title: Text(formatShortDate(_start)),
-                subtitle: Text(oneTime ? 'Due date' : 'First due date'),
-                onTap: () async {
-                  final picked = await _pickDate(_start);
-                  if (picked != null) setState(() => _start = dateOnly(picked));
-                },
-              ),
-              if (!oneTime) ...[
-                DropdownButtonFormField<_EndMode>(
-                  key: ValueKey('end-$_endMode'),
-                  initialValue: _endMode,
-                  decoration: const InputDecoration(labelText: 'Ends'),
-                  items: const [
-                    DropdownMenuItem(
-                      value: _EndMode.never,
-                      child: Text('Never'),
-                    ),
-                    DropdownMenuItem(
-                      value: _EndMode.onDate,
-                      child: Text('On a date'),
-                    ),
-                    DropdownMenuItem(
-                      value: _EndMode.afterCount,
-                      child: Text('After a number of payments'),
-                    ),
+            ),
+            FormSection(
+              icon: Icons.event_repeat,
+              color: const Color(0xFFA855F7),
+              title: 'Schedule',
+              children: [
+                DropdownButtonFormField<CommitmentFrequency>(
+                  key: ValueKey('frequency-$_frequency'),
+                  initialValue: _frequency,
+                  decoration: const InputDecoration(labelText: 'Repeats'),
+                  items: [
+                    for (final f in CommitmentFrequency.values)
+                      DropdownMenuItem(value: f, child: Text(f.label)),
                   ],
                   onChanged: (value) =>
-                      setState(() => _endMode = value ?? _endMode),
+                      setState(() => _frequency = value ?? _frequency),
                 ),
-                if (_endMode == _EndMode.onDate)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.event_busy_outlined),
-                    title: Text(
-                      _endDate == null
-                          ? 'Choose a date'
-                          : formatShortDate(_endDate!),
-                    ),
-                    subtitle: const Text('Last day it can fall due'),
-                    onTap: () async {
-                      final picked = await _pickDate(_endDate ?? _start);
-                      if (picked != null) {
-                        setState(() => _endDate = dateOnly(picked));
-                      }
-                    },
-                  ),
-                if (_endMode == _EndMode.afterCount) ...[
+                if (_frequency == CommitmentFrequency.custom) ...[
                   const SizedBox(height: 16),
-                  TextField(
-                    controller: _count,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                      labelText: 'Number of payments',
-                    ),
+                  Row(
+                    key: _fieldErrors.keyFor('interval'),
+                    children: [
+                      SizedBox(
+                        width: 96,
+                        child: TextField(
+                          controller: _interval,
+                          keyboardType: TextInputType.number,
+                          onChanged: (_) =>
+                              setState(() => _fieldErrors.remove('interval')),
+                          decoration: const InputDecoration(labelText: 'Every'),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: DropdownButtonFormField<RecurrenceUnit>(
+                          key: ValueKey('unit-$_customUnit'),
+                          initialValue: _customUnit,
+                          decoration: const InputDecoration(),
+                          items: const [
+                            DropdownMenuItem(
+                              value: RecurrenceUnit.daily,
+                              child: Text('day(s)'),
+                            ),
+                            DropdownMenuItem(
+                              value: RecurrenceUnit.weekly,
+                              child: Text('week(s)'),
+                            ),
+                            DropdownMenuItem(
+                              value: RecurrenceUnit.monthly,
+                              child: Text('month(s)'),
+                            ),
+                            DropdownMenuItem(
+                              value: RecurrenceUnit.yearly,
+                              child: Text('year(s)'),
+                            ),
+                          ],
+                          onChanged: (value) => setState(
+                            () => _customUnit = value ?? _customUnit,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
+                  FieldErrorText(_fieldErrors['interval']),
+                ],
+                const SizedBox(height: 8),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.calendar_today_outlined),
+                  title: Text(formatShortDate(_start)),
+                  subtitle: Text(oneTime ? 'Due date' : 'First due date'),
+                  onTap: () async {
+                    final picked = await _pickDate(_start);
+                    if (picked != null) {
+                      setState(() => _start = dateOnly(picked));
+                    }
+                  },
+                ),
+                if (!oneTime) ...[
+                  DropdownButtonFormField<_EndMode>(
+                    key: ValueKey('end-$_endMode'),
+                    initialValue: _endMode,
+                    decoration: const InputDecoration(labelText: 'Ends'),
+                    items: const [
+                      DropdownMenuItem(
+                        value: _EndMode.never,
+                        child: Text('Never'),
+                      ),
+                      DropdownMenuItem(
+                        value: _EndMode.onDate,
+                        child: Text('On a date'),
+                      ),
+                      DropdownMenuItem(
+                        value: _EndMode.afterCount,
+                        child: Text('After a number of payments'),
+                      ),
+                    ],
+                    onChanged: (value) =>
+                        setState(() => _endMode = value ?? _endMode),
+                  ),
+                  if (_endMode == _EndMode.onDate)
+                    ListTile(
+                      key: _fieldErrors.keyFor('endDate'),
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.event_busy_outlined),
+                      title: Text(
+                        _endDate == null
+                            ? 'Choose a date'
+                            : formatShortDate(_endDate!),
+                      ),
+                      subtitle: const Text('Last day it can fall due'),
+                      onTap: () async {
+                        final picked = await _pickDate(_endDate ?? _start);
+                        if (picked != null) {
+                          setState(() {
+                            _endDate = dateOnly(picked);
+                            _fieldErrors.remove('endDate');
+                          });
+                        }
+                      },
+                    ),
+                  if (_endMode == _EndMode.onDate)
+                    FieldErrorText(_fieldErrors['endDate']),
+                  if (_endMode == _EndMode.afterCount) ...[
+                    const SizedBox(height: 16),
+                    TextField(
+                      key: _fieldErrors.keyFor('count'),
+                      controller: _count,
+                      keyboardType: TextInputType.number,
+                      onChanged: (_) =>
+                          setState(() => _fieldErrors.remove('count')),
+                      decoration: InputDecoration(
+                        labelText: 'Number of payments',
+                        errorText: _fieldErrors['count'],
+                      ),
+                    ),
+                  ],
                 ],
               ],
-            ],
-          ),
-          FormSection(
-            icon: Icons.payments_outlined,
-            color: const Color(0xFF22C55E),
-            title: 'Payment details',
-            children: [
-              if (accounts.isEmpty)
-                const Text('No accounts yet. You can still add one later.')
-              else
+            ),
+            FormSection(
+              icon: Icons.payments_outlined,
+              color: const Color(0xFF22C55E),
+              title: 'Payment details',
+              children: [
+                if (accounts.isEmpty)
+                  const Text('No accounts yet. You can still add one later.')
+                else
+                  DropdownButtonFormField<String?>(
+                    key: ValueKey('account-$_accountId-${accounts.length}'),
+                    initialValue: _accountId,
+                    decoration: InputDecoration(
+                      errorText: _fieldErrors['account'],
+                      labelText: 'Pay from (optional)',
+                      helperText:
+                          'Sets the currency. You can pick another when paying.',
+                    ),
+                    items: [
+                      const DropdownMenuItem<String?>(
+                        value: null,
+                        child: Text('Choose when paying'),
+                      ),
+                      for (final item in accounts)
+                        DropdownMenuItem<String?>(
+                          value: item.id,
+                          child: Text('${item.name} (${item.currencyCode})'),
+                        ),
+                    ],
+                    onChanged: (value) => setState(() {
+                      _accountId = value;
+                      _fieldErrors.remove('account');
+                    }),
+                  ),
+                const SizedBox(height: 16),
                 DropdownButtonFormField<String?>(
-                  key: ValueKey('account-$_accountId-${accounts.length}'),
-                  initialValue: _accountId,
-                  decoration: const InputDecoration(
-                    labelText: 'Pay from (optional)',
-                    helperText:
-                        'Sets the currency. You can pick another when paying.',
+                  key: ValueKey('category-$validCategory'),
+                  initialValue: validCategory,
+                  decoration: InputDecoration(
+                    labelText: 'Category',
+                    errorText: _fieldErrors['category'],
                   ),
                   items: [
                     const DropdownMenuItem<String?>(
                       value: null,
-                      child: Text('Choose when paying'),
+                      child: Text('No category'),
                     ),
-                    for (final item in accounts)
+                    for (final category in categoryOptions)
                       DropdownMenuItem<String?>(
-                        value: item.id,
-                        child: Text('${item.name} (${item.currencyCode})'),
+                        value: category.id,
+                        child: Text(category.name),
                       ),
                   ],
-                  onChanged: (value) => setState(() => _accountId = value),
+                  onChanged: (value) => setState(() {
+                    _categoryId = value;
+                    _fieldErrors.remove('category');
+                  }),
                 ),
-              const SizedBox(height: 16),
-              DropdownButtonFormField<String?>(
-                key: ValueKey('category-$validCategory'),
-                initialValue: validCategory,
-                decoration: const InputDecoration(labelText: 'Category'),
-                items: [
-                  const DropdownMenuItem<String?>(
-                    value: null,
-                    child: Text('No category'),
-                  ),
-                  for (final category in categoryOptions)
-                    DropdownMenuItem<String?>(
-                      value: category.id,
-                      child: Text(category.name),
-                    ),
-                ],
-                onChanged: (value) => setState(() => _categoryId = value),
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: _provider,
-                textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(
-                  labelText: 'Provider (optional)',
-                ),
-              ),
-              const SizedBox(height: 16),
-              DropdownButtonFormField<String?>(
-                key: ValueKey('method-$_paymentMethod'),
-                initialValue: _paymentMethod,
-                decoration: const InputDecoration(labelText: 'Payment method'),
-                items: [
-                  const DropdownMenuItem<String?>(
-                    value: null,
-                    child: Text('Not set'),
-                  ),
-                  for (final method in _paymentMethods)
-                    DropdownMenuItem<String?>(
-                      value: method,
-                      child: Text(method),
-                    ),
-                ],
-                onChanged: (value) => setState(() => _paymentMethod = value),
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: _notes,
-                textCapitalization: TextCapitalization.sentences,
-                maxLines: 3,
-                minLines: 1,
-                decoration: const InputDecoration(
-                  labelText: 'Notes (optional)',
-                ),
-              ),
-            ],
-          ),
-          FormSection(
-            icon: Icons.notifications_outlined,
-            color: const Color(0xFFF59E0B),
-            title: 'Reminders',
-            children: [
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Remind me'),
-                subtitle: const Text(
-                  'Notifications before and on the due dates',
-                ),
-                value: _remind,
-                onChanged: (value) => setState(() => _remind = value),
-              ),
-              if (_remind)
-                DropdownButtonFormField<int?>(
-                  key: ValueKey('lead-$_leadOverride'),
-                  initialValue: _leadOverride,
+                const SizedBox(height: 16),
+                TextField(
+                  controller: _provider,
+                  textCapitalization: TextCapitalization.words,
                   decoration: const InputDecoration(
-                    labelText: 'Early reminder',
+                    labelText: 'Provider (optional)',
                   ),
-                  items: const [
-                    DropdownMenuItem<int?>(
-                      value: null,
-                      child: Text('Use my default'),
-                    ),
-                    DropdownMenuItem<int?>(value: 0, child: Text('None')),
-                    DropdownMenuItem<int?>(
-                      value: 1,
-                      child: Text('1 day before'),
-                    ),
-                    DropdownMenuItem<int?>(
-                      value: 2,
-                      child: Text('2 days before'),
-                    ),
-                    DropdownMenuItem<int?>(
-                      value: 3,
-                      child: Text('3 days before'),
-                    ),
-                    DropdownMenuItem<int?>(
-                      value: 5,
-                      child: Text('5 days before'),
-                    ),
-                    DropdownMenuItem<int?>(
-                      value: 7,
-                      child: Text('7 days before'),
-                    ),
-                    DropdownMenuItem<int?>(
-                      value: 14,
-                      child: Text('14 days before'),
-                    ),
-                  ],
-                  onChanged: (value) => setState(() => _leadOverride = value),
                 ),
+                const SizedBox(height: 16),
+                DropdownButtonFormField<String?>(
+                  key: ValueKey('method-$_paymentMethod'),
+                  initialValue: _paymentMethod,
+                  decoration: const InputDecoration(
+                    labelText: 'Payment method',
+                  ),
+                  items: [
+                    const DropdownMenuItem<String?>(
+                      value: null,
+                      child: Text('Not set'),
+                    ),
+                    for (final method in _paymentMethods)
+                      DropdownMenuItem<String?>(
+                        value: method,
+                        child: Text(method),
+                      ),
+                  ],
+                  onChanged: (value) => setState(() => _paymentMethod = value),
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: _notes,
+                  textCapitalization: TextCapitalization.sentences,
+                  maxLines: 3,
+                  minLines: 1,
+                  decoration: const InputDecoration(
+                    labelText: 'Notes (optional)',
+                  ),
+                ),
+              ],
+            ),
+            FormSection(
+              icon: Icons.notifications_outlined,
+              color: const Color(0xFFF59E0B),
+              title: 'Reminders',
+              children: [
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Remind me'),
+                  subtitle: const Text(
+                    'Notifications before and on the due dates',
+                  ),
+                  value: _remind,
+                  onChanged: (value) => setState(() => _remind = value),
+                ),
+                if (_remind)
+                  DropdownButtonFormField<int?>(
+                    key: ValueKey('lead-$_leadOverride'),
+                    initialValue: _leadOverride,
+                    decoration: const InputDecoration(
+                      labelText: 'Early reminder',
+                    ),
+                    items: const [
+                      DropdownMenuItem<int?>(
+                        value: null,
+                        child: Text('Use my default'),
+                      ),
+                      DropdownMenuItem<int?>(value: 0, child: Text('None')),
+                      DropdownMenuItem<int?>(
+                        value: 1,
+                        child: Text('1 day before'),
+                      ),
+                      DropdownMenuItem<int?>(
+                        value: 2,
+                        child: Text('2 days before'),
+                      ),
+                      DropdownMenuItem<int?>(
+                        value: 3,
+                        child: Text('3 days before'),
+                      ),
+                      DropdownMenuItem<int?>(
+                        value: 5,
+                        child: Text('5 days before'),
+                      ),
+                      DropdownMenuItem<int?>(
+                        value: 7,
+                        child: Text('7 days before'),
+                      ),
+                      DropdownMenuItem<int?>(
+                        value: 14,
+                        child: Text('14 days before'),
+                      ),
+                    ],
+                    onChanged: (value) => setState(() => _leadOverride = value),
+                  ),
+              ],
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: 16),
+              Text(_error!, style: TextStyle(color: scheme.error)),
             ],
-          ),
-          if (_error != null) ...[
-            const SizedBox(height: 16),
-            Text(_error!, style: TextStyle(color: scheme.error)),
+            const SizedBox(height: 24),
+            FilledButton(
+              onPressed: _busy ? null : () => _save(currency),
+              child: Text(_busy ? 'Saving...' : 'Save'),
+            ),
           ],
-          const SizedBox(height: 24),
-          FilledButton(
-            onPressed: _busy ? null : () => _save(currency),
-            child: Text(_busy ? 'Saving...' : 'Save'),
-          ),
-        ],
+        ),
       ),
     );
   }

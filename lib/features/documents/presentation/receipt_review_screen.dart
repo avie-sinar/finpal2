@@ -6,6 +6,7 @@ import 'package:finance_planner/core/money/exchange_rate.dart';
 import 'package:finance_planner/core/money/money.dart';
 import 'package:finance_planner/core/money/quantity.dart';
 import 'package:finance_planner/core/widgets/feedback.dart';
+import 'package:finance_planner/core/widgets/field_errors.dart';
 import 'package:finance_planner/features/accounts/data/account_repository.dart';
 import 'package:finance_planner/features/accounts/domain/finance_account.dart';
 import 'package:finance_planner/features/categories/data/category_repository.dart';
@@ -86,6 +87,7 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
   String? _rateCurrency;
   bool _busy = false;
   String? _error;
+  final _fieldErrors = FieldErrors();
 
   @override
   void didChangeDependencies() {
@@ -165,15 +167,15 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
     });
   }
 
-  /// Builds the draft from the form, or sets [_error] and returns null.
-  ReceiptDraft? _readForm(String currency) {
-    String? problem;
-    int? amount(TextEditingController c, String label) {
+  /// Builds the draft from the form, recording a message for each field that
+  /// cannot be understood. The caller checks [_fieldErrors] before using it.
+  ReceiptDraft _readForm(String currency) {
+    int? amount(TextEditingController c, String field) {
       if (c.text.trim().isEmpty) return null;
       try {
         return Money.parse(c.text, currencyCode: currency).minorUnits;
       } on FormatException {
-        problem ??= '$label is not a valid amount';
+        _fieldErrors[field] = 'Not a valid amount';
         return null;
       }
     }
@@ -182,16 +184,20 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
     for (var i = 0; i < _items.length; i++) {
       final row = _items[i];
       final n = i + 1;
-      final price = amount(row.price, 'Item $n price');
-      final discount = amount(row.discount, 'Item $n discount') ?? 0;
+      final price = amount(row.price, 'item$n.price');
+      final discount = amount(row.discount, 'item$n.discount') ?? 0;
       int? quantity;
       try {
         quantity = parseQuantityMilli(row.quantity.text);
       } on FormatException {
-        problem ??= 'Item $n needs a quantity such as 1 or 0.5';
+        _fieldErrors['item$n.quantity'] = 'Use a number such as 1 or 0.5';
       }
-      if (price == null) problem ??= 'Item $n needs a price';
-      if (row.name.text.trim().isEmpty) problem ??= 'Item $n needs a name';
+      if (price == null && _fieldErrors['item$n.price'] == null) {
+        _fieldErrors['item$n.price'] = 'Enter a price';
+      }
+      if (row.name.text.trim().isEmpty) {
+        _fieldErrors['item$n.name'] = 'Enter a name';
+      }
       if (price != null && quantity != null) {
         items.add(
           DraftItem(
@@ -204,28 +210,23 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
       }
     }
 
-    final draft = ReceiptDraft(
+    return ReceiptDraft(
       kind: _kind,
       currencyCode: currency,
       merchant: _merchant.text,
       date: _date,
       documentNumber: _number.text,
-      subtotalMinor: amount(_subtotal, 'Subtotal'),
-      taxMinor: amount(_tax, 'Tax'),
-      serviceChargeMinor: amount(_service, 'Service charge'),
-      roundingMinor: amount(_rounding, 'Rounding'),
-      totalMinor: amount(_total, 'Total'),
+      subtotalMinor: amount(_subtotal, 'subtotal'),
+      taxMinor: amount(_tax, 'tax'),
+      serviceChargeMinor: amount(_service, 'service'),
+      roundingMinor: amount(_rounding, 'rounding'),
+      totalMinor: amount(_total, 'total'),
       paymentMethod: _payment,
       items: items,
       notes: _notes.text,
       ocrStatus: _session.ocrStatus,
       ocrConfidence: _session.draft.ocrConfidence,
     );
-    if (problem != null) {
-      setState(() => _error = problem);
-      return null;
-    }
-    return draft;
   }
 
   Future<bool> _confirmDuplicates(List<DuplicateMatch> matches) async {
@@ -266,20 +267,18 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
   }
 
   Future<void> _save(List<FinanceAccount> accounts, String base) async {
-    setState(() => _error = null);
+    _error = null;
+    _fieldErrors.clear();
     FinanceAccount? account;
     for (final a in accounts) {
       if (a.id == _accountId) account = a;
     }
     if (_createTransaction && account == null) {
-      setState(
-        () => _error = 'Choose an account, or turn off "Record as expense"',
-      );
-      return;
+      _fieldErrors['account'] =
+          'Choose an account, or turn off "Record as expense"';
     }
     final currency = account?.currencyCode ?? base;
     final draft = _readForm(currency);
-    if (draft == null) return;
 
     int? rateMicro;
     if (_createTransaction && currency != base) {
@@ -290,9 +289,27 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
           to: base,
         );
       } on FormatException catch (e) {
-        setState(() => _error = e.message);
-        return;
+        _fieldErrors['rate'] = e.message;
       }
+    }
+    if (_fieldErrors.isNotEmpty) {
+      setState(() {});
+      _fieldErrors.scrollToFirst([
+        'subtotal',
+        'tax',
+        'service',
+        'rounding',
+        'total',
+        for (var i = 1; i <= _items.length; i++) ...[
+          'item$i.name',
+          'item$i.quantity',
+          'item$i.price',
+          'item$i.discount',
+        ],
+        'account',
+        'rate',
+      ]);
+      return;
     }
 
     setState(() => _busy = true);
@@ -355,10 +372,15 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
     if (mounted) context.pop();
   }
 
-  InputDecoration _decoration(String label, {DraftField? field}) {
+  InputDecoration _decoration(
+    String label, {
+    DraftField? field,
+    String? errorText,
+  }) {
     final flagged = field != null && _session.check.contains(field);
     return InputDecoration(
       labelText: label,
+      errorText: errorText,
       helperText: flagged ? 'Please check' : null,
       suffixIcon: flagged
           ? Icon(
@@ -373,11 +395,18 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
     TextEditingController c,
     String label,
     String currency, {
+    required String errorKey,
     DraftField? field,
   }) {
     return TextField(
+      key: _fieldErrors.keyFor(errorKey),
       controller: c,
-      decoration: _decoration('$label ($currency)', field: field),
+      onChanged: (_) => setState(() => _fieldErrors.remove(errorKey)),
+      decoration: _decoration(
+        '$label ($currency)',
+        field: field,
+        errorText: _fieldErrors[errorKey],
+      ),
       keyboardType: const TextInputType.numberWithOptions(
         decimal: true,
         signed: true,
@@ -440,299 +469,376 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
       },
       child: Scaffold(
         appBar: AppBar(title: const Text('Review receipt')),
-        body: ListView(
+        body: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
-          children: [
-            SizedBox(
-              height: 120,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                children: [
-                  for (final page in _session.pages)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: InkWell(
-                        onTap: () => showDialog<void>(
-                          context: context,
-                          builder: (_) => Dialog(
-                            child: InteractiveViewer(
-                              child: Image.file(File(page.tempPath)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(
+                height: 120,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  children: [
+                    for (final page in _session.pages)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: InkWell(
+                          onTap: () => showDialog<void>(
+                            context: context,
+                            builder: (_) => Dialog(
+                              child: InteractiveViewer(
+                                child: Image.file(File(page.tempPath)),
+                              ),
+                            ),
+                          ),
+                          child: Image.file(
+                            File(page.tempPath),
+                            height: 120,
+                            errorBuilder: (context, error, stack) => const Icon(
+                              Icons.broken_image_outlined,
+                              size: 48,
                             ),
                           ),
                         ),
-                        child: Image.file(
-                          File(page.tempPath),
-                          height: 120,
-                          errorBuilder: (context, error, stack) =>
-                              const Icon(Icons.broken_image_outlined, size: 48),
-                        ),
                       ),
+                  ],
+                ),
+              ),
+              for (final warning in _session.warnings)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    warning,
+                    style: TextStyle(color: scheme.tertiary),
+                  ),
+                ),
+              const SizedBox(height: 16),
+              Wrap(
+                spacing: 8,
+                children: [
+                  for (final kind in DocumentKind.values)
+                    ChoiceChip(
+                      label: Text(kind.label),
+                      selected: _kind == kind,
+                      onSelected: (_) => setState(() => _kind = kind),
                     ),
                 ],
               ),
-            ),
-            for (final warning in _session.warnings)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(warning, style: TextStyle(color: scheme.tertiary)),
+              const SizedBox(height: 16),
+              TextField(
+                controller: _merchant,
+                decoration: _decoration('Merchant', field: DraftField.merchant),
+                textCapitalization: TextCapitalization.words,
               ),
-            const SizedBox(height: 16),
-            Wrap(
-              spacing: 8,
-              children: [
-                for (final kind in DocumentKind.values)
-                  ChoiceChip(
-                    label: Text(kind.label),
-                    selected: _kind == kind,
-                    onSelected: (_) => setState(() => _kind = kind),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: _merchant,
-              decoration: _decoration('Merchant', field: DraftField.merchant),
-              textCapitalization: TextCapitalization.words,
-            ),
-            const SizedBox(height: 16),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.calendar_today_outlined),
-              title: Text(_date == null ? 'Not read' : formatShortDate(_date!)),
-              subtitle: Text(
-                _session.check.contains(DraftField.date)
-                    ? 'Date (please check)'
-                    : 'Date',
-              ),
-              onTap: _pickDate,
-            ),
-            TextField(
-              controller: _number,
-              decoration: _decoration(
-                'Document number',
-                field: DraftField.documentNumber,
-              ),
-            ),
-            const SizedBox(height: 16),
-            _amountField(
-              _subtotal,
-              'Subtotal',
-              currency,
-              field: DraftField.subtotal,
-            ),
-            const SizedBox(height: 12),
-            _amountField(_tax, 'Tax', currency, field: DraftField.tax),
-            const SizedBox(height: 12),
-            _amountField(
-              _service,
-              'Service charge',
-              currency,
-              field: DraftField.serviceCharge,
-            ),
-            const SizedBox(height: 12),
-            _amountField(
-              _rounding,
-              'Rounding',
-              currency,
-              field: DraftField.rounding,
-            ),
-            const SizedBox(height: 12),
-            _amountField(_total, 'Total', currency, field: DraftField.total),
-            const SizedBox(height: 16),
-            DropdownButtonFormField<String?>(
-              key: ValueKey('payment-$_payment'),
-              initialValue: _payment,
-              decoration: _decoration(
-                'Payment method',
-                field: DraftField.paymentMethod,
-              ),
-              items: [
-                const DropdownMenuItem<String?>(
-                  value: null,
-                  child: Text('Not set'),
+              const SizedBox(height: 16),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.calendar_today_outlined),
+                title: Text(
+                  _date == null ? 'Not read' : formatShortDate(_date!),
                 ),
-                for (final m in _paymentMethods)
-                  DropdownMenuItem<String?>(value: m, child: Text(m)),
-              ],
-              onChanged: (v) => setState(() => _payment = v),
-            ),
-            const SizedBox(height: 24),
-            Row(
-              children: [
-                Text('Items', style: Theme.of(context).textTheme.titleMedium),
-                if (_session.check.contains(DraftField.items))
-                  const Padding(
-                    padding: EdgeInsets.only(left: 8),
-                    child: Text('(suggestions, please check)'),
-                  ),
-              ],
-            ),
-            for (var i = 0; i < _items.length; i++)
-              Card(
-                margin: const EdgeInsets.only(top: 8),
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Column(
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: TextField(
-                              controller: _items[i].name,
-                              decoration: const InputDecoration(
-                                labelText: 'Item',
-                              ),
-                            ),
-                          ),
-                          IconButton(
-                            icon: const Icon(Icons.close),
-                            tooltip: 'Remove item',
-                            onPressed: () => setState(() {
-                              _items.removeAt(i).dispose();
-                            }),
-                          ),
-                        ],
-                      ),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: TextField(
-                              controller: _items[i].quantity,
-                              decoration: const InputDecoration(
-                                labelText: 'Qty',
-                              ),
-                              keyboardType:
-                                  const TextInputType.numberWithOptions(
-                                    decimal: true,
-                                  ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: TextField(
-                              controller: _items[i].price,
-                              decoration: const InputDecoration(
-                                labelText: 'Price',
-                              ),
-                              keyboardType:
-                                  const TextInputType.numberWithOptions(
-                                    decimal: true,
-                                  ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: TextField(
-                              controller: _items[i].discount,
-                              decoration: const InputDecoration(
-                                labelText: 'Discount',
-                              ),
-                              keyboardType:
-                                  const TextInputType.numberWithOptions(
-                                    decimal: true,
-                                  ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
+                subtitle: Text(
+                  _session.check.contains(DraftField.date)
+                      ? 'Date (please check)'
+                      : 'Date',
+                ),
+                onTap: _pickDate,
+              ),
+              TextField(
+                controller: _number,
+                decoration: _decoration(
+                  'Document number',
+                  field: DraftField.documentNumber,
                 ),
               ),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                onPressed: () => setState(
-                  () => _items.add(
-                    _ItemRow(
-                      const DraftItem(
-                        name: '',
-                        quantityMilli: 1000,
-                        unitPriceMinor: 0,
-                      ),
-                    )..price.clear(),
-                  ),
-                ),
-                icon: const Icon(Icons.add),
-                label: const Text('Add item'),
+              const SizedBox(height: 16),
+              _amountField(
+                _subtotal,
+                'Subtotal',
+                currency,
+                errorKey: 'subtotal',
+                field: DraftField.subtotal,
               ),
-            ),
-            const Divider(height: 32),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Record as expense'),
-              subtitle: const Text('Creates a transaction with this receipt'),
-              value: _createTransaction,
-              onChanged: (v) => setState(() => _createTransaction = v),
-            ),
-            if (_createTransaction) ...[
-              if (accounts.isEmpty)
-                Text(
-                  'Create an account first (More > Accounts).',
-                  style: TextStyle(color: scheme.error),
-                )
-              else
-                DropdownButtonFormField<String>(
-                  key: ValueKey('account-$_accountId-${accounts.length}'),
-                  initialValue: _accountId,
-                  decoration: const InputDecoration(labelText: 'Account'),
-                  items: [
-                    for (final a in accounts)
-                      DropdownMenuItem(
-                        value: a.id,
-                        child: Text('${a.name} (${a.currencyCode})'),
-                      ),
-                  ],
-                  onChanged: (v) => setState(() => _accountId = v),
-                ),
+              const SizedBox(height: 12),
+              _amountField(
+                _tax,
+                'Tax',
+                currency,
+                errorKey: 'tax',
+                field: DraftField.tax,
+              ),
+              const SizedBox(height: 12),
+              _amountField(
+                _service,
+                'Service charge',
+                currency,
+                errorKey: 'service',
+                field: DraftField.serviceCharge,
+              ),
+              const SizedBox(height: 12),
+              _amountField(
+                _rounding,
+                'Rounding',
+                currency,
+                errorKey: 'rounding',
+                field: DraftField.rounding,
+              ),
+              const SizedBox(height: 12),
+              _amountField(
+                _total,
+                'Total',
+                currency,
+                errorKey: 'total',
+                field: DraftField.total,
+              ),
               const SizedBox(height: 16),
               DropdownButtonFormField<String?>(
-                key: ValueKey('category-$validCategory'),
-                initialValue: validCategory,
-                decoration: const InputDecoration(labelText: 'Category'),
+                key: ValueKey('payment-$_payment'),
+                initialValue: _payment,
+                decoration: _decoration(
+                  'Payment method',
+                  field: DraftField.paymentMethod,
+                ),
                 items: [
                   const DropdownMenuItem<String?>(
                     value: null,
-                    child: Text('No category'),
+                    child: Text('Not set'),
                   ),
-                  for (final o in categoryOptions)
-                    DropdownMenuItem<String?>(
-                      value: o.id,
-                      child: Text(o.label),
+                  for (final m in _paymentMethods)
+                    DropdownMenuItem<String?>(value: m, child: Text(m)),
+                ],
+                onChanged: (v) => setState(() => _payment = v),
+              ),
+              const SizedBox(height: 24),
+              Row(
+                children: [
+                  Text('Items', style: Theme.of(context).textTheme.titleMedium),
+                  if (_session.check.contains(DraftField.items))
+                    const Padding(
+                      padding: EdgeInsets.only(left: 8),
+                      child: Text('(suggestions, please check)'),
                     ),
                 ],
-                onChanged: (v) => setState(() => _categoryId = v),
               ),
-              if (foreign) ...[
-                const SizedBox(height: 16),
-                TextField(
-                  controller: _rate,
-                  decoration: InputDecoration(
-                    labelText: '1 $currency = ? $base',
-                  ),
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
+              for (var i = 0; i < _items.length; i++)
+                Card(
+                  margin: const EdgeInsets.only(top: 8),
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                key: _fieldErrors.keyFor('item${i + 1}.name'),
+                                controller: _items[i].name,
+                                onChanged: (_) => setState(
+                                  () =>
+                                      _fieldErrors.remove('item${i + 1}.name'),
+                                ),
+                                decoration: InputDecoration(
+                                  labelText: 'Item',
+                                  errorText: _fieldErrors['item${i + 1}.name'],
+                                ),
+                              ),
+                            ),
+                            IconButton(
+                              icon: const Icon(Icons.close),
+                              tooltip: 'Remove item',
+                              onPressed: () => setState(() {
+                                _items.removeAt(i).dispose();
+                              }),
+                            ),
+                          ],
+                        ),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                key: _fieldErrors.keyFor(
+                                  'item${i + 1}.quantity',
+                                ),
+                                controller: _items[i].quantity,
+                                onChanged: (_) => setState(
+                                  () => _fieldErrors.remove(
+                                    'item${i + 1}.quantity',
+                                  ),
+                                ),
+                                decoration: InputDecoration(
+                                  labelText: 'Qty',
+                                  errorText:
+                                      _fieldErrors['item${i + 1}.quantity'],
+                                  errorMaxLines: 3,
+                                ),
+                                keyboardType:
+                                    const TextInputType.numberWithOptions(
+                                      decimal: true,
+                                    ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: TextField(
+                                key: _fieldErrors.keyFor('item${i + 1}.price'),
+                                controller: _items[i].price,
+                                onChanged: (_) => setState(
+                                  () =>
+                                      _fieldErrors.remove('item${i + 1}.price'),
+                                ),
+                                decoration: InputDecoration(
+                                  labelText: 'Price',
+                                  errorText: _fieldErrors['item${i + 1}.price'],
+                                  errorMaxLines: 3,
+                                ),
+                                keyboardType:
+                                    const TextInputType.numberWithOptions(
+                                      decimal: true,
+                                    ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: TextField(
+                                key: _fieldErrors.keyFor(
+                                  'item${i + 1}.discount',
+                                ),
+                                controller: _items[i].discount,
+                                onChanged: (_) => setState(
+                                  () => _fieldErrors.remove(
+                                    'item${i + 1}.discount',
+                                  ),
+                                ),
+                                decoration: InputDecoration(
+                                  labelText: 'Discount',
+                                  errorText:
+                                      _fieldErrors['item${i + 1}.discount'],
+                                  errorMaxLines: 3,
+                                ),
+                                keyboardType:
+                                    const TextInputType.numberWithOptions(
+                                      decimal: true,
+                                    ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ],
-            ],
-            const SizedBox(height: 16),
-            TextField(
-              controller: _notes,
-              decoration: const InputDecoration(labelText: 'Notes'),
-              maxLines: 3,
-            ),
-            if (_error != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: Text(_error!, style: TextStyle(color: scheme.error)),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: () => setState(
+                    () => _items.add(
+                      _ItemRow(
+                        const DraftItem(
+                          name: '',
+                          quantityMilli: 1000,
+                          unitPriceMinor: 0,
+                        ),
+                      )..price.clear(),
+                    ),
+                  ),
+                  icon: const Icon(Icons.add),
+                  label: const Text('Add item'),
+                ),
               ),
-            const SizedBox(height: 16),
-            FilledButton(
-              onPressed: _busy ? null : () => _save(accounts, base),
-              child: Text(_busy ? 'Saving...' : 'Save'),
-            ),
-          ],
+              const Divider(height: 32),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Record as expense'),
+                subtitle: const Text('Creates a transaction with this receipt'),
+                value: _createTransaction,
+                onChanged: (v) => setState(() => _createTransaction = v),
+              ),
+              if (_createTransaction) ...[
+                if (accounts.isEmpty)
+                  Column(
+                    key: _fieldErrors.keyFor('account'),
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Create an account first (More > Accounts).',
+                        style: TextStyle(color: scheme.error),
+                      ),
+                      FieldErrorText(_fieldErrors['account']),
+                    ],
+                  )
+                else
+                  DropdownButtonFormField<String>(
+                    key: ValueKey('account-$_accountId-${accounts.length}'),
+                    initialValue: _accountId,
+                    decoration: InputDecoration(
+                      labelText: 'Account',
+                      errorText: _fieldErrors['account'],
+                    ),
+                    items: [
+                      for (final a in accounts)
+                        DropdownMenuItem(
+                          value: a.id,
+                          child: Text('${a.name} (${a.currencyCode})'),
+                        ),
+                    ],
+                    onChanged: (v) => setState(() {
+                      _accountId = v;
+                      _fieldErrors.remove('account');
+                    }),
+                  ),
+                const SizedBox(height: 16),
+                DropdownButtonFormField<String?>(
+                  key: ValueKey('category-$validCategory'),
+                  initialValue: validCategory,
+                  decoration: const InputDecoration(labelText: 'Category'),
+                  items: [
+                    const DropdownMenuItem<String?>(
+                      value: null,
+                      child: Text('No category'),
+                    ),
+                    for (final o in categoryOptions)
+                      DropdownMenuItem<String?>(
+                        value: o.id,
+                        child: Text(o.label),
+                      ),
+                  ],
+                  onChanged: (v) => setState(() => _categoryId = v),
+                ),
+                if (foreign) ...[
+                  const SizedBox(height: 16),
+                  TextField(
+                    key: _fieldErrors.keyFor('rate'),
+                    controller: _rate,
+                    onChanged: (_) =>
+                        setState(() => _fieldErrors.remove('rate')),
+                    decoration: InputDecoration(
+                      labelText: '1 $currency = ? $base',
+                      errorText: _fieldErrors['rate'],
+                    ),
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                  ),
+                ],
+              ],
+              const SizedBox(height: 16),
+              TextField(
+                controller: _notes,
+                decoration: const InputDecoration(labelText: 'Notes'),
+                maxLines: 3,
+              ),
+              if (_error != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Text(_error!, style: TextStyle(color: scheme.error)),
+                ),
+              const SizedBox(height: 16),
+              FilledButton(
+                onPressed: _busy ? null : () => _save(accounts, base),
+                child: Text(_busy ? 'Saving...' : 'Save'),
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -25,6 +25,7 @@ class _PaySheetState extends ConsumerState<PaySheet> {
   String? _accountId;
   bool _busy = false;
   String? _error;
+  String? _amountError;
 
   String get _currency => widget.commitment.currencyCode;
 
@@ -65,16 +66,19 @@ class _PaySheetState extends ConsumerState<PaySheet> {
     try {
       amount = Money.parse(_amount.text, currencyCode: _currency);
     } on FormatException {
-      setState(() => _error = 'Enter the amount as a number, like 150.00');
+      setState(
+        () => _amountError = 'Enter the amount as a number, like 150.00',
+      );
       return;
     }
     if (amount.minorUnits <= 0) {
-      setState(() => _error = 'Enter an amount above zero');
+      setState(() => _amountError = 'Enter an amount above zero');
       return;
     }
     setState(() {
       _busy = true;
       _error = null;
+      _amountError = null;
     });
     final result = await ref
         .read(commitmentRepositoryProvider)
@@ -92,7 +96,11 @@ class _PaySheetState extends ConsumerState<PaySheet> {
       ok: (_) => Navigator.of(context).pop(true),
       err: (failure) => setState(() {
         _busy = false;
-        _error = failure.message;
+        if (failure.message.toLowerCase().contains('amount')) {
+          _amountError = failure.message;
+        } else {
+          _error = failure.message;
+        }
       }),
     );
   }
@@ -136,7 +144,9 @@ class _PaySheetState extends ConsumerState<PaySheet> {
               keyboardType: const TextInputType.numberWithOptions(
                 decimal: true,
               ),
+              onChanged: (_) => setState(() => _amountError = null),
               decoration: InputDecoration(
+                errorText: _amountError,
                 labelText: 'Amount ($_currency)',
                 helperText: widget.schedule.paidMinor > 0
                     ? 'Part of this due date is already paid'

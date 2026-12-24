@@ -25,7 +25,8 @@ class _PasswordDialogState extends State<_PasswordDialog> {
   final _password = TextEditingController();
   final _again = TextEditingController();
   bool _hidden = true;
-  String? _error;
+  String? _passwordError;
+  String? _againError;
 
   @override
   void dispose() {
@@ -36,18 +37,22 @@ class _PasswordDialogState extends State<_PasswordDialog> {
 
   void _submit() {
     final text = _password.text;
+    setState(() {
+      _passwordError = null;
+      _againError = null;
+    });
     if (widget.confirm) {
       final problem = validateBackupPassword(text);
       if (problem != null) {
-        setState(() => _error = problem);
+        setState(() => _passwordError = problem);
         return;
       }
       if (text != _again.text) {
-        setState(() => _error = 'The two passwords are not the same.');
+        setState(() => _againError = 'The two passwords are not the same.');
         return;
       }
     } else if (text.isEmpty) {
-      setState(() => _error = 'Enter the password.');
+      setState(() => _passwordError = 'Enter the password.');
       return;
     }
     Navigator.of(context).pop(text);
@@ -78,7 +83,10 @@ class _PasswordDialogState extends State<_PasswordDialog> {
               autofocus: true,
               autocorrect: false,
               enableSuggestions: false,
+              onChanged: (_) => setState(() => _passwordError = null),
               decoration: InputDecoration(
+                errorText: _passwordError,
+                errorMaxLines: 3,
                 labelText: 'Password',
                 suffixIcon: IconButton(
                   tooltip: _hidden ? 'Show password' : 'Hide password',
@@ -99,18 +107,14 @@ class _PasswordDialogState extends State<_PasswordDialog> {
                 obscureText: _hidden,
                 autocorrect: false,
                 enableSuggestions: false,
-                decoration: const InputDecoration(labelText: 'Password again'),
+                onChanged: (_) => setState(() => _againError = null),
+                decoration: InputDecoration(
+                  labelText: 'Password again',
+                  errorText: _againError,
+                ),
                 onSubmitted: (_) => _submit(),
               ),
             ],
-            if (_error != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(
-                  _error!,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
-                ),
-              ),
           ],
         ),
       ),
