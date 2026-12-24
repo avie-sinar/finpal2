@@ -91,8 +91,12 @@ builds.
 
 * Parser accuracy has only been measured on synthetic receipts. Tuning needs a
   set of real, anonymised OCR texts (`dart run tool/receipt_accuracy.dart <folder>`).
-* The PDF export uses the built-in Helvetica font, so characters outside Latin
-  may not print.
+* The PDF export uses Noto Sans (Latin, Greek, Cyrillic, Vietnamese) and, only
+  when a name contains Chinese, Japanese or Korean characters, Noto Sans SC.
+  Arabic, Thai, Hindi and other scripts are not covered. The fonts are in
+  `assets/fonts/` (SIL Open Font License, text in `OFL.txt`) and must be listed
+  under `flutter: assets:` in `pubspec.yaml`. Removing `NotoSansSC-Regular.ttf`
+  saves about 10 MB of app size; Chinese names then print blank.
 * Restoring a backup from Drive swaps the data while the app runs; restoring
   from a local file applies on the next start. Both keep a safety copy.
 * iOS is untested.

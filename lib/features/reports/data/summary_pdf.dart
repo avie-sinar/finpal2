@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:finance_planner/core/dates/local_date.dart';
+import 'package:finance_planner/features/reports/data/pdf_fonts.dart';
 import 'package:finance_planner/features/reports/domain/report_calculator.dart';
 import 'package:finance_planner/features/reports/domain/report_format.dart';
 import 'package:finance_planner/features/reports/domain/report_models.dart';
@@ -9,9 +10,13 @@ import 'package:pdf/widgets.dart' as pw;
 
 /// The one-month PDF summary: totals, spending by category, the last months'
 /// trend and what changed since the month before. Amounts are in the default
-/// currency. Built with the PDF's standard fonts, so characters outside
-/// Latin scripts in a category name may not draw.
-Future<Uint8List> buildSummaryPdf(SummaryReport report) async {
+/// currency. With [fonts] the PDF draws names in Greek, Cyrillic, Vietnamese
+/// and (when present) Chinese too; without them it uses the PDF's standard
+/// fonts, which only draw Latin letters.
+Future<Uint8List> buildSummaryPdf(
+  SummaryReport report, {
+  PdfFonts? fonts,
+}) async {
   final currency = report.currencyCode;
   String money(int minor) => formatReportAmount(minor, currency);
 
@@ -30,7 +35,25 @@ Future<Uint8List> buildSummaryPdf(SummaryReport report) async {
   final previous = formatMonthYear(report.comparison.previousMonth);
   final totals = report.totals;
 
-  final document = pw.Document(title: 'Summary $month');
+  // The large Chinese font is read only if a name needs it.
+  pw.Font? cjk;
+  if (fonts?.loadCjk case final load?) {
+    final names = [
+      for (final slice in report.spending.slices) sliceName(slice),
+      for (final change in report.comparison.changes) changeName(change),
+    ];
+    if (needsCjkFont(names)) cjk = await load();
+  }
+  final document = pw.Document(
+    title: 'Summary $month',
+    theme: fonts == null
+        ? null
+        : pw.ThemeData.withFont(
+            base: fonts.regular,
+            bold: fonts.bold,
+            fontFallback: [?cjk],
+          ),
+  );
   document.addPage(
     pw.MultiPage(
       pageFormat: PdfPageFormat.a4,

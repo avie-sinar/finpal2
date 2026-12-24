@@ -10,7 +10,8 @@
   a document library, duplicate detection and sharing.
 * Commitments with recurrence, partial payment, skip, undo and reminders.
 * Budgets with alerts at 80% and when over, and a monthly planner.
-* Reports with charts, month comparison and CSV or PDF export.
+* Reports with charts, month comparison and CSV or PDF export. The PDF draws
+  names in Greek, Cyrillic, Vietnamese and Chinese as well as Latin.
 * Backup and restore: one file with the database and receipt files. Local file
   backups are protected by a password you choose. Google Drive backups need no
   password and are stored in a hidden folder only the app can open.

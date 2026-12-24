@@ -1,7 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:finance_planner/features/categories/domain/category.dart';
+import 'package:finance_planner/features/reports/data/pdf_fonts.dart';
 import 'package:finance_planner/features/reports/data/report_exporter.dart';
 import 'package:finance_planner/features/reports/data/report_repository.dart';
 import 'package:finance_planner/features/reports/data/summary_pdf.dart';
@@ -23,7 +25,12 @@ void main() {
     env = await TestEnv.seeded();
     repo = ReportRepository(env.db, env.profiles);
     dir = Directory.systemTemp.createTempSync('report_export_test');
-    exporter = ReportExporter(repo, () async => dir);
+    // These tests do not read the bundled fonts (see the font tests below).
+    exporter = ReportExporter(
+      repo,
+      () async => dir,
+      loadFonts: () async => null,
+    );
     groceries = await env.categoryId('Groceries', CategoryKind.expense);
   });
 
@@ -180,6 +187,92 @@ void main() {
       final report = await repo.summary(december);
       final bytes = await buildSummaryPdf(report);
       expect(bytes, isNotEmpty);
+    });
+  });
+
+  group('PDF fonts', () {
+    ByteData bytesOf(String name) =>
+        ByteData.sublistView(File('assets/fonts/$name').readAsBytesSync());
+
+    PdfFonts fonts() => PdfFonts.fromBytes(
+      regular: bytesOf('NotoSans-Regular.ttf'),
+      bold: bytesOf('NotoSans-Bold.ttf'),
+      cjk: () async => bytesOf('NotoSansSC-Regular.ttf'),
+    );
+
+    Future<void> addCategory(String name) async {
+      final category = expectOk(
+        await env.categories.create(name: name, kind: CategoryKind.expense),
+      );
+      expectOk(
+        await env.transactions.create(
+          TransactionInput(
+            title: 'x',
+            type: TxType.expense,
+            occurredOn: DateTime(2026, 12, 10),
+            accountId: await env.accountId('Cash'),
+            categoryId: category.id,
+            manualAmountMinor: 1234,
+          ),
+        ),
+      );
+    }
+
+    bool mentions(Uint8List pdf, String text) =>
+        latin1.decode(pdf, allowInvalid: true).contains(text);
+
+    test('the font files ship with the app', () {
+      for (final name in [
+        'NotoSans-Regular.ttf',
+        'NotoSans-Bold.ttf',
+        'NotoSansSC-Regular.ttf',
+        'OFL.txt',
+      ]) {
+        expect(File('assets/fonts/$name').existsSync(), isTrue, reason: name);
+      }
+    });
+
+    test('Greek, Cyrillic and accented names use Noto Sans only', () async {
+      await addCategory('Кафе Ελλάδα Café');
+      final report = await repo.summary(december);
+      final pdf = await buildSummaryPdf(report, fonts: fonts());
+      expect(mentions(pdf, 'NotoSans'), isTrue);
+      // The large Chinese font is not needed, so it is not embedded.
+      expect(mentions(pdf, 'NotoSansSC'), isFalse);
+    });
+
+    test('Chinese names bring in the Chinese font', () async {
+      await addCategory('茶餐室');
+      final report = await repo.summary(december);
+      final pdf = await buildSummaryPdf(report, fonts: fonts());
+      expect(mentions(pdf, 'NotoSansSC'), isTrue);
+    });
+
+    test('without fonts it still builds with the standard fonts', () async {
+      await addCategory('Café');
+      final report = await repo.summary(december);
+      final pdf = await buildSummaryPdf(report);
+      expect(mentions(pdf, 'NotoSans'), isFalse);
+      expect(pdf, isNotEmpty);
+    });
+
+    test('the exporter uses the fonts it is given', () async {
+      await addCategory('Кафе');
+      final withFonts = ReportExporter(
+        repo,
+        () async => dir,
+        loadFonts: () async => fonts(),
+      );
+      final out = await withFonts.exportSummaryPdf(december);
+      expect(mentions(out.file.readAsBytesSync(), 'NotoSans'), isTrue);
+    });
+
+    test('knows which text needs the Chinese font', () {
+      expect(needsCjkFont(['Groceries', 'Кафе', 'Ελλάδα', 'Phở']), isFalse);
+      expect(needsCjkFont(['茶餐室']), isTrue);
+      expect(needsCjkFont(['Kopi ・ コーヒー']), isTrue);
+      expect(needsCjkFont(['커피']), isTrue);
+      expect(needsCjkFont([]), isFalse);
     });
   });
 }
