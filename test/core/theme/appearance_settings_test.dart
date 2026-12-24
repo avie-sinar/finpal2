@@ -66,6 +66,23 @@ void main() {
     });
   });
 
+  test('the message position is saved, restored and defaults to bottom', () {
+    expect(const AppearanceSettings().messagePosition, MessagePosition.bottom);
+    final top = const AppearanceSettings().copyWith(
+      messagePosition: MessagePosition.top,
+    );
+    expect(
+      AppearanceSettings.fromJson(top.toJson()).messagePosition,
+      MessagePosition.top,
+    );
+    expect(
+      AppearanceSettings.fromJson({
+        'messagePosition': 'sideways',
+      }).messagePosition,
+      MessagePosition.bottom,
+    );
+  });
+
   group('hex colours', () {
     test('parse', () {
       expect(parseHexColor('#1B8A5A'), 0xFF1B8A5A);

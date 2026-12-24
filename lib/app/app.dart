@@ -2,6 +2,8 @@ import 'package:finance_planner/app/router/app_router.dart';
 import 'package:finance_planner/app/startup_gate.dart';
 import 'package:finance_planner/core/theme/app_theme.dart';
 import 'package:finance_planner/core/theme/appearance_controller.dart';
+import 'package:finance_planner/core/theme/appearance_settings.dart';
+import 'package:finance_planner/core/widgets/feedback.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -28,7 +30,14 @@ class FinancePlannerApp extends ConsumerWidget {
             .toDouble();
         return MediaQuery(
           data: media.copyWith(textScaler: TextScaler.linear(combined)),
-          child: StartupGate(child: child ?? const SizedBox.shrink()),
+          child: MessageHost(
+            position: settings.messagePosition,
+            // Keep messages clear of the floating navigation bar (its height
+            // plus the gap under it) so they sit in one place everywhere.
+            bottomClearance:
+                (settings.navLabels == NavLabelStyle.hidden ? 56 : 68) + 8,
+            child: StartupGate(child: child ?? const SizedBox.shrink()),
+          ),
         );
       },
     );

@@ -3,6 +3,7 @@ import 'package:finance_planner/core/dates/local_date.dart';
 import 'package:finance_planner/core/money/money.dart';
 import 'package:finance_planner/core/theme/app_style.dart';
 import 'package:finance_planner/core/widgets/app_card.dart';
+import 'package:finance_planner/core/widgets/feedback.dart';
 import 'package:finance_planner/core/widgets/list_widgets.dart';
 import 'package:finance_planner/core/widgets/menu_group.dart';
 import 'package:finance_planner/core/widgets/money_text.dart';
@@ -448,25 +449,19 @@ class _ExportCardState extends ConsumerState<_ExportCard> {
   }) async {
     if (_busy) return;
     setState(() => _busy = true);
-    final messenger = ScaffoldMessenger.of(context);
+    final say = MessageSender.of(context);
     final exporter = ref.read(reportExporterProvider);
     final sharer = ref.read(fileSharerProvider);
     ExportedFile? made;
     try {
       made = await make(exporter);
       if (emptyMeansNothing && made.rowCount == 0) {
-        messenger.showSnackBar(
-          const SnackBar(
-            content: Text('There are no transactions in that period.'),
-          ),
-        );
+        say.show('There are no transactions in that period.');
       } else {
         await sharer.shareFiles([made.file], subject: subject);
       }
     } on Object {
-      messenger.showSnackBar(
-        const SnackBar(content: Text('The file could not be created.')),
-      );
+      say.show('The file could not be created.', kind: MessageKind.error);
     } finally {
       if (made != null) await exporter.cleanUp([made.file]);
       if (mounted) setState(() => _busy = false);

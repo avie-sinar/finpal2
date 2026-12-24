@@ -259,6 +259,24 @@ class _AppearanceScreenState extends ConsumerState<AppearanceScreen> {
           ),
           const SizedBox(height: 16),
           SectionCard(
+            icon: Icons.notifications_none,
+            color: const Color(0xFFEF4444),
+            title: 'Message position',
+            subtitle: 'Where messages like "Transaction deleted" appear',
+            child: _segmented<MessagePosition>(
+              segments: const [
+                ButtonSegment(value: MessagePosition.top, label: Text('Top')),
+                ButtonSegment(
+                  value: MessagePosition.bottom,
+                  label: Text('Bottom'),
+                ),
+              ],
+              selected: _draft.messagePosition,
+              onChanged: (v) => _update(_draft.copyWith(messagePosition: v)),
+            ),
+          ),
+          const SizedBox(height: 16),
+          SectionCard(
             icon: Icons.text_fields,
             color: const Color(0xFF64748B),
             title: 'Text size',

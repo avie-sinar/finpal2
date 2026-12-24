@@ -47,25 +47,17 @@ class _CommitmentDetailScreenState
     );
     if (!confirmed || !mounted) return;
     final repository = ref.read(commitmentRepositoryProvider);
-    final messenger = ScaffoldMessenger.of(context);
+    final say = MessageSender.of(context);
     final result = await repository.softDelete(widget.commitmentId);
     if (!mounted) return;
     result.when(
       ok: (_) {
         context.pop();
-        messenger
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            SnackBar(
-              // A message with an action stays on screen unless told otherwise.
-              persist: false,
-              content: const Text('Commitment deleted'),
-              action: SnackBarAction(
-                label: 'Undo',
-                onPressed: () => repository.restore(widget.commitmentId),
-              ),
-            ),
-          );
+        say.show(
+          'Commitment deleted',
+          actionLabel: 'Undo',
+          onAction: () => repository.restore(widget.commitmentId),
+        );
       },
       err: (failure) =>
           showMessage(context, 'Could not delete: ${failure.message}'),

@@ -15,6 +15,9 @@ enum DensitySetting { compact, comfortable }
 
 enum NavLabelStyle { always, selectedOnly, hidden }
 
+/// Where short messages ("Transaction deleted", "Undo") appear.
+enum MessagePosition { top, bottom }
+
 T _enumByName<T extends Enum>(List<T> values, Object? name, T fallback) {
   for (final value in values) {
     if (value.name == name) return value;
@@ -39,6 +42,7 @@ class AppearanceSettings {
     this.density = DensitySetting.comfortable,
     this.textScale = 1.0,
     this.navLabels = NavLabelStyle.always,
+    this.messagePosition = MessagePosition.bottom,
   });
 
   factory AppearanceSettings.fromJson(Map<String, Object?> json) {
@@ -83,6 +87,11 @@ class AppearanceSettings {
         json['navLabels'],
         NavLabelStyle.always,
       ),
+      messagePosition: _enumByName(
+        MessagePosition.values,
+        json['messagePosition'],
+        MessagePosition.bottom,
+      ),
     );
   }
 
@@ -106,6 +115,7 @@ class AppearanceSettings {
   final DensitySetting density;
   final double textScale;
   final NavLabelStyle navLabels;
+  final MessagePosition messagePosition;
 
   /// Returns a copy. To clear a nullable colour, use the matching `clear*`
   /// flag, since passing `null` alone means "keep the current value".
@@ -124,6 +134,7 @@ class AppearanceSettings {
     DensitySetting? density,
     double? textScale,
     NavLabelStyle? navLabels,
+    MessagePosition? messagePosition,
   }) {
     return AppearanceSettings(
       mode: mode ?? this.mode,
@@ -150,6 +161,7 @@ class AppearanceSettings {
           .clamp(minTextScale, maxTextScale)
           .toDouble(),
       navLabels: navLabels ?? this.navLabels,
+      messagePosition: messagePosition ?? this.messagePosition,
     );
   }
 
@@ -166,6 +178,7 @@ class AppearanceSettings {
     'density': density.name,
     'textScale': textScale,
     'navLabels': navLabels.name,
+    'messagePosition': messagePosition.name,
   };
 
   @override
@@ -182,7 +195,8 @@ class AppearanceSettings {
       other.radius == radius &&
       other.density == density &&
       other.textScale == textScale &&
-      other.navLabels == navLabels;
+      other.navLabels == navLabels &&
+      other.messagePosition == messagePosition;
 
   @override
   int get hashCode => Object.hash(
@@ -198,5 +212,6 @@ class AppearanceSettings {
     density,
     textScale,
     navLabels,
+    messagePosition,
   );
 }

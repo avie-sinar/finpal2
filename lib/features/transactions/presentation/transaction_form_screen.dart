@@ -449,21 +449,13 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
     if (!mounted) return;
     result.when(
       ok: (_) {
-        final messenger = ScaffoldMessenger.of(context);
+        final say = MessageSender.of(context);
         context.pop();
-        messenger
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            SnackBar(
-              // A message with an action stays on screen unless told otherwise.
-              persist: false,
-              content: const Text('Transaction deleted'),
-              action: SnackBarAction(
-                label: 'Undo',
-                onPressed: () => repository.restore(id),
-              ),
-            ),
-          );
+        say.show(
+          'Transaction deleted',
+          actionLabel: 'Undo',
+          onAction: () => repository.restore(id),
+        );
       },
       err: (failure) => setState(() => _error = failure.message),
     );

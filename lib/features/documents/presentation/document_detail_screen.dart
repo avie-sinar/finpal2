@@ -30,25 +30,17 @@ class DocumentDetailScreen extends ConsumerWidget {
     );
     if (!confirmed || !context.mounted) return;
     final repository = ref.read(documentRepositoryProvider);
-    final messenger = ScaffoldMessenger.of(context);
+    final say = MessageSender.of(context);
     final result = await repository.delete(documentId);
     if (!context.mounted) return;
     result.when(
       ok: (_) {
         context.pop();
-        messenger
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            SnackBar(
-              // A message with an action stays on screen unless told otherwise.
-              persist: false,
-              content: const Text('Document deleted'),
-              action: SnackBarAction(
-                label: 'Undo',
-                onPressed: () => repository.restore(documentId),
-              ),
-            ),
-          );
+        say.show(
+          'Document deleted',
+          actionLabel: 'Undo',
+          onAction: () => repository.restore(documentId),
+        );
       },
       err: (failure) => showMessage(context, 'Could not delete the document.'),
     );
