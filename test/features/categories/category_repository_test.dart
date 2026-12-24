@@ -56,50 +56,55 @@ void main() {
     );
   });
 
-  test('subcategories must match the parent kind and stay one level deep',
-      () async {
-    final food = await env.categoryId('Food & drinks', CategoryKind.expense);
-    final salary = await env.categoryId('Salary', CategoryKind.income);
+  test(
+    'subcategories must match the parent kind and stay one level deep',
+    () async {
+      final food = await env.categoryId('Food & drinks', CategoryKind.expense);
+      final salary = await env.categoryId('Salary', CategoryKind.income);
 
-    final child = expectOk(
-      await env.categories.create(
-        name: 'Coffee',
-        kind: CategoryKind.expense,
-        parentId: food,
-      ),
-    );
-    expect(child.isSubcategory, isTrue);
+      final child = expectOk(
+        await env.categories.create(
+          name: 'Coffee',
+          kind: CategoryKind.expense,
+          parentId: food,
+        ),
+      );
+      expect(child.isSubcategory, isTrue);
 
-    expect(
-      expectErr(
-        await env.categories.create(
-          name: 'Wrong',
-          kind: CategoryKind.expense,
-          parentId: salary,
+      expect(
+        expectErr(
+          await env.categories.create(
+            name: 'Wrong',
+            kind: CategoryKind.expense,
+            parentId: salary,
+          ),
         ),
-      ),
-      isA<ValidationFailure>(),
-    );
-    expect(
-      expectErr(
-        await env.categories.create(
-          name: 'Too deep',
-          kind: CategoryKind.expense,
-          parentId: child.id,
+        isA<ValidationFailure>(),
+      );
+      expect(
+        expectErr(
+          await env.categories.create(
+            name: 'Too deep',
+            kind: CategoryKind.expense,
+            parentId: child.id,
+          ),
         ),
-      ),
-      isA<ValidationFailure>(),
-    );
-    // A category that has subcategories cannot become one itself.
-    final shopping = await env.categoryId('Shopping', CategoryKind.expense);
-    expect(
-      expectErr(
-        await env.categories
-            .update(food, name: 'Food & drinks', parentId: shopping),
-      ),
-      isA<ValidationFailure>(),
-    );
-  });
+        isA<ValidationFailure>(),
+      );
+      // A category that has subcategories cannot become one itself.
+      final shopping = await env.categoryId('Shopping', CategoryKind.expense);
+      expect(
+        expectErr(
+          await env.categories.update(
+            food,
+            name: 'Food & drinks',
+            parentId: shopping,
+          ),
+        ),
+        isA<ValidationFailure>(),
+      );
+    },
+  );
 
   test('renaming keeps the kind and bumps the revision', () async {
     final id = await env.categoryId('Fuel', CategoryKind.expense);
@@ -109,19 +114,18 @@ void main() {
     expect(updated.name, 'Petrol');
     expect(updated.kind, CategoryKind.expense);
     final rows = await env.db
-        .customSelect('SELECT rev FROM categories WHERE id = ?', variables: [
-      Variable.withString(id),
-    ]).get();
+        .customSelect(
+          'SELECT rev FROM categories WHERE id = ?',
+          variables: [Variable.withString(id)],
+        )
+        .get();
     expect(rows.single.data['rev'], 2);
   });
 
   test('deleting an unused category hides it', () async {
     final id = await env.categoryId('Travel', CategoryKind.expense);
     expectOk(await env.categories.delete(id));
-    expect(
-      (await env.categories.getAll()).any((c) => c.id == id),
-      isFalse,
-    );
+    expect((await env.categories.getAll()).any((c) => c.id == id), isFalse);
     // The name can be used again.
     expectOk(
       await env.categories.create(name: 'Travel', kind: CategoryKind.expense),
@@ -163,6 +167,8 @@ void main() {
       ),
     );
     expect(
-        expectErr(await env.categories.delete(food)), isA<ConflictFailure>());
+      expectErr(await env.categories.delete(food)),
+      isA<ConflictFailure>(),
+    );
   });
 }

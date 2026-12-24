@@ -1,6 +1,8 @@
 import 'package:finance_planner/app/router/app_router.dart';
 import 'package:finance_planner/core/dates/local_date.dart';
 import 'package:finance_planner/core/money/money.dart';
+import 'package:finance_planner/core/widgets/list_widgets.dart';
+import 'package:finance_planner/core/widgets/menu_group.dart';
 import 'package:finance_planner/core/widgets/money_text.dart';
 import 'package:finance_planner/features/documents/data/document_providers.dart';
 import 'package:finance_planner/features/documents/domain/document_models.dart';
@@ -9,11 +11,11 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 IconData documentKindIcon(DocumentKind kind) => switch (kind) {
-      DocumentKind.receipt => Icons.receipt_long_outlined,
-      DocumentKind.invoice => Icons.description_outlined,
-      DocumentKind.bill => Icons.request_quote_outlined,
-      DocumentKind.other => Icons.insert_drive_file_outlined,
-    };
+  DocumentKind.receipt => Icons.receipt_long_outlined,
+  DocumentKind.invoice => Icons.description_outlined,
+  DocumentKind.bill => Icons.request_quote_outlined,
+  DocumentKind.other => Icons.insert_drive_file_outlined,
+};
 
 /// The document library: search, filter by kind, open a document.
 class DocumentsScreen extends ConsumerStatefulWidget {
@@ -52,6 +54,12 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
             child: TextField(
               controller: _search,
               decoration: InputDecoration(
+                filled: true,
+                fillColor: Theme.of(context).colorScheme.surfaceContainerHigh,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(28),
+                  borderSide: BorderSide.none,
+                ),
                 prefixIcon: const Icon(Icons.search),
                 hintText: 'Search merchant, number or notes',
                 suffixIcon: filter.query.isEmpty
@@ -99,22 +107,23 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
                 if (items.isEmpty) {
                   final filtered =
                       filter.query.isNotEmpty || filter.kind != null;
-                  return Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(32),
-                      child: Text(
-                        filtered
-                            ? 'No documents match.'
-                            : 'No documents yet. Tap "Add receipt" to scan '
-                                'or import one.',
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
+                  return EmptyState(
+                    icon: Icons.receipt_long_outlined,
+                    title: filtered
+                        ? 'No documents match.'
+                        : 'No documents yet',
+                    message: filtered
+                        ? null
+                        : 'Tap "Add receipt" to scan or import one.',
                   );
                 }
                 return ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
                   children: [
-                    for (final doc in items) _DocumentTile(doc),
+                    MenuGroup(
+                      dividerIndent: RowTile.dividerIndent,
+                      children: [for (final doc in items) _DocumentTile(doc)],
+                    ),
                     if (items.length >= filter.limit)
                       TextButton(
                         onPressed: notifier.loadMore,
@@ -142,17 +151,28 @@ class _DocumentTile extends StatelessWidget {
         ? 'No date'
         : formatShortDate(parseIsoDate(doc.documentDate!));
     final pages = '${doc.pageCount} ${doc.pageCount == 1 ? 'page' : 'pages'}';
-    return ListTile(
-      leading: CircleAvatar(child: Icon(documentKindIcon(doc.kind))),
-      title: Text(doc.merchant ?? 'Unnamed ${doc.kind.label.toLowerCase()}'),
-      subtitle: Text('$date · ${doc.kind.label} · $pages'),
+    final scheme = Theme.of(context).colorScheme;
+    return RowTile(
+      leading: IconTile(
+        icon: documentKindIcon(doc.kind),
+        color: scheme.primary,
+        size: 40,
+      ),
+      title: doc.merchant ?? 'Unnamed ${doc.kind.label.toLowerCase()}',
+      subtitle: '$date · ${doc.kind.label} · $pages',
       trailing: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           if (doc.totalMinor != null)
-            MoneyText(Money(doc.totalMinor!, currencyCode: doc.currencyCode)),
-          if (doc.linkedTransactionCount > 0) const Icon(Icons.link, size: 16),
+            MoneyText(
+              Money(doc.totalMinor!, currencyCode: doc.currencyCode),
+              style: Theme.of(
+                context,
+              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+            ),
+          if (doc.linkedTransactionCount > 0)
+            Icon(Icons.link, size: 16, color: scheme.onSurfaceVariant),
         ],
       ),
       onTap: () => context.push(AppRoutes.document(doc.id)),

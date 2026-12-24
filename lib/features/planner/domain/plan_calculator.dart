@@ -95,10 +95,14 @@ PlanSummary summarisePlan({
   required List<PlannedCommitment> commitments,
 }) {
   final counted = commitments.where((c) => c.inDefaultCurrency);
-  final commitmentsMinor =
-      counted.fold<int>(0, (sum, c) => sum + c.outstandingMinor);
-  final plannedMinor =
-      figures.items.fold<int>(0, (sum, i) => sum + i.amountMinor);
+  final commitmentsMinor = counted.fold<int>(
+    0,
+    (sum, c) => sum + c.outstandingMinor,
+  );
+  final plannedMinor = figures.items.fold<int>(
+    0,
+    (sum, i) => sum + i.amountMinor,
+  );
   final targets = figures.savingsTargetMinor + figures.investmentTargetMinor;
   final income = figures.salaryMinor + figures.extraIncomeMinor;
   return PlanSummary(

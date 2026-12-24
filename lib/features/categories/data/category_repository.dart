@@ -42,7 +42,9 @@ class CategoryRepository {
 
     final id = newId();
     final order = await _nextSortOrder();
-    await _db.into(_db.categories).insert(
+    await _db
+        .into(_db.categories)
+        .insert(
           CategoriesCompanion.insert(
             id: Value(id),
             name: cleaned,
@@ -68,7 +70,8 @@ class CategoryRepository {
     final existing = await _find(id);
     if (existing == null) {
       return const Result.err(
-          NotFoundFailure('That category no longer exists'));
+        NotFoundFailure('That category no longer exists'),
+      );
     }
     final cleaned = name.trim();
     final failure = await _validate(
@@ -98,7 +101,8 @@ class CategoryRepository {
     final existing = await _find(id);
     if (existing == null) {
       return const Result.err(
-          NotFoundFailure('That category no longer exists'));
+        NotFoundFailure('That category no longer exists'),
+      );
     }
     final usage = await _usageCount(id);
     if (usage > 0) {
@@ -122,22 +126,24 @@ class CategoryRepository {
 
   /// Number of live records (including subcategories) that use [id].
   Future<int> _usageCount(String id) async {
-    final rows = await _db.customSelect(
-      'SELECT '
-      '(SELECT COUNT(*) FROM transactions WHERE category_id = ? '
-      '  AND deleted_at IS NULL) + '
-      '(SELECT COUNT(*) FROM transaction_items WHERE category_id = ? '
-      '  AND deleted_at IS NULL) + '
-      '(SELECT COUNT(*) FROM commitments WHERE category_id = ? '
-      '  AND deleted_at IS NULL) + '
-      '(SELECT COUNT(*) FROM budget_categories WHERE category_id = ? '
-      '  AND deleted_at IS NULL) + '
-      '(SELECT COUNT(*) FROM planned_expenses WHERE category_id = ? '
-      '  AND deleted_at IS NULL) + '
-      '(SELECT COUNT(*) FROM categories WHERE parent_id = ? '
-      '  AND deleted_at IS NULL) AS used',
-      variables: [for (var i = 0; i < 6; i++) Variable.withString(id)],
-    ).get();
+    final rows = await _db
+        .customSelect(
+          'SELECT '
+          '(SELECT COUNT(*) FROM transactions WHERE category_id = ? '
+          '  AND deleted_at IS NULL) + '
+          '(SELECT COUNT(*) FROM transaction_items WHERE category_id = ? '
+          '  AND deleted_at IS NULL) + '
+          '(SELECT COUNT(*) FROM commitments WHERE category_id = ? '
+          '  AND deleted_at IS NULL) + '
+          '(SELECT COUNT(*) FROM budget_categories WHERE category_id = ? '
+          '  AND deleted_at IS NULL) + '
+          '(SELECT COUNT(*) FROM planned_expenses WHERE category_id = ? '
+          '  AND deleted_at IS NULL) + '
+          '(SELECT COUNT(*) FROM categories WHERE parent_id = ? '
+          '  AND deleted_at IS NULL) AS used',
+          variables: [for (var i = 0; i < 6; i++) Variable.withString(id)],
+        )
+        .get();
     return rows.single.data['used']! as int;
   }
 
@@ -175,17 +181,19 @@ class CategoryRepository {
         );
       }
     }
-    final duplicates = await _db.customSelect(
-      'SELECT COUNT(*) AS c FROM categories '
-      'WHERE deleted_at IS NULL AND kind = ? AND LOWER(name) = LOWER(?) '
-      "AND COALESCE(parent_id, '') = ? AND id <> ?",
-      variables: [
-        Variable.withString(kind.name),
-        Variable.withString(name),
-        Variable.withString(parentId ?? ''),
-        Variable.withString(excludeId ?? ''),
-      ],
-    ).get();
+    final duplicates = await _db
+        .customSelect(
+          'SELECT COUNT(*) AS c FROM categories '
+          'WHERE deleted_at IS NULL AND kind = ? AND LOWER(name) = LOWER(?) '
+          "AND COALESCE(parent_id, '') = ? AND id <> ?",
+          variables: [
+            Variable.withString(kind.name),
+            Variable.withString(name),
+            Variable.withString(parentId ?? ''),
+            Variable.withString(excludeId ?? ''),
+          ],
+        )
+        .get();
     if ((duplicates.single.data['c']! as int) > 0) {
       return const ConflictFailure(
         'You already have a category with that name',
@@ -195,45 +203,48 @@ class CategoryRepository {
   }
 
   Future<bool> _hasChildren(String id) async {
-    final rows = await _db.customSelect(
-      'SELECT COUNT(*) AS c FROM categories '
-      'WHERE parent_id = ? AND deleted_at IS NULL',
-      variables: [Variable.withString(id)],
-    ).get();
+    final rows = await _db
+        .customSelect(
+          'SELECT COUNT(*) AS c FROM categories '
+          'WHERE parent_id = ? AND deleted_at IS NULL',
+          variables: [Variable.withString(id)],
+        )
+        .get();
     return (rows.single.data['c']! as int) > 0;
   }
 
   Future<int> _nextSortOrder() async {
     final rows = await _db
         .customSelect(
-            'SELECT COALESCE(MAX(sort_order), 0) + 1 AS n FROM categories')
+          'SELECT COALESCE(MAX(sort_order), 0) + 1 AS n FROM categories',
+        )
         .get();
     return rows.single.data['n']! as int;
   }
 
   Future<Category?> _find(String id) {
-    return (_db.select(_db.categories)
-          ..where((c) => c.id.equals(id) & c.deletedAt.isNull()))
-        .getSingleOrNull();
+    return (_db.select(
+      _db.categories,
+    )..where((c) => c.id.equals(id) & c.deletedAt.isNull())).getSingleOrNull();
   }
 
   Future<FinanceCategory> _get(String id) async {
-    final row = await (_db.select(_db.categories)
-          ..where((c) => c.id.equals(id)))
-        .getSingle();
+    final row = await (_db.select(
+      _db.categories,
+    )..where((c) => c.id.equals(id))).getSingle();
     return _fromRow(row);
   }
 
   FinanceCategory _fromRow(Category row) => FinanceCategory(
-        id: row.id,
-        name: row.name,
-        kind: CategoryKind.fromDb(row.kind),
-        parentId: row.parentId,
-        colorValue: row.colorValue,
-        iconKey: row.iconKey,
-        sortOrder: row.sortOrder,
-        isDefault: row.isDefault,
-      );
+    id: row.id,
+    name: row.name,
+    kind: CategoryKind.fromDb(row.kind),
+    parentId: row.parentId,
+    colorValue: row.colorValue,
+    iconKey: row.iconKey,
+    sortOrder: row.sortOrder,
+    isDefault: row.isDefault,
+  );
 }
 
 final categoryRepositoryProvider = Provider<CategoryRepository>(

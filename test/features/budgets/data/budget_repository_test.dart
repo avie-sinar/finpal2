@@ -43,13 +43,14 @@ void main() {
     );
   }
 
-  Future<int> liveRows() async => (await env.db
-          .customSelect(
-            'SELECT COUNT(*) AS n FROM budget_categories '
-            'WHERE deleted_at IS NULL',
-          )
-          .getSingle())
-      .read<int>('n');
+  Future<int> liveRows() async =>
+      (await env.db
+              .customSelect(
+                'SELECT COUNT(*) AS n FROM budget_categories '
+                'WHERE deleted_at IS NULL',
+              )
+              .getSingle())
+          .read<int>('n');
 
   test('an empty month has no lines and the default currency', () async {
     final view = await repo.getMonth(december);
@@ -67,22 +68,24 @@ void main() {
     }
   });
 
-  test('a month limit replaces the recurring one for that month only',
-      () async {
-    expectOk(await repo.setLimit(categoryId: groceries, limitMinor: 50000));
-    expectOk(
-      await repo.setLimit(
-        categoryId: groceries,
-        limitMinor: 80000,
-        month: december,
-      ),
-    );
-    final dec = (await repo.getMonth(december)).data.lines.single;
-    expect(dec.limitMinor, 80000);
-    expect(dec.isOverride, isTrue);
-    final jan = (await repo.getMonth(DateTime(2027))).data.lines.single;
-    expect(jan.limitMinor, 50000);
-  });
+  test(
+    'a month limit replaces the recurring one for that month only',
+    () async {
+      expectOk(await repo.setLimit(categoryId: groceries, limitMinor: 50000));
+      expectOk(
+        await repo.setLimit(
+          categoryId: groceries,
+          limitMinor: 80000,
+          month: december,
+        ),
+      );
+      final dec = (await repo.getMonth(december)).data.lines.single;
+      expect(dec.limitMinor, 80000);
+      expect(dec.isOverride, isTrue);
+      final jan = (await repo.getMonth(DateTime(2027))).data.lines.single;
+      expect(jan.limitMinor, 50000);
+    },
+  );
 
   test('removing a month limit returns to the recurring limit', () async {
     expectOk(await repo.setLimit(categoryId: groceries, limitMinor: 50000));

@@ -19,31 +19,42 @@ void main() {
     for (final brightness in Brightness.values) {
       test('${entry.key} ${brightness.name}: text colours meet WCAG AA', () {
         final scheme = AppTheme.colorScheme(entry.value, brightness);
-        expect(contrastRatio(scheme.primary, scheme.onPrimary),
-            greaterThanOrEqualTo(wcagAaNormalText));
         expect(
-            contrastRatio(
-                scheme.secondaryContainer, scheme.onSecondaryContainer),
-            greaterThanOrEqualTo(wcagAaNormalText));
-        expect(contrastRatio(scheme.surface, scheme.onSurface),
-            greaterThanOrEqualTo(wcagAaNormalText));
-        expect(contrastRatio(scheme.error, scheme.onError),
-            greaterThanOrEqualTo(wcagAaNormalText));
+          contrastRatio(scheme.primary, scheme.onPrimary),
+          greaterThanOrEqualTo(wcagAaNormalText),
+        );
+        expect(
+          contrastRatio(scheme.secondaryContainer, scheme.onSecondaryContainer),
+          greaterThanOrEqualTo(wcagAaNormalText),
+        );
+        expect(
+          contrastRatio(scheme.surface, scheme.onSurface),
+          greaterThanOrEqualTo(wcagAaNormalText),
+        );
+        expect(
+          contrastRatio(scheme.error, scheme.onError),
+          greaterThanOrEqualTo(wcagAaNormalText),
+        );
       });
 
-      test('${entry.key} ${brightness.name}: income and expense are legible',
-          () {
-        final scheme = AppTheme.colorScheme(entry.value, brightness);
-        final colors = AppTheme.financeColors(entry.value, brightness);
-        for (final color in [
-          colors.income,
-          colors.expense,
-          colors.transfer,
-          colors.warning,
-        ]) {
-          expect(contrastRatio(color, scheme.surface), greaterThanOrEqualTo(3));
-        }
-      });
+      test(
+        '${entry.key} ${brightness.name}: income and expense are legible',
+        () {
+          final scheme = AppTheme.colorScheme(entry.value, brightness);
+          final colors = AppTheme.financeColors(entry.value, brightness);
+          for (final color in [
+            colors.income,
+            colors.expense,
+            colors.transfer,
+            colors.warning,
+          ]) {
+            expect(
+              contrastRatio(color, scheme.surface),
+              greaterThanOrEqualTo(3),
+            );
+          }
+        },
+      );
     }
   }
 
@@ -70,7 +81,9 @@ void main() {
 
   test('same settings build the same colour scheme', () {
     const settings = AppearanceSettings(presetId: 'rose');
-    expect(AppTheme.colorScheme(settings, Brightness.dark),
-        AppTheme.colorScheme(settings, Brightness.dark));
+    expect(
+      AppTheme.colorScheme(settings, Brightness.dark),
+      AppTheme.colorScheme(settings, Brightness.dark),
+    );
   });
 }

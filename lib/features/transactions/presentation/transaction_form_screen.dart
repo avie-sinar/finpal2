@@ -4,6 +4,7 @@ import 'package:finance_planner/core/money/money.dart';
 import 'package:finance_planner/core/money/money_math.dart';
 import 'package:finance_planner/core/money/quantity.dart';
 import 'package:finance_planner/core/widgets/feedback.dart';
+import 'package:finance_planner/core/widgets/form_section.dart';
 import 'package:finance_planner/core/widgets/money_text.dart';
 import 'package:finance_planner/features/accounts/data/account_repository.dart';
 import 'package:finance_planner/features/accounts/domain/finance_account.dart';
@@ -35,10 +36,10 @@ class _ItemDraft {
     String price = '',
     String discount = '',
     this.categoryId,
-  })  : name = TextEditingController(text: name),
-        quantity = TextEditingController(text: quantity),
-        price = TextEditingController(text: price),
-        discount = TextEditingController(text: discount);
+  }) : name = TextEditingController(text: name),
+       quantity = TextEditingController(text: quantity),
+       price = TextEditingController(text: price),
+       discount = TextEditingController(text: discount);
 
   final String? id;
   final TextEditingController name;
@@ -146,8 +147,10 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
       _amount.text = tx.amount.toDecimalString();
       _rounding.text = tx.roundingAdjustmentMinor == 0
           ? ''
-          : Money(tx.roundingAdjustmentMinor, currencyCode: currency)
-              .toDecimalString();
+          : Money(
+              tx.roundingAdjustmentMinor,
+              currencyCode: currency,
+            ).toDecimalString();
       if (currency != base) {
         _rate.text = formatExchangeRate(
           tx.exchangeRateMicro,
@@ -161,12 +164,16 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
             id: item.id,
             name: item.name,
             quantity: formatQuantityMilli(item.quantityMilli),
-            price: Money(item.unitPriceMinor, currencyCode: currency)
-                .toDecimalString(),
+            price: Money(
+              item.unitPriceMinor,
+              currencyCode: currency,
+            ).toDecimalString(),
             discount: item.discountMinor == 0
                 ? ''
-                : Money(item.discountMinor, currencyCode: currency)
-                    .toDecimalString(),
+                : Money(
+                    item.discountMinor,
+                    currencyCode: currency,
+                  ).toDecimalString(),
             categoryId: item.categoryId,
           ),
         );
@@ -284,8 +291,9 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
           return null;
         }
         final discountText = draft.discount.text.trim();
-        final discount =
-            discountText.isEmpty ? 0 : _tryMinor(discountText, currency);
+        final discount = discountText.isEmpty
+            ? 0
+            : _tryMinor(discountText, currency);
         if (discount == null) {
           fail('Item $row has an invalid discount');
           return null;
@@ -412,6 +420,8 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
           ..hideCurrentSnackBar()
           ..showSnackBar(
             SnackBar(
+              // A message with an action stays on screen unless told otherwise.
+              persist: false,
               content: const Text('Transaction deleted'),
               action: SnackBarAction(
                 label: 'Undo',
@@ -443,7 +453,8 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
     final text = Theme.of(context).textTheme;
     final base =
         ref.watch(defaultCurrencyProvider).value ?? fallbackDefaultCurrency;
-    final allAccounts = ref.watch(accountsWithBalancesProvider).value ??
+    final allAccounts =
+        ref.watch(accountsWithBalancesProvider).value ??
         const <AccountBalance>[];
     final categories =
         ref.watch(categoriesProvider).value ?? const <FinanceCategory>[];
@@ -480,8 +491,8 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
     final categoryOptions = _categoryOptions(categories, kinds);
     final validCategory =
         categoryOptions.any((option) => option.category.id == _categoryId)
-            ? _categoryId
-            : null;
+        ? _categoryId
+        : null;
 
     final subtotal = _itemsSubtotal(currency);
     final roundingMinor = _tryMinor(_rounding.text, currency) ?? 0;
@@ -507,11 +518,11 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
             onPressed: _busy || accountId == null
                 ? null
                 : () => _save(
-                      accountId: accountId,
-                      currency: currency,
-                      base: base,
-                      categories: categories,
-                    ),
+                    accountId: accountId,
+                    currency: currency,
+                    base: base,
+                    categories: categories,
+                  ),
             child: Text(_editing ? 'Save changes' : 'Save'),
           ),
         ),
@@ -532,247 +543,260 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
             }),
           ),
           const SizedBox(height: 16),
-          if (accounts.isEmpty)
-            Text(
-              'Create an account first (More > Accounts).',
-              style: TextStyle(color: scheme.error),
-            )
-          else
-            DropdownButtonFormField<String>(
-              key: ValueKey('account-$accountId-${accounts.length}'),
-              initialValue: accountId,
-              decoration: InputDecoration(
-                labelText:
-                    _type == TxType.transfer ? 'From account' : 'Account',
-                border: const OutlineInputBorder(),
-              ),
-              items: [
-                for (final item in accounts)
-                  DropdownMenuItem(
-                    value: item.id,
-                    child: Text('${item.name} (${item.currencyCode})'),
+          FormSection(
+            icon: Icons.account_balance_wallet_outlined,
+            color: const Color(0xFF3B82F6),
+            title: 'Account and amount',
+            children: [
+              if (accounts.isEmpty)
+                Text(
+                  'Create an account first (More > Accounts).',
+                  style: TextStyle(color: scheme.error),
+                )
+              else
+                DropdownButtonFormField<String>(
+                  key: ValueKey('account-$accountId-${accounts.length}'),
+                  initialValue: accountId,
+                  decoration: InputDecoration(
+                    labelText: _type == TxType.transfer
+                        ? 'From account'
+                        : 'Account',
                   ),
-              ],
-              onChanged: (value) => setState(() {
-                _accountId = value;
-                if (_toAccountId == value) _toAccountId = null;
-              }),
-            ),
-          if (_type == TxType.transfer) ...[
-            const SizedBox(height: 16),
-            DropdownButtonFormField<String>(
-              key: ValueKey('to-$_toAccountId-$accountId'),
-              initialValue: _toAccountId,
-              decoration: const InputDecoration(
-                labelText: 'To account',
-                helperText: 'Must use the same currency',
-                border: OutlineInputBorder(),
-              ),
-              items: [
-                for (final item in accounts)
-                  if (item.id != accountId && item.currencyCode == currency)
-                    DropdownMenuItem(
-                      value: item.id,
-                      child: Text('${item.name} ($currency)'),
-                    ),
-              ],
-              onChanged: (value) => setState(() => _toAccountId = value),
-            ),
-          ],
-          const SizedBox(height: 16),
-          TextField(
-            controller: _title,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: InputDecoration(
-              labelText: 'Title',
-              helperText: _type == TxType.transfer
-                  ? 'Optional'
-                  : 'Optional if you choose a category',
-              border: const OutlineInputBorder(),
-            ),
-          ),
-          const SizedBox(height: 16),
-          if (!fromItems)
-            TextField(
-              controller: _amount,
-              keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
-              onChanged: (_) => setState(() {}),
-              decoration: InputDecoration(
-                labelText: 'Amount ($currency)',
-                border: const OutlineInputBorder(),
-              ),
-            ),
-          if (foreign) ...[
-            const SizedBox(height: 16),
-            TextField(
-              controller: _rate,
-              keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
-              onChanged: (_) => setState(() {
-                _rateTouched = true;
-                _rateAutoFilled = false;
-              }),
-              decoration: InputDecoration(
-                labelText: '1 $currency = ? $base',
-                helperText: _rateAutoFilled
-                    ? 'From your latest $currency transaction. '
-                        'Change it if the rate is different today.'
-                    : 'Your own rate, up to 6 decimal places',
-                border: const OutlineInputBorder(),
-              ),
-            ),
-          ],
-          const SizedBox(height: 16),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.calendar_today_outlined),
-            title: Text(formatShortDate(_date)),
-            subtitle: const Text('Date'),
-            onTap: _pickDate,
-          ),
-          if (_type != TxType.transfer) ...[
-            const SizedBox(height: 8),
-            DropdownButtonFormField<String?>(
-              key: ValueKey('category-$_type-$validCategory'),
-              initialValue: validCategory,
-              decoration: const InputDecoration(
-                labelText: 'Category',
-                border: OutlineInputBorder(),
-              ),
-              items: [
-                const DropdownMenuItem<String?>(
-                  value: null,
-                  child: Text('No category'),
+                  items: [
+                    for (final item in accounts)
+                      DropdownMenuItem(
+                        value: item.id,
+                        child: Text('${item.name} (${item.currencyCode})'),
+                      ),
+                  ],
+                  onChanged: (value) => setState(() {
+                    _accountId = value;
+                    if (_toAccountId == value) _toAccountId = null;
+                  }),
                 ),
-                for (final option in categoryOptions)
-                  DropdownMenuItem<String?>(
-                    value: option.category.id,
-                    child: Text(option.label),
+              if (_type == TxType.transfer) ...[
+                const SizedBox(height: 16),
+                DropdownButtonFormField<String>(
+                  key: ValueKey('to-$_toAccountId-$accountId'),
+                  initialValue: _toAccountId,
+                  decoration: const InputDecoration(
+                    labelText: 'To account',
+                    helperText: 'Must use the same currency',
                   ),
+                  items: [
+                    for (final item in accounts)
+                      if (item.id != accountId && item.currencyCode == currency)
+                        DropdownMenuItem(
+                          value: item.id,
+                          child: Text('${item.name} ($currency)'),
+                        ),
+                  ],
+                  onChanged: (value) => setState(() => _toAccountId = value),
+                ),
               ],
-              onChanged: (value) => setState(() => _categoryId = value),
-            ),
-          ],
-          const SizedBox(height: 16),
-          DropdownButtonFormField<String?>(
-            key: ValueKey('payment-$_paymentMethod'),
-            initialValue: _paymentMethod,
-            decoration: const InputDecoration(
-              labelText: 'Payment method',
-              border: OutlineInputBorder(),
-            ),
-            items: [
-              const DropdownMenuItem<String?>(
-                value: null,
-                child: Text('Not set'),
-              ),
-              for (final method in _paymentMethods)
-                DropdownMenuItem<String?>(value: method, child: Text(method)),
+              const SizedBox(height: 16),
+              if (!fromItems)
+                TextField(
+                  controller: _amount,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(labelText: 'Amount ($currency)'),
+                ),
+              if (foreign) ...[
+                const SizedBox(height: 16),
+                TextField(
+                  controller: _rate,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  onChanged: (_) => setState(() {
+                    _rateTouched = true;
+                    _rateAutoFilled = false;
+                  }),
+                  decoration: InputDecoration(
+                    labelText: '1 $currency = ? $base',
+                    helperText: _rateAutoFilled
+                        ? 'From your latest $currency transaction. '
+                              'Change it if the rate is different today.'
+                        : 'Your own rate, up to 6 decimal places',
+                  ),
+                ),
+              ],
             ],
-            onChanged: (value) => setState(() => _paymentMethod = value),
           ),
-          const SizedBox(height: 16),
-          TextField(
-            controller: _notes,
-            textCapitalization: TextCapitalization.sentences,
-            maxLines: 3,
-            minLines: 1,
-            decoration: const InputDecoration(
-              labelText: 'Notes',
-              border: OutlineInputBorder(),
-            ),
-          ),
-          if (_type != TxType.transfer) ...[
-            const SizedBox(height: 8),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Itemise this transaction'),
-              subtitle: const Text('List what was bought, line by line'),
-              value: _showItems,
-              onChanged: (value) => setState(() {
-                _showItems = value;
-                if (value && _items.isEmpty) _items.add(_ItemDraft());
-              }),
-            ),
-          ],
-          if (useItems) ...[
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Work out the total from the items'),
-              value: _totalFromItems,
-              onChanged: (value) => setState(() => _totalFromItems = value),
-            ),
-            for (var i = 0; i < _items.length; i++)
-              _ItemEditor(
-                key: ObjectKey(_items[i]),
-                draft: _items[i],
-                number: i + 1,
-                currency: currency,
-                categoryOptions: categoryOptions,
-                onChanged: () => setState(() {}),
-                onRemove: () => setState(() {
-                  _items.removeAt(i).dispose();
-                }),
-              ),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                onPressed: () => setState(() => _items.add(_ItemDraft())),
-                icon: const Icon(Icons.add),
-                label: const Text('Add item'),
-              ),
-            ),
-            if (fromItems) ...[
-              const SizedBox(height: 8),
+          FormSection(
+            icon: Icons.edit_note,
+            color: const Color(0xFF14B8A6),
+            title: 'Details',
+            children: [
               TextField(
-                controller: _rounding,
-                onChanged: (_) => setState(() {}),
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                  signed: true,
-                ),
+                controller: _title,
+                textCapitalization: TextCapitalization.sentences,
                 decoration: InputDecoration(
-                  labelText: 'Rounding ($currency)',
-                  helperText: 'The rounding line printed on the receipt',
-                  border: const OutlineInputBorder(),
-                  suffixIcon: currency == 'MYR'
-                      ? TextButton(
-                          onPressed: () => setState(() {
-                            final adjustment =
-                                malaysianCashRoundingAdjustment(subtotal);
-                            _rounding.text = adjustment == 0
-                                ? ''
-                                : Money(adjustment, currencyCode: currency)
-                                    .toDecimalString();
-                          }),
-                          child: const Text('5 sen'),
-                        )
-                      : null,
+                  labelText: 'Title',
+                  helperText: _type == TxType.transfer
+                      ? 'Optional'
+                      : 'Optional if you choose a category',
                 ),
               ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Text('Total', style: text.titleMedium),
-                  const Spacer(),
-                  MoneyText(
-                    Money(subtotal + roundingMinor, currencyCode: currency),
-                    style: text.titleMedium,
-                  ),
-                ],
+              const SizedBox(height: 16),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.calendar_today_outlined),
+                title: Text(formatShortDate(_date)),
+                subtitle: const Text('Date'),
+                onTap: _pickDate,
               ),
-            ] else if (_items.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Text('Items add up to', style: text.bodyMedium),
-                  const Spacer(),
-                  MoneyText(Money(subtotal, currencyCode: currency)),
+              if (_type != TxType.transfer) ...[
+                const SizedBox(height: 8),
+                DropdownButtonFormField<String?>(
+                  key: ValueKey('category-$_type-$validCategory'),
+                  initialValue: validCategory,
+                  decoration: const InputDecoration(labelText: 'Category'),
+                  items: [
+                    const DropdownMenuItem<String?>(
+                      value: null,
+                      child: Text('No category'),
+                    ),
+                    for (final option in categoryOptions)
+                      DropdownMenuItem<String?>(
+                        value: option.category.id,
+                        child: Text(option.label),
+                      ),
+                  ],
+                  onChanged: (value) => setState(() => _categoryId = value),
+                ),
+              ],
+              const SizedBox(height: 16),
+              DropdownButtonFormField<String?>(
+                key: ValueKey('payment-$_paymentMethod'),
+                initialValue: _paymentMethod,
+                decoration: const InputDecoration(labelText: 'Payment method'),
+                items: [
+                  const DropdownMenuItem<String?>(
+                    value: null,
+                    child: Text('Not set'),
+                  ),
+                  for (final method in _paymentMethods)
+                    DropdownMenuItem<String?>(
+                      value: method,
+                      child: Text(method),
+                    ),
                 ],
+                onChanged: (value) => setState(() => _paymentMethod = value),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: _notes,
+                textCapitalization: TextCapitalization.sentences,
+                maxLines: 3,
+                minLines: 1,
+                decoration: const InputDecoration(labelText: 'Notes'),
               ),
             ],
-          ],
+          ),
+          if (_type != TxType.transfer)
+            FormSection(
+              icon: Icons.format_list_bulleted,
+              color: const Color(0xFFF59E0B),
+              title: 'Items',
+              children: [
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Itemise this transaction'),
+                  subtitle: const Text('List what was bought, line by line'),
+                  value: _showItems,
+                  onChanged: (value) => setState(() {
+                    _showItems = value;
+                    if (value && _items.isEmpty) _items.add(_ItemDraft());
+                  }),
+                ),
+                if (useItems) ...[
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Work out the total from the items'),
+                    value: _totalFromItems,
+                    onChanged: (value) =>
+                        setState(() => _totalFromItems = value),
+                  ),
+                  for (var i = 0; i < _items.length; i++)
+                    _ItemEditor(
+                      key: ObjectKey(_items[i]),
+                      draft: _items[i],
+                      number: i + 1,
+                      currency: currency,
+                      categoryOptions: categoryOptions,
+                      onChanged: () => setState(() {}),
+                      onRemove: () => setState(() {
+                        _items.removeAt(i).dispose();
+                      }),
+                    ),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      onPressed: () => setState(() => _items.add(_ItemDraft())),
+                      icon: const Icon(Icons.add),
+                      label: const Text('Add item'),
+                    ),
+                  ),
+                  if (fromItems) ...[
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: _rounding,
+                      onChanged: (_) => setState(() {}),
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                        signed: true,
+                      ),
+                      decoration: InputDecoration(
+                        labelText: 'Rounding ($currency)',
+                        helperText: 'The rounding line printed on the receipt',
+                        suffixIcon: currency == 'MYR'
+                            ? TextButton(
+                                onPressed: () => setState(() {
+                                  final adjustment =
+                                      malaysianCashRoundingAdjustment(subtotal);
+                                  _rounding.text = adjustment == 0
+                                      ? ''
+                                      : Money(
+                                          adjustment,
+                                          currencyCode: currency,
+                                        ).toDecimalString();
+                                }),
+                                child: const Text('5 sen'),
+                              )
+                            : null,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Text('Total', style: text.titleMedium),
+                        const Spacer(),
+                        MoneyText(
+                          Money(
+                            subtotal + roundingMinor,
+                            currencyCode: currency,
+                          ),
+                          style: text.titleMedium,
+                        ),
+                      ],
+                    ),
+                  ] else if (_items.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Text('Items add up to', style: text.bodyMedium),
+                        const Spacer(),
+                        MoneyText(Money(subtotal, currencyCode: currency)),
+                      ],
+                    ),
+                  ],
+                ],
+              ],
+            ),
           if (_error != null) ...[
             const SizedBox(height: 16),
             Text(_error!, style: TextStyle(color: scheme.error)),
@@ -830,8 +854,12 @@ class _ItemEditor extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const decimal = TextInputType.numberWithOptions(decimal: true);
-    return Card(
+    return Container(
       margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+        borderRadius: BorderRadius.circular(14),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(
@@ -854,10 +882,7 @@ class _ItemEditor extends StatelessWidget {
             TextField(
               controller: draft.name,
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                labelText: 'Name',
-                border: OutlineInputBorder(),
-              ),
+              decoration: const InputDecoration(labelText: 'Name'),
             ),
             const SizedBox(height: 8),
             Row(
@@ -867,10 +892,7 @@ class _ItemEditor extends StatelessWidget {
                     controller: draft.quantity,
                     keyboardType: decimal,
                     onChanged: (_) => onChanged(),
-                    decoration: const InputDecoration(
-                      labelText: 'Qty',
-                      border: OutlineInputBorder(),
-                    ),
+                    decoration: const InputDecoration(labelText: 'Qty'),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -882,7 +904,6 @@ class _ItemEditor extends StatelessWidget {
                     onChanged: (_) => onChanged(),
                     decoration: InputDecoration(
                       labelText: 'Unit price ($currency)',
-                      border: const OutlineInputBorder(),
                     ),
                   ),
                 ),
@@ -893,23 +914,19 @@ class _ItemEditor extends StatelessWidget {
               controller: draft.discount,
               keyboardType: decimal,
               onChanged: (_) => onChanged(),
-              decoration: InputDecoration(
-                labelText: 'Discount ($currency)',
-                border: const OutlineInputBorder(),
-              ),
+              decoration: InputDecoration(labelText: 'Discount ($currency)'),
             ),
             const SizedBox(height: 8),
             DropdownButtonFormField<String?>(
               key: ValueKey('item-cat-$number-${draft.categoryId}'),
               initialValue:
                   categoryOptions.any((o) => o.category.id == draft.categoryId)
-                      ? draft.categoryId
-                      : null,
+                  ? draft.categoryId
+                  : null,
               isExpanded: true,
               decoration: const InputDecoration(
                 labelText: 'Category (optional)',
                 helperText: 'Leave empty to use the transaction category',
-                border: OutlineInputBorder(),
               ),
               items: [
                 const DropdownMenuItem<String?>(

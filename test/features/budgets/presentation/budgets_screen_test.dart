@@ -10,32 +10,33 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-final ThemeData _theme =
-    AppTheme.build(const AppearanceSettings(), Brightness.light);
+final ThemeData _theme = AppTheme.build(
+  const AppearanceSettings(),
+  Brightness.light,
+);
 
 BudgetMonthView _view({
   Map<String, int> recurring = const {},
   Map<String, int> overrides = const {},
   Map<String, int> spent = const {},
   int uncategorised = 0,
-}) =>
-    BudgetMonthView(
-      month: DateTime(2026, 12),
-      currencyCode: 'MYR',
-      data: buildBudgetMonth(
-        recurring: recurring,
-        overrides: overrides,
-        spentByCategory: spent,
-        parentOf: const {},
-        uncategorisedMinor: uncategorised,
-      ),
-      labels: const {
-        'food': BudgetCategoryLabel(name: 'Groceries'),
-        'fuel': BudgetCategoryLabel(name: 'Fuel'),
-      },
-      recurring: recurring,
-      overrides: overrides,
-    );
+}) => BudgetMonthView(
+  month: DateTime(2026, 12),
+  currencyCode: 'MYR',
+  data: buildBudgetMonth(
+    recurring: recurring,
+    overrides: overrides,
+    spentByCategory: spent,
+    parentOf: const {},
+    uncategorisedMinor: uncategorised,
+  ),
+  labels: const {
+    'food': BudgetCategoryLabel(name: 'Groceries'),
+    'fuel': BudgetCategoryLabel(name: 'Fuel'),
+  },
+  recurring: recurring,
+  overrides: overrides,
+);
 
 Future<void> _pump(WidgetTester tester, BudgetMonthView view) async {
   tester.view.physicalSize = const Size(800, 2400);
@@ -60,11 +61,11 @@ Future<void> _pump(WidgetTester tester, BudgetMonthView view) async {
 void main() {
   group('budgetProgress', () {
     BudgetLine line(int limit, int spent) => BudgetLine(
-          categoryId: 'c',
-          limitMinor: limit,
-          spentMinor: spent,
-          isOverride: false,
-        );
+      categoryId: 'c',
+      limitMinor: limit,
+      spentMinor: spent,
+      isOverride: false,
+    );
 
     test('is the used share, capped at full', () {
       expect(budgetProgress(line(10000, 2500)), 0.25);

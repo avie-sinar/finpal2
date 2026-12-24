@@ -24,7 +24,10 @@ void main() {
             PlannedItem(name: 'Fuel', amountMinor: 30000),
           ],
         ),
-        commitments: [_due(150000), _due(80000, id: 'd')],
+        commitments: [
+          _due(150000),
+          _due(80000, id: 'd'),
+        ],
       );
       expect(summary.incomeMinor, 550000);
       expect(summary.commitmentsMinor, 230000);
@@ -49,7 +52,10 @@ void main() {
     test('commitments in another currency are listed but not added', () {
       final summary = summarisePlan(
         figures: const PlanFigures(salaryMinor: 100000),
-        commitments: [_due(10000), _due(99999, base: false, id: 'usd')],
+        commitments: [
+          _due(10000),
+          _due(99999, base: false, id: 'usd'),
+        ],
       );
       expect(summary.commitmentsMinor, 10000);
       expect(summary.excludedCommitments, 1);
@@ -57,8 +63,10 @@ void main() {
     });
 
     test('an empty plan is all zero', () {
-      final summary =
-          summarisePlan(figures: const PlanFigures(), commitments: const []);
+      final summary = summarisePlan(
+        figures: const PlanFigures(),
+        commitments: const [],
+      );
       expect(summary.leftMinor, 0);
       expect(summary.isOverPlanned, isFalse);
     });

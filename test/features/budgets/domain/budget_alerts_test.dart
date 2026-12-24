@@ -3,27 +3,27 @@ import 'package:finance_planner/features/budgets/domain/budget_calculator.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 BudgetLine _line(String id, int limit, int spent) => BudgetLine(
-      categoryId: id,
-      limitMinor: limit,
-      spentMinor: spent,
-      isOverride: false,
-    );
+  categoryId: id,
+  limitMinor: limit,
+  spentMinor: spent,
+  isOverride: false,
+);
 
-List<String> _ids(List<BudgetAlert> alerts) =>
-    [for (final a in alerts) '${a.categoryId}:${a.status.name}'];
+List<String> _ids(List<BudgetAlert> alerts) => [
+  for (final a in alerts) '${a.categoryId}:${a.status.name}',
+];
 
 List<BudgetAlert> _decide(
   List<BudgetLine> lines, {
   Map<String, BudgetStatus> sent = const {},
   bool near = true,
   bool over = true,
-}) =>
-    decideBudgetAlerts(
-      lines: lines,
-      alreadySent: sent,
-      nearEnabled: near,
-      overEnabled: over,
-    );
+}) => decideBudgetAlerts(
+  lines: lines,
+  alreadySent: sent,
+  nearEnabled: near,
+  overEnabled: over,
+);
 
 void main() {
   group('decideBudgetAlerts', () {
@@ -45,10 +45,7 @@ void main() {
 
     test('a near alert is not repeated', () {
       expect(
-        _decide(
-          [_line('a', 10000, 9000)],
-          sent: {'a': BudgetStatus.near},
-        ),
+        _decide([_line('a', 10000, 9000)], sent: {'a': BudgetStatus.near}),
         isEmpty,
       );
     });
@@ -56,10 +53,7 @@ void main() {
     test('going from near to over alerts once more', () {
       expect(
         _ids(
-          _decide(
-            [_line('a', 10000, 12000)],
-            sent: {'a': BudgetStatus.near},
-          ),
+          _decide([_line('a', 10000, 12000)], sent: {'a': BudgetStatus.near}),
         ),
         ['a:over'],
       );
@@ -115,8 +109,10 @@ void main() {
       expect(near.title, 'Groceries budget');
       expect(near.body, 'Nearly used up this month');
       expect(over.body, 'Over budget this month');
-      expect('${near.title}${near.body}${over.body}',
-          isNot(contains(RegExp(r'\d'))));
+      expect(
+        '${near.title}${near.body}${over.body}',
+        isNot(contains(RegExp(r'\d'))),
+      );
     });
   });
 }

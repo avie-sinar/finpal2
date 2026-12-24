@@ -1,19 +1,37 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Shows a short message at the bottom of the screen, replacing any message
-/// already showing.
+/// What a message is about, which sets its icon.
+enum MessageKind { info, success, error }
+
+/// Shows a short message floating above the navigation bar, replacing any
+/// message already showing. The look (rounded, floating) comes from the app
+/// theme.
 void showMessage(
   BuildContext context,
   String text, {
+  MessageKind kind = MessageKind.info,
   String? actionLabel,
   VoidCallback? onAction,
 }) {
-  final messenger = ScaffoldMessenger.of(context);
-  messenger
+  final scheme = Theme.of(context).colorScheme;
+  final (icon, color) = switch (kind) {
+    MessageKind.info => (Icons.info_outline, scheme.onInverseSurface),
+    MessageKind.success => (Icons.check_circle_outline, scheme.inversePrimary),
+    MessageKind.error => (Icons.error_outline, scheme.errorContainer),
+  };
+  ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(
       SnackBar(
-        content: Text(text),
+        // A message with an action stays on screen unless told otherwise.
+        persist: false,
+        content: Row(
+          children: [
+            Icon(icon, size: 20, color: color),
+            const SizedBox(width: 12),
+            Expanded(child: Text(text)),
+          ],
+        ),
         action: actionLabel == null
             ? null
             : SnackBarAction(label: actionLabel, onPressed: onAction ?? () {}),

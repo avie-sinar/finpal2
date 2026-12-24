@@ -40,19 +40,23 @@ void main() {
     expect(File(staged.tempPath).readAsBytesSync(), bytes('pdf'));
   });
 
-  test('commit moves the file into place and removes the staged copy',
-      () async {
-    final staged = await store.stageBytes(bytes('x'), mimeType: 'image/png');
-    await store.commit(staged);
-    expect(File(staged.tempPath).existsSync(), isFalse);
-    expect(store.resolve(staged.relativePath).readAsBytesSync(), bytes('x'));
-  });
+  test(
+    'commit moves the file into place and removes the staged copy',
+    () async {
+      final staged = await store.stageBytes(bytes('x'), mimeType: 'image/png');
+      await store.commit(staged);
+      expect(File(staged.tempPath).existsSync(), isFalse);
+      expect(store.resolve(staged.relativePath).readAsBytesSync(), bytes('x'));
+    },
+  );
 
   test('commit fails when the staged file is gone', () async {
     final staged = await store.stageBytes(bytes('x'), mimeType: 'image/png');
     File(staged.tempPath).deleteSync();
     await expectLater(
-        store.commit(staged), throwsA(isA<FileSystemException>()));
+      store.commit(staged),
+      throwsA(isA<FileSystemException>()),
+    );
   });
 
   test('discard removes a staged file', () async {
@@ -76,34 +80,36 @@ void main() {
     }
 
     test('accepts a normal relative path', () {
-      expect(
-        store.resolve('files/2026/12/a.jpg').path,
-        startsWith(dir.path),
-      );
+      expect(store.resolve('files/2026/12/a.jpg').path, startsWith(dir.path));
     });
   });
 
   group('reconcile', () {
-    test('removes stale staging and orphan files, reports missing ones',
-        () async {
-      final kept = await store.stageBytes(bytes('k'), mimeType: 'image/png');
-      await store.commit(kept);
-      final orphan = await store.stageBytes(bytes('o'), mimeType: 'image/png');
-      await store.commit(orphan);
-      final stale = await store.stageBytes(bytes('s'), mimeType: 'image/png');
+    test(
+      'removes stale staging and orphan files, reports missing ones',
+      () async {
+        final kept = await store.stageBytes(bytes('k'), mimeType: 'image/png');
+        await store.commit(kept);
+        final orphan = await store.stageBytes(
+          bytes('o'),
+          mimeType: 'image/png',
+        );
+        await store.commit(orphan);
+        final stale = await store.stageBytes(bytes('s'), mimeType: 'image/png');
 
-      final report = await store.reconcile(
-        {kept.relativePath, 'files/2026/12/gone.jpg'},
-        grace: Duration.zero,
-      );
+        final report = await store.reconcile({
+          kept.relativePath,
+          'files/2026/12/gone.jpg',
+        }, grace: Duration.zero);
 
-      expect(report.removedOrphans, 1);
-      expect(report.removedTemp, 1);
-      expect(report.missing, ['files/2026/12/gone.jpg']);
-      expect(store.resolve(kept.relativePath).existsSync(), isTrue);
-      expect(store.resolve(orphan.relativePath).existsSync(), isFalse);
-      expect(File(stale.tempPath).existsSync(), isFalse);
-    });
+        expect(report.removedOrphans, 1);
+        expect(report.removedTemp, 1);
+        expect(report.missing, ['files/2026/12/gone.jpg']);
+        expect(store.resolve(kept.relativePath).existsSync(), isTrue);
+        expect(store.resolve(orphan.relativePath).existsSync(), isFalse);
+        expect(File(stale.tempPath).existsSync(), isFalse);
+      },
+    );
 
     test('leaves recent files alone during the grace period', () async {
       final fresh = await store.stageBytes(bytes('f'), mimeType: 'image/png');
@@ -130,8 +136,10 @@ void main() {
     });
 
     test('depends on page order for several pages', () {
-      expect(combinedContentHash(['a', 'b']),
-          isNot(combinedContentHash(['b', 'a'])));
+      expect(
+        combinedContentHash(['a', 'b']),
+        isNot(combinedContentHash(['b', 'a'])),
+      );
       expect(
         combinedContentHash(['a', 'b']),
         sha256.convert(utf8.encode('a,b')).toString(),

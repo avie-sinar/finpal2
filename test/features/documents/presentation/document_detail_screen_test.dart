@@ -17,32 +17,33 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-final ThemeData _theme =
-    AppTheme.build(const AppearanceSettings(), Brightness.light);
+final ThemeData _theme = AppTheme.build(
+  const AppearanceSettings(),
+  Brightness.light,
+);
 
 LedgerDocument _doc({
   String? merchant = 'Kedai Ali',
   OcrStatus ocr = OcrStatus.done,
   int? confidence = 82,
   bool full = true,
-}) =>
-    LedgerDocument(
-      id: 'd1',
-      kind: DocumentKind.receipt,
-      currencyCode: 'MYR',
-      ocrStatus: ocr,
-      ocrConfidence: confidence,
-      pageCount: 2,
-      linkedTransactionCount: 0,
-      createdAt: 0,
-      merchant: merchant,
-      documentNumber: full ? 'INV-1' : null,
-      documentDate: full ? '2026-12-17' : null,
-      subtotalMinor: full ? 1000 : null,
-      taxMinor: full ? 60 : null,
-      totalMinor: full ? 1060 : null,
-      notes: full ? 'for lunch' : null,
-    );
+}) => LedgerDocument(
+  id: 'd1',
+  kind: DocumentKind.receipt,
+  currencyCode: 'MYR',
+  ocrStatus: ocr,
+  ocrConfidence: confidence,
+  pageCount: 2,
+  linkedTransactionCount: 0,
+  createdAt: 0,
+  merchant: merchant,
+  documentNumber: full ? 'INV-1' : null,
+  documentDate: full ? '2026-12-17' : null,
+  subtotalMinor: full ? 1000 : null,
+  taxMinor: full ? 60 : null,
+  totalMinor: full ? 1060 : null,
+  notes: full ? 'for lunch' : null,
+);
 
 const _pages = [
   DocumentPageInfo(
@@ -76,12 +77,11 @@ const _linked = [
 DocumentDetail _detail({
   LedgerDocument? document,
   List<LinkedTransaction> linked = _linked,
-}) =>
-    DocumentDetail(
-      document: document ?? _doc(),
-      pages: _pages,
-      linkedTransactions: linked,
-    );
+}) => DocumentDetail(
+  document: document ?? _doc(),
+  pages: _pages,
+  linkedTransactions: linked,
+);
 
 class _FakeDocuments implements DocumentRepository {
   final deleted = <String>[];
@@ -160,7 +160,7 @@ Future<void> _pump(
     routes: [
       GoRoute(
         path: '/',
-        builder: (_, __) => const Scaffold(body: Text('home')),
+        builder: (context, state) => const Scaffold(body: Text('home')),
       ),
       GoRoute(
         path: '/document/:id',
@@ -187,10 +187,7 @@ void main() {
       expect(find.text('Kedai Ali'), findsWidgets);
       expect(find.text('Receipt'), findsOneWidget);
       expect(find.text('INV-1'), findsOneWidget);
-      expect(
-        find.text(formatShortDate(DateTime(2026, 12, 17))),
-        findsWidgets,
-      );
+      expect(find.text(formatShortDate(DateTime(2026, 12, 17))), findsWidgets);
       expect(find.text('Subtotal'), findsOneWidget);
       expect(find.text('Tax'), findsOneWidget);
       expect(find.text('Total'), findsOneWidget);
@@ -226,9 +223,7 @@ void main() {
       testWidgets('text recognition: $label', (tester) async {
         await _pump(
           tester,
-          Stream.value(
-            _detail(document: _doc(ocr: status, confidence: null)),
-          ),
+          Stream.value(_detail(document: _doc(ocr: status, confidence: null))),
         );
         expect(find.text(label), findsOneWidget);
       });
@@ -270,8 +265,9 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            documentDetailProvider
-                .overrideWith((ref, id) => const Stream.empty()),
+            documentDetailProvider.overrideWith(
+              (ref, id) => const Stream.empty(),
+            ),
           ],
           child: MaterialApp(
             theme: _theme,
@@ -297,8 +293,9 @@ void main() {
       expect(find.text('Kedai Ali'), findsWidgets);
     });
 
-    testWidgets('confirming deletes, leaves the screen and offers Undo',
-        (tester) async {
+    testWidgets('confirming deletes, leaves the screen and offers Undo', (
+      tester,
+    ) async {
       final documents = _FakeDocuments();
       await _pump(tester, Stream.value(_detail()), documents: documents);
       await tester.tap(find.byTooltip('Delete'));
@@ -335,8 +332,9 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('as a PDF shares one file and removes the copy',
-        (tester) async {
+    testWidgets('as a PDF shares one file and removes the copy', (
+      tester,
+    ) async {
       final exporter = _FakeExporter();
       final sharer = _FakeSharer();
       await _pump(

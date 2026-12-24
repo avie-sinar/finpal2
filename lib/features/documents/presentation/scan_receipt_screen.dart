@@ -23,19 +23,23 @@ class _ScanReceiptScreenState extends ConsumerState<ScanReceiptScreen> {
   Future<void> _run(CaptureSource source) async {
     setState(() => _busy = true);
     try {
-      final files =
-          await ref.read(receiptCaptureServiceProvider).capture(source);
+      final files = await ref
+          .read(receiptCaptureServiceProvider)
+          .capture(source);
       if (files.isEmpty) return;
       final pipeline = await ref.read(scanPipelineProvider.future);
-      final currency =
-          await ref.read(profileRepositoryProvider).defaultCurrency();
+      final currency = await ref
+          .read(profileRepositoryProvider)
+          .defaultCurrency();
       final isPdf =
           files.length == 1 && files.single.path.toLowerCase().endsWith('.pdf');
       final result = isPdf
           ? await pipeline.processPdf(files.single, currencyCode: currency)
           : await pipeline.process(files, currencyCode: currency);
       if (!mounted) return;
-      ref.read(scanSessionProvider.notifier).start(
+      ref
+          .read(scanSessionProvider.notifier)
+          .start(
             ScanSession(
               pages: result.pages,
               draft: result.draft,
@@ -106,8 +110,9 @@ class _ScanReceiptScreenState extends ConsumerState<ScanReceiptScreen> {
                 ),
                 const Padding(
                   padding: EdgeInsets.all(16),
-                  child:
-                      Text('Text is read on your phone. Nothing is uploaded.'),
+                  child: Text(
+                    'Text is read on your phone. Nothing is uploaded.',
+                  ),
                 ),
               ],
             ),

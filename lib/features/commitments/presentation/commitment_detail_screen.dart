@@ -2,7 +2,10 @@ import 'package:finance_planner/app/router/app_router.dart';
 import 'package:finance_planner/core/dates/local_date.dart';
 import 'package:finance_planner/core/errors/result.dart';
 import 'package:finance_planner/core/money/money.dart';
+import 'package:finance_planner/core/widgets/app_card.dart';
 import 'package:finance_planner/core/widgets/feedback.dart';
+import 'package:finance_planner/core/widgets/list_widgets.dart';
+import 'package:finance_planner/core/widgets/menu_group.dart';
 import 'package:finance_planner/core/widgets/money_text.dart';
 import 'package:finance_planner/features/commitments/data/commitment_providers.dart';
 import 'package:finance_planner/features/commitments/domain/commitment_models.dart';
@@ -54,6 +57,8 @@ class _CommitmentDetailScreenState
           ..hideCurrentSnackBar()
           ..showSnackBar(
             SnackBar(
+              // A message with an action stays on screen unless told otherwise.
+              persist: false,
               content: const Text('Commitment deleted'),
               action: SnackBarAction(
                 label: 'Undo',
@@ -95,8 +100,10 @@ class _CommitmentDetailScreenState
                 title: Text(formatShortDate(row.dueDate)),
                 subtitle: Text(status.label),
                 trailing: MoneyText(
-                  Money(row.expectedMinor,
-                      currencyCode: commitment.currencyCode),
+                  Money(
+                    row.expectedMinor,
+                    currencyCode: commitment.currencyCode,
+                  ),
                 ),
               ),
               const Divider(height: 1),
@@ -189,8 +196,9 @@ class _CommitmentDetailScreenState
       confirmLabel: 'Undo payment',
     );
     if (!confirmed || !sheetContext.mounted) return;
-    final result =
-        await ref.read(commitmentRepositoryProvider).undoPayment(payment.id);
+    final result = await ref
+        .read(commitmentRepositoryProvider)
+        .undoPayment(payment.id);
     if (!sheetContext.mounted) return;
     Navigator.of(sheetContext).pop();
     _report(result);
@@ -201,8 +209,10 @@ class _CommitmentDetailScreenState
     ScheduleItem row,
   ) async {
     final controller = TextEditingController(
-      text: Money(row.expectedMinor, currencyCode: commitment.currencyCode)
-          .toDecimalString(),
+      text: Money(
+        row.expectedMinor,
+        currencyCode: commitment.currencyCode,
+      ).toDecimalString(),
     );
     final text = await showDialog<String>(
       context: context,
@@ -261,8 +271,9 @@ class _CommitmentDetailScreenState
         if (data == null) {
           return Scaffold(
             appBar: AppBar(),
-            body:
-                const Center(child: Text('This commitment no longer exists.')),
+            body: const Center(
+              child: Text('This commitment no longer exists.'),
+            ),
           );
         }
         return _body(context, data);
@@ -283,8 +294,9 @@ class _CommitmentDetailScreenState
       }
     }
     final historyNewestFirst = history.reversed.toList();
-    final shownToPay =
-        _showAllToPay ? toPay : toPay.take(_collapsedRows).toList();
+    final shownToPay = _showAllToPay
+        ? toPay
+        : toPay.take(_collapsedRows).toList();
     final shownHistory = _showAllHistory
         ? historyNewestFirst
         : historyNewestFirst.take(_collapsedRows).toList();
@@ -319,32 +331,67 @@ class _CommitmentDetailScreenState
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.only(bottom: 32),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
-          _info('Amount', null, trailing: MoneyText(money)),
-          _info('Repeats', describeRule(commitment.rule, commitment.frequency)),
-          _info('Starts', formatShortDate(commitment.startDate)),
-          if (commitment.endDate != null)
-            _info('Ends', formatShortDate(commitment.endDate!)),
-          if (commitment.rule.occurrenceCount != null)
-            _info('Ends after', '${commitment.rule.occurrenceCount} payments'),
-          _info('Account', commitment.accountName),
-          _info('Category', commitment.categoryName),
-          _info('Provider', commitment.provider),
-          _info('Payment method', commitment.paymentMethod),
-          _info('Notes', commitment.description),
-          _info('Reminders', _reminderText(commitment.reminderJson)),
-          if (!commitment.isActive)
-            const ListTile(
-              leading: Icon(Icons.pause_circle_outline),
-              title: Text('Paused'),
-              subtitle: Text('No new due dates are added while paused.'),
+          MenuGroup(
+            dividerIndent: 16,
+            children: [
+              InfoRow(label: 'Amount', trailing: MoneyText(money)),
+              InfoRow(
+                label: 'Repeats',
+                value: describeRule(commitment.rule, commitment.frequency),
+              ),
+              InfoRow(
+                label: 'Starts',
+                value: formatShortDate(commitment.startDate),
+              ),
+              if (commitment.endDate != null)
+                InfoRow(
+                  label: 'Ends',
+                  value: formatShortDate(commitment.endDate!),
+                ),
+              if (commitment.rule.occurrenceCount != null)
+                InfoRow(
+                  label: 'Ends after',
+                  value: '${commitment.rule.occurrenceCount} payments',
+                ),
+              InfoRow(label: 'Account', value: commitment.accountName),
+              InfoRow(label: 'Category', value: commitment.categoryName),
+              InfoRow(label: 'Provider', value: commitment.provider),
+              InfoRow(label: 'Payment method', value: commitment.paymentMethod),
+              InfoRow(label: 'Notes', value: commitment.description),
+              InfoRow(
+                label: 'Reminders',
+                value: _reminderText(commitment.reminderJson),
+              ),
+            ],
+          ),
+          if (!commitment.isActive) ...[
+            const SizedBox(height: 12),
+            const MenuGroup(
+              children: [
+                RowTile(
+                  leading: IconTile(
+                    icon: Icons.pause_circle_outline,
+                    color: Color(0xFFF59E0B),
+                    size: 40,
+                  ),
+                  title: 'Paused',
+                  subtitle: 'No new due dates are added while paused.',
+                ),
+              ],
             ),
-          const Divider(),
-          _heading(context, 'To pay'),
+          ],
+          const SectionHeader(title: 'To pay'),
           if (toPay.isEmpty)
-            const ListTile(title: Text('Nothing left to pay right now')),
-          for (final row in shownToPay) _rowTile(commitment, row, today),
+            const AppCard(child: Text('Nothing left to pay right now'))
+          else
+            MenuGroup(
+              dividerIndent: RowTile.dividerIndent,
+              children: [
+                for (final row in shownToPay) _rowTile(commitment, row, today),
+              ],
+            ),
           if (toPay.length > _collapsedRows)
             TextButton(
               onPressed: () => setState(() => _showAllToPay = !_showAllToPay),
@@ -354,9 +401,14 @@ class _CommitmentDetailScreenState
             ),
           CommitmentDocumentsSection(commitmentId: commitment.id),
           if (history.isNotEmpty) ...[
-            const Divider(),
-            _heading(context, 'History'),
-            for (final row in shownHistory) _rowTile(commitment, row, today),
+            const SectionHeader(title: 'History'),
+            MenuGroup(
+              dividerIndent: RowTile.dividerIndent,
+              children: [
+                for (final row in shownHistory)
+                  _rowTile(commitment, row, today),
+              ],
+            ),
             if (history.length > _collapsedRows)
               TextButton(
                 onPressed: () =>
@@ -372,25 +424,26 @@ class _CommitmentDetailScreenState
   }
 
   Widget _rowTile(
-      LedgerCommitment commitment, ScheduleItem row, DateTime today) {
+    LedgerCommitment commitment,
+    ScheduleItem row,
+    DateTime today,
+  ) {
     final status = row.statusOn(today);
     final color = statusColor(context, status);
     final partial = status == ScheduleStatus.partial;
     final amount = status.isOutstanding ? row.outstanding : row.paidMinor;
-    return ListTile(
-      leading: Icon(statusIcon(status), color: color),
-      title: Text(formatShortDate(row.dueDate)),
-      subtitle: Text(
-        partial ? 'Partly paid, still to pay' : status.label,
-        style: TextStyle(color: color),
-      ),
+    return RowTile(
+      leading: IconTile(icon: statusIcon(status), color: color, size: 40),
+      title: formatShortDate(row.dueDate),
+      subtitle: partial ? 'Partly paid, still to pay' : status.label,
+      subtitleColor: color,
       trailing: status == ScheduleStatus.skipped
           ? null
           : MoneyText(
-              Money(
-                amount,
-                currencyCode: commitment.currencyCode,
-              ),
+              Money(amount, currencyCode: commitment.currencyCode),
+              style: Theme.of(
+                context,
+              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
             ),
       onTap: () => _openRow(commitment, row, today),
     );
@@ -404,20 +457,4 @@ class _CommitmentDetailScreenState
     if (lead == 0) return 'On the due date';
     return lead == 1 ? 'On, 1 day before' : 'On, $lead days before';
   }
-
-  static Widget _info(String label, String? value, {Widget? trailing}) =>
-      ListTile(
-        dense: true,
-        title: Text(label),
-        trailing: trailing ??
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 220),
-              child: Text(value ?? '-', textAlign: TextAlign.end),
-            ),
-      );
-
-  static Widget _heading(BuildContext context, String text) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-        child: Text(text, style: Theme.of(context).textTheme.titleSmall),
-      );
 }

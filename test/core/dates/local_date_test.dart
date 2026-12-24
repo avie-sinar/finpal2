@@ -24,10 +24,7 @@ void main() {
   test('day headings name today and yesterday', () {
     final today = DateTime(2026, 12, 17, 15, 30);
     expect(formatDayHeading(DateTime(2026, 12, 17), today: today), 'Today');
-    expect(
-      formatDayHeading(DateTime(2026, 12, 16), today: today),
-      'Yesterday',
-    );
+    expect(formatDayHeading(DateTime(2026, 12, 16), today: today), 'Yesterday');
     expect(
       formatDayHeading(DateTime(2026, 12, 14), today: today),
       'Mon, 14 Dec 2026',

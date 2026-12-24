@@ -52,7 +52,9 @@ class AccountRepository {
 
     final id = newId();
     final order = await _nextSortOrder();
-    await _db.into(_db.accounts).insert(
+    await _db
+        .into(_db.accounts)
+        .insert(
           AccountsCompanion.insert(
             id: Value(id),
             name: cleaned,
@@ -145,11 +147,13 @@ class AccountRepository {
 
   Future<int> _transactionCount(String id, {required bool liveOnly}) async {
     final filter = liveOnly ? ' AND deleted_at IS NULL' : '';
-    final rows = await _db.customSelect(
-      'SELECT COUNT(*) AS c FROM transactions '
-      'WHERE (account_id = ? OR to_account_id = ?)$filter',
-      variables: [Variable.withString(id), Variable.withString(id)],
-    ).get();
+    final rows = await _db
+        .customSelect(
+          'SELECT COUNT(*) AS c FROM transactions '
+          'WHERE (account_id = ? OR to_account_id = ?)$filter',
+          variables: [Variable.withString(id), Variable.withString(id)],
+        )
+        .get();
     return rows.single.data['c']! as int;
   }
 
@@ -158,17 +162,20 @@ class AccountRepository {
     if (name.length > 80) {
       return const ValidationFailure('Use 80 characters or fewer');
     }
-    final rows = await _db.customSelect(
-      'SELECT COUNT(*) AS c FROM accounts '
-      'WHERE deleted_at IS NULL AND LOWER(name) = LOWER(?) AND id <> ?',
-      variables: [
-        Variable.withString(name),
-        Variable.withString(excludeId ?? ''),
-      ],
-    ).get();
+    final rows = await _db
+        .customSelect(
+          'SELECT COUNT(*) AS c FROM accounts '
+          'WHERE deleted_at IS NULL AND LOWER(name) = LOWER(?) AND id <> ?',
+          variables: [
+            Variable.withString(name),
+            Variable.withString(excludeId ?? ''),
+          ],
+        )
+        .get();
     if ((rows.single.data['c']! as int) > 0) {
       return const ConflictFailure(
-          'You already have an account with that name');
+        'You already have an account with that name',
+      );
     }
     return null;
   }
@@ -176,27 +183,31 @@ class AccountRepository {
   Future<int> _nextSortOrder() async {
     final rows = await _db
         .customSelect(
-            'SELECT COALESCE(MAX(sort_order), 0) + 1 AS n FROM accounts')
+          'SELECT COALESCE(MAX(sort_order), 0) + 1 AS n FROM accounts',
+        )
         .get();
     return rows.single.data['n']! as int;
   }
 
   Future<Account?> _find(String id) {
-    return (_db.select(_db.accounts)
-          ..where((a) => a.id.equals(id) & a.deletedAt.isNull()))
-        .getSingleOrNull();
+    return (_db.select(
+      _db.accounts,
+    )..where((a) => a.id.equals(id) & a.deletedAt.isNull())).getSingleOrNull();
   }
 
   Future<FinanceAccount> _get(String id) async {
-    final row = await (_db.select(_db.accounts)..where((a) => a.id.equals(id)))
-        .getSingle();
+    final row = await (_db.select(
+      _db.accounts,
+    )..where((a) => a.id.equals(id))).getSingle();
     return FinanceAccount(
       id: row.id,
       name: row.name,
       type: AccountType.fromDb(row.accountType),
       currencyCode: row.currencyCode,
-      openingBalance:
-          Money(row.openingBalanceMinor, currencyCode: row.currencyCode),
+      openingBalance: Money(
+        row.openingBalanceMinor,
+        currencyCode: row.currencyCode,
+      ),
       sortOrder: row.sortOrder,
       isArchived: row.isArchived,
     );

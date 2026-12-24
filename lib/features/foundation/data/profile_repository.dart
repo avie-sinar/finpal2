@@ -12,11 +12,13 @@ class ProfileRepository {
   final AppDatabase _db;
 
   Future<String> defaultCurrency() async {
-    final rows = await _db.customSelect(
-      'SELECT currency_code FROM profiles WHERE deleted_at IS NULL '
-      'ORDER BY created_at LIMIT 1',
-      readsFrom: {_db.profiles},
-    ).get();
+    final rows = await _db
+        .customSelect(
+          'SELECT currency_code FROM profiles WHERE deleted_at IS NULL '
+          'ORDER BY created_at LIMIT 1',
+          readsFrom: {_db.profiles},
+        )
+        .get();
     if (rows.isEmpty) return fallbackDefaultCurrency;
     return rows.first.data['currency_code']! as String;
   }

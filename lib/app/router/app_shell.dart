@@ -1,9 +1,12 @@
+import 'package:finance_planner/app/router/app_nav_bar.dart';
 import 'package:finance_planner/app/router/app_router.dart';
+import 'package:finance_planner/core/theme/app_style.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Index of the "More" tab, which does not show the quick-action button.
-const int _moreTabIndex = 4;
+/// Tabs that show no quick-action button: Documents has its own "Add receipt"
+/// button (two buttons would overlap) and More has nothing to add.
+const Set<int> _tabsWithoutQuickAction = {2, 4};
 
 class AppShell extends StatelessWidget {
   const AppShell({required this.shell, super.key});
@@ -14,46 +17,48 @@ class AppShell extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       body: shell,
-      floatingActionButton: shell.currentIndex == _moreTabIndex
+      floatingActionButton: _tabsWithoutQuickAction.contains(shell.currentIndex)
           ? null
           : FloatingActionButton(
               tooltip: 'Quick actions',
               onPressed: () => _showQuickActions(context),
               child: const Icon(Icons.add),
             ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: shell.currentIndex,
-        onDestinationSelected: (index) => shell.goBranch(
-          index,
-          initialLocation: index == shell.currentIndex,
+      bottomNavigationBar: _FloatingBar(
+        child: AppNavBar(
+          selectedIndex: shell.currentIndex,
+          onSelected: (index) => shell.goBranch(
+            index,
+            initialLocation: index == shell.currentIndex,
+          ),
+          items: const [
+            NavItemData(
+              icon: Icons.dashboard_outlined,
+              selectedIcon: Icons.dashboard,
+              label: 'Dashboard',
+            ),
+            NavItemData(
+              icon: Icons.receipt_long_outlined,
+              selectedIcon: Icons.receipt_long,
+              label: 'Transactions',
+            ),
+            NavItemData(
+              icon: Icons.description_outlined,
+              selectedIcon: Icons.description,
+              label: 'Documents',
+            ),
+            NavItemData(
+              icon: Icons.event_repeat_outlined,
+              selectedIcon: Icons.event_repeat,
+              label: 'Commitments',
+            ),
+            NavItemData(
+              icon: Icons.more_horiz,
+              selectedIcon: Icons.more_horiz,
+              label: 'More',
+            ),
+          ],
         ),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.dashboard_outlined),
-            selectedIcon: Icon(Icons.dashboard),
-            label: 'Dashboard',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.receipt_long_outlined),
-            selectedIcon: Icon(Icons.receipt_long),
-            label: 'Transactions',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.description_outlined),
-            selectedIcon: Icon(Icons.description),
-            label: 'Documents',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.event_repeat_outlined),
-            selectedIcon: Icon(Icons.event_repeat),
-            label: 'Commitments',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.more_horiz),
-            selectedIcon: Icon(Icons.more_horiz),
-            label: 'More',
-          ),
-        ],
       ),
     );
   }
@@ -85,6 +90,43 @@ class AppShell extends StatelessWidget {
               sheetContext: sheetContext,
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The navigation bar as a rounded panel floating above the bottom edge.
+class _FloatingBar extends StatelessWidget {
+  const _FloatingBar({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final radius = context.appStyle.radius + 12;
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+        child: Material(
+          color: scheme.surfaceContainer,
+          elevation: 3,
+          shadowColor: scheme.shadow,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(radius),
+            side: BorderSide(
+              color: scheme.outlineVariant.withValues(alpha: 0.5),
+            ),
+          ),
+          clipBehavior: Clip.antiAlias,
+          // The panel already sits above the system bar.
+          child: MediaQuery.removePadding(
+            context: context,
+            removeBottom: true,
+            child: child,
+          ),
         ),
       ),
     );

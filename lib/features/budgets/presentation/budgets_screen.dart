@@ -1,6 +1,6 @@
 import 'package:finance_planner/core/money/money.dart';
 import 'package:finance_planner/core/widgets/app_card.dart';
-import 'package:finance_planner/core/widgets/category_icons.dart';
+import 'package:finance_planner/core/widgets/list_widgets.dart';
 import 'package:finance_planner/core/widgets/money_text.dart';
 import 'package:finance_planner/core/widgets/month_switcher.dart';
 import 'package:finance_planner/features/budgets/data/budget_repository.dart';
@@ -63,16 +63,18 @@ class BudgetsScreen extends ConsumerWidget {
           else ...[
             if (data.data.lines.isEmpty)
               const Padding(
-                padding: EdgeInsets.all(24),
-                child: Text(
-                  'No budgets yet. Add a limit for a category to see how '
-                  'your spending compares.',
-                  textAlign: TextAlign.center,
+                padding: EdgeInsets.only(top: 32),
+                child: EmptyState(
+                  icon: Icons.pie_chart_outline,
+                  title: 'Set your first budget',
+                  message:
+                      'No budgets yet. Add a limit for a category to see how '
+                      'your spending compares.',
                 ),
               )
             else ...[
               _SummaryCard(data),
-              const SizedBox(height: 12),
+              const SizedBox(height: 16),
               for (final line in data.data.lines)
                 _BudgetLineCard(view: data, line: line),
             ],
@@ -98,44 +100,59 @@ class _SummaryCard extends StatelessWidget {
     final progress = data.totalLimitMinor == 0
         ? 0.0
         : (data.totalSpentOnBudgetedMinor / data.totalLimitMinor)
-            .clamp(0, 1)
-            .toDouble();
-    return AppCard(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(left < 0 ? 'Over budget by' : 'Left to spend',
-                style: text.labelLarge),
-            MoneyText(_m(left.abs()), style: text.headlineSmall),
-            const SizedBox(height: 8),
-            LinearProgressIndicator(value: progress),
-            const SizedBox(height: 8),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text('Spent', style: text.bodySmall),
-                MoneyText(_m(data.totalSpentOnBudgetedMinor)),
-              ],
+              .clamp(0, 1)
+              .toDouble();
+    final scheme = Theme.of(context).colorScheme;
+    final onHero = scheme.onPrimary;
+    final soft = onHero.withValues(alpha: 0.78);
+    Widget row(String label, Money money) => Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(label, style: text.bodyMedium?.copyWith(color: soft)),
+          MoneyText(
+            money,
+            style: text.bodyMedium?.copyWith(
+              color: onHero,
+              fontWeight: FontWeight.w600,
             ),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text('Budgeted', style: text.bodySmall),
-                MoneyText(_m(data.totalLimitMinor)),
-              ],
+          ),
+        ],
+      ),
+    );
+    return HeroSurface(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            left < 0 ? 'Over budget by' : 'Left to spend',
+            style: text.bodyMedium?.copyWith(color: soft),
+          ),
+          const SizedBox(height: 2),
+          MoneyText(
+            _m(left.abs()),
+            style: text.headlineMedium?.copyWith(
+              color: onHero,
+              fontWeight: FontWeight.w700,
             ),
-            if (data.unbudgetedSpentMinor > 0)
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text('Not in any budget', style: text.bodySmall),
-                  MoneyText(_m(data.unbudgetedSpentMinor)),
-                ],
-              ),
-          ],
-        ),
+          ),
+          const SizedBox(height: 14),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: LinearProgressIndicator(
+              value: progress,
+              minHeight: 8,
+              color: onHero,
+              backgroundColor: onHero.withValues(alpha: 0.25),
+            ),
+          ),
+          const SizedBox(height: 10),
+          row('Spent', _m(data.totalSpentOnBudgetedMinor)),
+          row('Budgeted', _m(data.totalLimitMinor)),
+          if (data.unbudgetedSpentMinor > 0)
+            row('Not in any budget', _m(data.unbudgetedSpentMinor)),
+        ],
       ),
     );
   }
@@ -156,62 +173,65 @@ class _BudgetLineCard extends StatelessWidget {
     final color = budgetStatusColor(context, line.status);
     final remaining = line.remainingMinor;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: 12),
       child: AppCard(
-        onTap: () => showBudgetEditor(
-          context,
-          view,
-          categoryId: line.categoryId,
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  CategoryAvatar(
-                    colorValue: label?.colorValue,
-                    iconKey: label?.iconKey,
-                    size: 36,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(label?.name ?? 'Category', style: text.titleSmall),
-                        if (line.isOverride)
-                          Text('This month only', style: text.bodySmall),
-                      ],
-                    ),
-                  ),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
+        onTap: () =>
+            showBudgetEditor(context, view, categoryId: line.categoryId),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                CategoryTile(
+                  colorValue: label?.colorValue,
+                  iconKey: label?.iconKey,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      MoneyText(_m(remaining.abs())),
-                      Text(
-                        remaining < 0 ? 'over' : 'left',
-                        style: text.bodySmall?.copyWith(color: color),
-                      ),
+                      Text(label?.name ?? 'Category', style: text.titleMedium),
+                      if (line.isOverride)
+                        Text('This month only', style: text.bodySmall),
                     ],
                   ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              LinearProgressIndicator(
+                ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    MoneyText(
+                      _m(remaining.abs()),
+                      style: text.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Text(
+                      remaining < 0 ? 'over' : 'left',
+                      style: text.bodySmall?.copyWith(color: color),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: LinearProgressIndicator(
                 value: budgetProgress(line),
+                minHeight: 8,
                 color: color,
+                backgroundColor: color.withValues(alpha: 0.15),
               ),
-              const SizedBox(height: 4),
-              Text(
-                '${_m(line.spentMinor).toDecimalString()} of '
-                '${_m(line.limitMinor).toDecimalString()} '
-                '${view.currencyCode} · ${line.status.label}',
-                style: text.bodySmall,
-              ),
-            ],
-          ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              '${_m(line.spentMinor).toDecimalString()} of '
+              '${_m(line.limitMinor).toDecimalString()} '
+              '${view.currencyCode} · ${line.status.label}',
+              style: text.bodySmall,
+            ),
+          ],
         ),
       ),
     );

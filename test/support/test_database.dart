@@ -10,10 +10,10 @@ import 'package:finance_planner/features/transactions/data/transaction_repositor
 
 /// An in-memory database with foreign keys enforced, like the real one.
 AppDatabase createTestDatabase() => AppDatabase(
-      NativeDatabase.memory(
-        setup: (raw) => raw.execute('PRAGMA foreign_keys = ON'),
-      ),
-    );
+  NativeDatabase.memory(
+    setup: (raw) => raw.execute('PRAGMA foreign_keys = ON'),
+  ),
+);
 
 /// The value inside an [Ok]; fails the test if the result is an error.
 T expectOk<T>(Result<T> result) {
@@ -30,9 +30,9 @@ Failure expectErr<T>(Result<T> result) {
 /// Repositories over one seeded test database.
 class TestEnv {
   TestEnv(this.db)
-      : profiles = ProfileRepository(db),
-        accounts = AccountRepository(db),
-        categories = CategoryRepository(db) {
+    : profiles = ProfileRepository(db),
+      accounts = AccountRepository(db),
+      categories = CategoryRepository(db) {
     transactions = TransactionRepository(db, profiles);
   }
 

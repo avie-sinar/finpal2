@@ -122,12 +122,12 @@ class ScheduleItem {
   final List<PaymentItem> payments;
 
   ScheduleStatus statusOn(DateTime today) => deriveScheduleStatus(
-        skipped: skipped,
-        expectedMinor: expectedMinor,
-        paidMinor: paidMinor,
-        dueDate: dueDate,
-        today: today,
-      );
+    skipped: skipped,
+    expectedMinor: expectedMinor,
+    paidMinor: paidMinor,
+    dueDate: dueDate,
+    today: today,
+  );
 
   /// What is still to pay on this row; never negative.
   int get outstanding =>

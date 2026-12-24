@@ -1,3 +1,4 @@
+import 'package:finance_planner/core/widgets/menu_group.dart';
 import 'package:finance_planner/features/reminders/data/notification_settings_repository.dart';
 import 'package:finance_planner/features/reminders/data/reminder_scheduler.dart';
 import 'package:finance_planner/features/reminders/data/reminder_service.dart';
@@ -52,7 +53,8 @@ class ReminderSettingsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final settings = ref.watch(reminderSettingsProvider).value ??
+    final settings =
+        ref.watch(reminderSettingsProvider).value ??
         ReminderSettings.defaults();
     final allowed = ref.watch(notificationsAllowedProvider);
     final scheme = Theme.of(context).colorScheme;
@@ -60,61 +62,77 @@ class ReminderSettingsScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Reminders')),
       body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
           allowed.when(
-            loading: () =>
-                const ListTile(title: Text('Checking permission...')),
-            error: (error, stack) => const ListTile(
-              title: Text('Could not check notification permission'),
+            loading: () => const SectionCard(
+              icon: Icons.notifications_outlined,
+              color: Color(0xFF64748B),
+              title: 'Checking permission...',
+            ),
+            error: (error, stack) => const SectionCard(
+              icon: Icons.notifications_outlined,
+              color: Color(0xFF64748B),
+              title: 'Could not check notification permission',
             ),
             data: (isAllowed) => isAllowed
-                ? const ListTile(
-                    leading: Icon(Icons.notifications_active_outlined),
-                    title: Text('Notifications are allowed'),
+                ? const SectionCard(
+                    icon: Icons.notifications_active_outlined,
+                    color: Color(0xFF22C55E),
+                    title: 'Notifications are allowed',
                   )
-                : ListTile(
-                    leading: Icon(
-                      Icons.notifications_off_outlined,
-                      color: scheme.error,
-                    ),
-                    title: const Text('Notifications are off for this app'),
-                    subtitle: const Text(
-                      'Allow them to receive reminders. If the system does '
-                      'not ask, turn them on in the phone settings.',
-                    ),
-                    trailing: FilledButton(
-                      onPressed: () => _allow(ref),
-                      child: const Text('Allow'),
+                : SectionCard(
+                    icon: Icons.notifications_off_outlined,
+                    color: scheme.error,
+                    title: 'Notifications are off for this app',
+                    subtitle:
+                        'Allow them to receive reminders. If the system '
+                        'does not ask, turn them on in the phone settings.',
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: FilledButton(
+                        onPressed: () => _allow(ref),
+                        child: const Text('Allow'),
+                      ),
                     ),
                   ),
           ),
-          const Divider(),
-          for (final kind in NotificationKind.commitmentKinds)
+          const SizedBox(height: 16),
+          for (final kind in NotificationKind.commitmentKinds) ...[
             _KindSection(
               setting: settings.of(kind),
               onChanged: (value) => _save(ref, value),
               onPickTime: () => _pickTime(context, ref, settings.of(kind)),
             ),
-          const Divider(),
-          const Padding(
-            padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: Text('Budget alerts'),
-          ),
-          for (final kind in NotificationKind.budgetKinds)
-            SwitchListTile(
-              title: Text(kind.label),
-              subtitle: Text(
-                kind == NotificationKind.budgetNearLimit
-                    ? 'At 80% of the limit'
-                    : 'When spending passes the limit',
-              ),
-              value: settings.of(kind).enabled,
-              onChanged: (value) =>
-                  _save(ref, settings.of(kind).copyWith(enabled: value)),
+            const SizedBox(height: 16),
+          ],
+          SectionCard(
+            icon: Icons.pie_chart_outline,
+            color: const Color(0xFFA855F7),
+            title: 'Budget alerts',
+            child: Column(
+              children: [
+                for (final kind in NotificationKind.budgetKinds)
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(kind.label),
+                    subtitle: Text(
+                      kind == NotificationKind.budgetNearLimit
+                          ? 'At 80% of the limit'
+                          : 'When spending passes the limit',
+                    ),
+                    value: settings.of(kind).enabled,
+                    onChanged: (value) =>
+                        _save(ref, settings.of(kind).copyWith(enabled: value)),
+                  ),
+              ],
             ),
-          const Divider(),
-          const Padding(
-            padding: EdgeInsets.all(16),
+          ),
+          const SizedBox(height: 16),
+          const SectionCard(
+            icon: Icons.info_outline,
+            color: Color(0xFF64748B),
+            title: 'How reminders work',
             child: Text(
               'Budget alerts are shown when you add or change a transaction '
               'that crosses a line, once per category and level each month, '
@@ -143,53 +161,65 @@ class _KindSection extends StatelessWidget {
   final ValueChanged<KindSetting> onChanged;
   final VoidCallback onPickTime;
 
+  (IconData, Color) get _look => switch (setting.kind) {
+    NotificationKind.commitmentUpcoming => (
+      Icons.event_outlined,
+      const Color(0xFF3B82F6),
+    ),
+    NotificationKind.commitmentDue => (Icons.alarm, const Color(0xFFF59E0B)),
+    _ => (Icons.warning_amber_rounded, const Color(0xFFEF4444)),
+  };
+
   @override
   Widget build(BuildContext context) {
     final upcoming = setting.kind == NotificationKind.commitmentUpcoming;
     final lead = _leadChoices.contains(setting.leadDays)
         ? setting.leadDays
         : _leadChoices.first;
-    return Column(
-      children: [
-        SwitchListTile(
-          title: Text(setting.kind.label),
-          subtitle: Text(
-            upcoming
-                ? '$lead day${lead == 1 ? '' : 's'} before, at '
-                    '${setting.time.format()}'
-                : 'At ${setting.time.format()}',
-          ),
-          value: setting.enabled,
-          onChanged: (value) => onChanged(setting.copyWith(enabled: value)),
-        ),
-        if (setting.enabled) ...[
-          ListTile(
-            contentPadding: const EdgeInsets.only(left: 32, right: 16),
-            leading: const Icon(Icons.schedule_outlined),
-            title: const Text('Time'),
-            trailing: Text(setting.time.format()),
-            onTap: onPickTime,
-          ),
-          if (upcoming)
-            ListTile(
-              contentPadding: const EdgeInsets.only(left: 32, right: 16),
-              leading: const Icon(Icons.event_outlined),
-              title: const Text('Days before'),
-              trailing: DropdownButton<int>(
-                value: lead,
-                items: [
-                  for (final days in _leadChoices)
-                    DropdownMenuItem(value: days, child: Text('$days')),
-                ],
-                onChanged: (value) {
-                  if (value != null) {
-                    onChanged(setting.copyWith(leadDays: value));
-                  }
-                },
-              ),
-            ),
-        ],
-      ],
+    final (icon, color) = _look;
+    return SectionCard(
+      icon: icon,
+      color: color,
+      title: setting.kind.label,
+      subtitle: upcoming
+          ? '$lead day${lead == 1 ? '' : 's'} before, at '
+                '${setting.time.format()}'
+          : 'At ${setting.time.format()}',
+      trailing: Switch(
+        value: setting.enabled,
+        onChanged: (value) => onChanged(setting.copyWith(enabled: value)),
+      ),
+      child: setting.enabled
+          ? Column(
+              children: [
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.schedule_outlined),
+                  title: const Text('Time'),
+                  trailing: Text(setting.time.format()),
+                  onTap: onPickTime,
+                ),
+                if (upcoming)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.event_outlined),
+                    title: const Text('Days before'),
+                    trailing: DropdownButton<int>(
+                      value: lead,
+                      items: [
+                        for (final days in _leadChoices)
+                          DropdownMenuItem(value: days, child: Text('$days')),
+                      ],
+                      onChanged: (value) {
+                        if (value != null) {
+                          onChanged(setting.copyWith(leadDays: value));
+                        }
+                      },
+                    ),
+                  ),
+              ],
+            )
+          : null,
     );
   }
 }

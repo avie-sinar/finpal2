@@ -2,11 +2,11 @@ import 'package:finance_planner/features/budgets/domain/budget_calculator.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 BudgetLine _line(int limit, int spent) => BudgetLine(
-      categoryId: 'c',
-      limitMinor: limit,
-      spentMinor: spent,
-      isOverride: false,
-    );
+  categoryId: 'c',
+  limitMinor: limit,
+  spentMinor: spent,
+  isOverride: false,
+);
 
 void main() {
   group('BudgetLine', () {
@@ -59,8 +59,10 @@ void main() {
     });
 
     test('an override of zero is kept, not treated as missing', () {
-      final limits =
-          resolveLimits(recurring: {'fun': 20000}, overrides: {'fun': 0});
+      final limits = resolveLimits(
+        recurring: {'fun': 20000},
+        overrides: {'fun': 0},
+      );
       expect(limits['fun'], 0);
     });
   });

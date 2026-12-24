@@ -95,8 +95,9 @@ class _AccountEditorSheetState extends ConsumerState<AccountEditorSheet> {
       confirmLabel: 'Delete',
     );
     if (!confirmed || !mounted) return;
-    final result =
-        await ref.read(accountRepositoryProvider).delete(widget.account!.id);
+    final result = await ref
+        .read(accountRepositoryProvider)
+        .delete(widget.account!.id);
     if (!mounted) return;
     result.when(
       ok: (_) => Navigator.of(context).pop(),
@@ -143,18 +144,12 @@ class _AccountEditorSheetState extends ConsumerState<AccountEditorSheet> {
               autofocus: !_editing,
               textCapitalization: TextCapitalization.words,
               maxLength: 80,
-              decoration: const InputDecoration(
-                labelText: 'Name',
-                border: OutlineInputBorder(),
-              ),
+              decoration: const InputDecoration(labelText: 'Name'),
             ),
             const SizedBox(height: 8),
             DropdownButtonFormField<AccountType>(
               initialValue: _type,
-              decoration: const InputDecoration(
-                labelText: 'Type',
-                border: OutlineInputBorder(),
-              ),
+              decoration: const InputDecoration(labelText: 'Type'),
               items: [
                 for (final type in AccountType.values)
                   DropdownMenuItem(value: type, child: Text(type.label)),
@@ -170,7 +165,6 @@ class _AccountEditorSheetState extends ConsumerState<AccountEditorSheet> {
               decoration: const InputDecoration(
                 labelText: 'Currency',
                 helperText: 'Fixed once the account has transactions',
-                border: OutlineInputBorder(),
               ),
               items: [
                 for (final info in supportedCurrencies)
@@ -191,7 +185,6 @@ class _AccountEditorSheetState extends ConsumerState<AccountEditorSheet> {
               decoration: InputDecoration(
                 labelText: 'Opening balance ($currency)',
                 helperText: 'Use a minus sign for money owed, such as a card',
-                border: const OutlineInputBorder(),
               ),
             ),
             if (_error != null) ...[

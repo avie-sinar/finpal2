@@ -27,8 +27,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-final ThemeData _theme =
-    AppTheme.build(const AppearanceSettings(), Brightness.light);
+final ThemeData _theme = AppTheme.build(
+  const AppearanceSettings(),
+  Brightness.light,
+);
 
 const _page = StagedFile(
   id: 'f1',
@@ -41,27 +43,26 @@ const _page = StagedFile(
 );
 
 ScanSession _session() => ScanSession(
-      pages: const [_page],
-      draft: ReceiptDraft(
-        kind: DocumentKind.receipt,
-        currencyCode: 'MYR',
-        merchant: 'KEDAI ALI',
-        date: DateTime(2026, 12, 17),
-        documentNumber: 'R-77',
-        subtotalMinor: 1150,
-        taxMinor: 100,
-        totalMinor: 1250,
-        paymentMethod: 'Cash',
-        items: const [
-          DraftItem(
-              name: 'Nasi lemak', quantityMilli: 1000, unitPriceMinor: 600),
-          DraftItem(name: 'Teh', quantityMilli: 1000, unitPriceMinor: 650),
-        ],
-      ),
-      check: const {DraftField.total, DraftField.date, DraftField.items},
-      warnings: const ['Some pages could not be read.'],
-      ocrStatus: OcrStatus.done,
-    );
+  pages: const [_page],
+  draft: ReceiptDraft(
+    kind: DocumentKind.receipt,
+    currencyCode: 'MYR',
+    merchant: 'KEDAI ALI',
+    date: DateTime(2026, 12, 17),
+    documentNumber: 'R-77',
+    subtotalMinor: 1150,
+    taxMinor: 100,
+    totalMinor: 1250,
+    paymentMethod: 'Cash',
+    items: const [
+      DraftItem(name: 'Nasi lemak', quantityMilli: 1000, unitPriceMinor: 600),
+      DraftItem(name: 'Teh', quantityMilli: 1000, unitPriceMinor: 650),
+    ],
+  ),
+  check: const {DraftField.total, DraftField.date, DraftField.items},
+  warnings: const ['Some pages could not be read.'],
+  ocrStatus: OcrStatus.done,
+);
 
 class _Seeded extends ScanSessionNotifier {
   _Seeded(this.session);
@@ -190,15 +191,16 @@ Future<_Env> _pump(
     routes: [
       GoRoute(
         path: '/',
-        builder: (_, __) => const Scaffold(body: Text('home')),
+        builder: (context, state) => const Scaffold(body: Text('home')),
       ),
       GoRoute(
         path: AppRoutes.reviewReceipt,
-        builder: (_, __) => const ReceiptReviewScreen(),
+        builder: (context, state) => const ReceiptReviewScreen(),
       ),
       GoRoute(
         path: '/document/:id',
-        builder: (_, __) => const Scaffold(body: Text('document page')),
+        builder: (context, state) =>
+            const Scaffold(body: Text('document page')),
       ),
     ],
   );
@@ -259,7 +261,9 @@ void main() {
       expect(_text(tester, 'Tax (MYR)'), '1.00');
       expect(_text(tester, 'Total (MYR)'), '12.50');
       expect(
-          find.text(formatShortDate(DateTime(2026, 12, 17))), findsOneWidget);
+        find.text(formatShortDate(DateTime(2026, 12, 17))),
+        findsOneWidget,
+      );
       expect(find.text('Nasi lemak'), findsOneWidget);
       expect(find.text('Teh'), findsOneWidget);
       expect(find.text('Cash (MYR)'), findsOneWidget);
@@ -292,8 +296,9 @@ void main() {
   });
 
   group('saving', () {
-    testWidgets('records the receipt as an expense and opens it',
-        (tester) async {
+    testWidgets('records the receipt as an expense and opens it', (
+      tester,
+    ) async {
       final env = await _pump(tester, session: _session());
       await _save(tester);
 
@@ -330,8 +335,9 @@ void main() {
       expect(env.saver.transactions.single, isNull);
     });
 
-    testWidgets('offers expense categories, subcategories included',
-        (tester) async {
+    testWidgets('offers expense categories, subcategories included', (
+      tester,
+    ) async {
       final env = await _pump(tester, session: _session());
       await tester.tap(find.text('No category'));
       await tester.pumpAndSettle();
@@ -343,8 +349,9 @@ void main() {
       expect(env.saver.transactions.single!.categoryId, 'food');
     });
 
-    testWidgets('a bad amount is reported and nothing is saved',
-        (tester) async {
+    testWidgets('a bad amount is reported and nothing is saved', (
+      tester,
+    ) async {
       final env = await _pump(tester, session: _session());
       await tester.enterText(_field('Total (MYR)'), 'abc');
       await _save(tester);
@@ -383,8 +390,9 @@ void main() {
       expect(env.saver.documents, isEmpty);
     });
 
-    testWidgets('an account in another currency needs an exchange rate',
-        (tester) async {
+    testWidgets('an account in another currency needs an exchange rate', (
+      tester,
+    ) async {
       final env = await _pump(
         tester,
         session: _session(),
@@ -406,8 +414,9 @@ void main() {
 
     testWidgets('a failed save keeps everything and shows why', (tester) async {
       final env = await _pump(tester, session: _session());
-      env.saver.next =
-          const Result.err(ValidationFailure('Could not save the receipt'));
+      env.saver.next = const Result.err(
+        ValidationFailure('Could not save the receipt'),
+      );
       await _save(tester);
       expect(find.text('Could not save the receipt'), findsOneWidget);
       expect(find.text('Save'), findsOneWidget);
@@ -471,8 +480,9 @@ void main() {
       expect(env.container.read(scanSessionProvider), isNotNull);
     });
 
-    testWidgets('Discard removes the scanned files and goes back',
-        (tester) async {
+    testWidgets('Discard removes the scanned files and goes back', (
+      tester,
+    ) async {
       final env = await _pump(tester, session: _session());
       await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();

@@ -16,38 +16,74 @@ class _CategorySeed {
 
 const List<_CategorySeed> _defaultCategories = [
   _CategorySeed(
-      'Food & drinks', CategoryKind.expense, 'restaurant', 0xFFEF6C00),
+    'Food & drinks',
+    CategoryKind.expense,
+    'restaurant',
+    0xFFEF6C00,
+  ),
   _CategorySeed('Groceries', CategoryKind.expense, 'shopping_cart', 0xFF2E7D32),
   _CategorySeed(
-      'Transport', CategoryKind.expense, 'directions_car', 0xFF1565C0),
+    'Transport',
+    CategoryKind.expense,
+    'directions_car',
+    0xFF1565C0,
+  ),
   _CategorySeed('Fuel', CategoryKind.expense, 'local_gas_station', 0xFF5D4037),
   _CategorySeed(
-      'Parking & tolls', CategoryKind.expense, 'local_parking', 0xFF455A64),
+    'Parking & tolls',
+    CategoryKind.expense,
+    'local_parking',
+    0xFF455A64,
+  ),
   _CategorySeed('Utilities', CategoryKind.expense, 'bolt', 0xFFF9A825),
   _CategorySeed('Housing', CategoryKind.expense, 'home', 0xFF6A1B9A),
   _CategorySeed('Internet & phone', CategoryKind.expense, 'wifi', 0xFF00838F),
   _CategorySeed(
-      'Healthcare', CategoryKind.expense, 'medical_services', 0xFFC62828),
+    'Healthcare',
+    CategoryKind.expense,
+    'medical_services',
+    0xFFC62828,
+  ),
   _CategorySeed('Education', CategoryKind.expense, 'school', 0xFF283593),
   _CategorySeed('Shopping', CategoryKind.expense, 'shopping_bag', 0xFFAD1457),
   _CategorySeed('Entertainment', CategoryKind.expense, 'movie', 0xFF7B1FA2),
   _CategorySeed('Personal care', CategoryKind.expense, 'spa', 0xFF00897B),
   _CategorySeed(
-      'Gifts & donations', CategoryKind.expense, 'card_giftcard', 0xFFD81B60),
+    'Gifts & donations',
+    CategoryKind.expense,
+    'card_giftcard',
+    0xFFD81B60,
+  ),
   _CategorySeed('Travel', CategoryKind.expense, 'flight', 0xFF0277BD),
   _CategorySeed(
-      'Other expenses', CategoryKind.expense, 'more_horiz', 0xFF757575),
+    'Other expenses',
+    CategoryKind.expense,
+    'more_horiz',
+    0xFF757575,
+  ),
   _CategorySeed('Salary', CategoryKind.income, 'payments', 0xFF2E7D32),
   _CategorySeed('Bonus', CategoryKind.income, 'workspace_premium', 0xFF558B2F),
   _CategorySeed('Freelance', CategoryKind.income, 'laptop', 0xFF00695C),
   _CategorySeed('Investments', CategoryKind.income, 'trending_up', 0xFF1B5E20),
   _CategorySeed('Other income', CategoryKind.income, 'savings', 0xFF757575),
-  _CategorySeed('Loans & instalments', CategoryKind.commitment,
-      'account_balance', 0xFF4E342E),
   _CategorySeed(
-      'Credit card', CategoryKind.commitment, 'credit_card', 0xFF37474F),
+    'Loans & instalments',
+    CategoryKind.commitment,
+    'account_balance',
+    0xFF4E342E,
+  ),
   _CategorySeed(
-      'Subscriptions', CategoryKind.commitment, 'subscriptions', 0xFF6A1B9A),
+    'Credit card',
+    CategoryKind.commitment,
+    'credit_card',
+    0xFF37474F,
+  ),
+  _CategorySeed(
+    'Subscriptions',
+    CategoryKind.commitment,
+    'subscriptions',
+    0xFF6A1B9A,
+  ),
   _CategorySeed('Insurance', CategoryKind.commitment, 'shield', 0xFF1565C0),
   _CategorySeed('Rent', CategoryKind.commitment, 'home', 0xFF4527A0),
 ];
@@ -64,17 +100,19 @@ class DatabaseSeeder {
 
   Future<void> seedIfNeeded() async {
     await _db.transaction(() async {
-      final done = await _db.customSelect(
-        'SELECT COUNT(*) AS c FROM application_preferences '
-        'WHERE "key" = ? AND deleted_at IS NULL',
-        variables: [Variable.withString(seedPreferenceKey)],
-      ).getSingle();
+      final done = await _db
+          .customSelect(
+            'SELECT COUNT(*) AS c FROM application_preferences '
+            'WHERE "key" = ? AND deleted_at IS NULL',
+            variables: [Variable.withString(seedPreferenceKey)],
+          )
+          .getSingle();
       if ((done.data['c']! as int) > 0) return;
 
-      await _db.into(_db.profiles).insert(
-            ProfilesCompanion.insert(name: 'Me'),
-          );
-      await _db.into(_db.accounts).insert(
+      await _db.into(_db.profiles).insert(ProfilesCompanion.insert(name: 'Me'));
+      await _db
+          .into(_db.accounts)
+          .insert(
             AccountsCompanion.insert(
               name: 'Cash',
               accountType: 'cash',
@@ -84,7 +122,9 @@ class DatabaseSeeder {
       var order = 0;
       for (final seed in _defaultCategories) {
         order += 1;
-        await _db.into(_db.categories).insert(
+        await _db
+            .into(_db.categories)
+            .insert(
               CategoriesCompanion.insert(
                 name: seed.name,
                 kind: seed.kind.name,
@@ -95,7 +135,9 @@ class DatabaseSeeder {
               ),
             );
       }
-      await _db.into(_db.applicationPreferences).insert(
+      await _db
+          .into(_db.applicationPreferences)
+          .insert(
             ApplicationPreferencesCompanion.insert(
               key: seedPreferenceKey,
               valueJson: '1',

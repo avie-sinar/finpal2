@@ -80,9 +80,11 @@ String formatMonthYear(DateTime date) =>
 String formatDayHeading(DateTime date, {required DateTime today}) {
   final day = dateOnly(date);
   final now = dateOnly(today);
-  final difference = DateTime(now.year, now.month, now.day)
-      .difference(DateTime(day.year, day.month, day.day))
-      .inDays;
+  final difference = DateTime(
+    now.year,
+    now.month,
+    now.day,
+  ).difference(DateTime(day.year, day.month, day.day)).inDays;
   if (difference == 0) return 'Today';
   if (difference == 1) return 'Yesterday';
   return '${_weekdayNames[day.weekday - 1]}, ${formatShortDate(day)}';

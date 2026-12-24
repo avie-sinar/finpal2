@@ -23,8 +23,9 @@ class FinancePlannerApp extends ConsumerWidget {
         // Layer the user's text size on top of the system text size.
         final media = MediaQuery.of(context);
         final systemFactor = media.textScaler.scale(1);
-        final combined =
-            (systemFactor * settings.textScale).clamp(0.8, 2.0).toDouble();
+        final combined = (systemFactor * settings.textScale)
+            .clamp(0.8, 2.0)
+            .toDouble();
         return MediaQuery(
           data: media.copyWith(textScaler: TextScaler.linear(combined)),
           child: StartupGate(child: child ?? const SizedBox.shrink()),

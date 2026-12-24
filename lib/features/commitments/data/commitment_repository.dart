@@ -90,27 +90,33 @@ class CommitmentRepository {
       .asyncMap((_) => get(id));
 
   Future<CommitmentDetail?> get(String id) async {
-    final row = await _db.customSelect(
-      '$_commitmentSelect WHERE c.id = ? AND c.deleted_at IS NULL',
-      variables: [Variable.withString(id)],
-    ).getSingleOrNull();
+    final row = await _db
+        .customSelect(
+          '$_commitmentSelect WHERE c.id = ? AND c.deleted_at IS NULL',
+          variables: [Variable.withString(id)],
+        )
+        .getSingleOrNull();
     if (row == null) return null;
-    final scheduleRows = await _db.customSelect(
-      'SELECT s.id, s.commitment_id, s.due_date, s.expected_amount_minor, '
-      's.skipped, $_paidSubquery AS paid '
-      'FROM commitment_schedules s '
-      'WHERE s.commitment_id = ? AND s.deleted_at IS NULL '
-      'ORDER BY s.due_date',
-      variables: [Variable.withString(id)],
-    ).get();
-    final paymentRows = await _db.customSelect(
-      'SELECT p.id, p.schedule_id, p.paid_on, p.amount_minor, '
-      'p.transaction_id FROM commitment_payments p '
-      'JOIN commitment_schedules s ON s.id = p.schedule_id '
-      'WHERE s.commitment_id = ? AND p.deleted_at IS NULL '
-      'ORDER BY p.paid_on, p.created_at',
-      variables: [Variable.withString(id)],
-    ).get();
+    final scheduleRows = await _db
+        .customSelect(
+          'SELECT s.id, s.commitment_id, s.due_date, s.expected_amount_minor, '
+          's.skipped, $_paidSubquery AS paid '
+          'FROM commitment_schedules s '
+          'WHERE s.commitment_id = ? AND s.deleted_at IS NULL '
+          'ORDER BY s.due_date',
+          variables: [Variable.withString(id)],
+        )
+        .get();
+    final paymentRows = await _db
+        .customSelect(
+          'SELECT p.id, p.schedule_id, p.paid_on, p.amount_minor, '
+          'p.transaction_id FROM commitment_payments p '
+          'JOIN commitment_schedules s ON s.id = p.schedule_id '
+          'WHERE s.commitment_id = ? AND p.deleted_at IS NULL '
+          'ORDER BY p.paid_on, p.created_at',
+          variables: [Variable.withString(id)],
+        )
+        .get();
     final payments = <String, List<PaymentItem>>{};
     for (final p in paymentRows) {
       final item = PaymentItem(
@@ -201,19 +207,21 @@ class CommitmentRepository {
     required DateTime from,
     required DateTime to,
   }) async {
-    final rows = await _db.customSelect(
-      'SELECT s.id AS schedule_id, s.commitment_id, s.due_date, c.name, '
-      'c.reminder_json FROM commitment_schedules s '
-      'JOIN commitments c ON c.id = s.commitment_id '
-      'WHERE s.deleted_at IS NULL AND c.deleted_at IS NULL '
-      'AND c.is_active = 1 AND s.skipped = 0 '
-      'AND s.expected_amount_minor > $_paidSubquery '
-      'AND s.due_date BETWEEN ? AND ? ORDER BY s.due_date, s.id',
-      variables: [
-        Variable.withString(formatIsoDate(from)),
-        Variable.withString(formatIsoDate(to)),
-      ],
-    ).get();
+    final rows = await _db
+        .customSelect(
+          'SELECT s.id AS schedule_id, s.commitment_id, s.due_date, c.name, '
+          'c.reminder_json FROM commitment_schedules s '
+          'JOIN commitments c ON c.id = s.commitment_id '
+          'WHERE s.deleted_at IS NULL AND c.deleted_at IS NULL '
+          'AND c.is_active = 1 AND s.skipped = 0 '
+          'AND s.expected_amount_minor > $_paidSubquery '
+          'AND s.due_date BETWEEN ? AND ? ORDER BY s.due_date, s.id',
+          variables: [
+            Variable.withString(formatIsoDate(from)),
+            Variable.withString(formatIsoDate(to)),
+          ],
+        )
+        .get();
     return [
       for (final row in rows)
         ReminderCandidate(
@@ -238,20 +246,22 @@ class CommitmentRepository {
     int limit = 5,
   }) async {
     final last = DateTime(today.year, today.month, today.day + withinDays);
-    final rows = await _db.customSelect(
-      'SELECT s.id AS schedule_id, s.commitment_id, s.due_date, '
-      's.expected_amount_minor, $_paidSubquery AS paid, c.name, '
-      'c.currency_code FROM commitment_schedules s '
-      'JOIN commitments c ON c.id = s.commitment_id '
-      'WHERE s.deleted_at IS NULL AND c.deleted_at IS NULL '
-      'AND c.is_active = 1 AND s.skipped = 0 '
-      'AND s.expected_amount_minor > $_paidSubquery '
-      'AND s.due_date <= ? ORDER BY s.due_date, c.name, s.id LIMIT ?',
-      variables: [
-        Variable.withString(formatIsoDate(last)),
-        Variable.withInt(limit),
-      ],
-    ).get();
+    final rows = await _db
+        .customSelect(
+          'SELECT s.id AS schedule_id, s.commitment_id, s.due_date, '
+          's.expected_amount_minor, $_paidSubquery AS paid, c.name, '
+          'c.currency_code FROM commitment_schedules s '
+          'JOIN commitments c ON c.id = s.commitment_id '
+          'WHERE s.deleted_at IS NULL AND c.deleted_at IS NULL '
+          'AND c.is_active = 1 AND s.skipped = 0 '
+          'AND s.expected_amount_minor > $_paidSubquery '
+          'AND s.due_date <= ? ORDER BY s.due_date, c.name, s.id LIMIT ?',
+          variables: [
+            Variable.withString(formatIsoDate(last)),
+            Variable.withInt(limit),
+          ],
+        )
+        .get();
     return [
       for (final row in rows)
         () {
@@ -264,8 +274,10 @@ class CommitmentRepository {
             name: row.read<String>('name'),
             currencyCode: row.read<String>('currency_code'),
             dueDate: due,
-            outstandingMinor:
-                outstandingMinor(expectedMinor: expected, paidMinor: paid),
+            outstandingMinor: outstandingMinor(
+              expectedMinor: expected,
+              paidMinor: paid,
+            ),
             status: deriveScheduleStatus(
               skipped: false,
               expectedMinor: expected,
@@ -282,24 +294,19 @@ class CommitmentRepository {
     required DateTime Function() clock,
     int withinDays = 14,
     int limit = 5,
-  }) =>
-      _db
-          .customSelect(
-            'SELECT 1',
-            readsFrom: {
-              _db.commitments,
-              _db.commitmentSchedules,
-              _db.commitmentPayments,
-            },
-          )
-          .watch()
-          .asyncMap(
-            (_) => dueSoon(
-              today: clock(),
-              withinDays: withinDays,
-              limit: limit,
-            ),
-          );
+  }) => _db
+      .customSelect(
+        'SELECT 1',
+        readsFrom: {
+          _db.commitments,
+          _db.commitmentSchedules,
+          _db.commitmentPayments,
+        },
+      )
+      .watch()
+      .asyncMap(
+        (_) => dueSoon(today: clock(), withinDays: withinDays, limit: limit),
+      );
 
   /// Unpaid due dates falling in [month] (a part-paid row counts what is
   /// still to pay), for the monthly plan. Rows in another currency are
@@ -307,20 +314,22 @@ class CommitmentRepository {
   Future<List<PlannedCommitment>> plannedForMonth(DateTime month) async {
     final first = firstOfMonth(month);
     final currency = await _profiles.defaultCurrency();
-    final rows = await _db.customSelect(
-      'SELECT s.commitment_id, s.due_date, s.expected_amount_minor, '
-      '$_paidSubquery AS paid, c.name, c.currency_code '
-      'FROM commitment_schedules s '
-      'JOIN commitments c ON c.id = s.commitment_id '
-      'WHERE s.deleted_at IS NULL AND c.deleted_at IS NULL '
-      'AND c.is_active = 1 AND s.skipped = 0 '
-      'AND s.expected_amount_minor > $_paidSubquery '
-      'AND s.due_date >= ? AND s.due_date < ? ORDER BY s.due_date, c.name',
-      variables: [
-        Variable.withString(formatIsoDate(first)),
-        Variable.withString(formatIsoDate(firstOfNextMonth(first))),
-      ],
-    ).get();
+    final rows = await _db
+        .customSelect(
+          'SELECT s.commitment_id, s.due_date, s.expected_amount_minor, '
+          '$_paidSubquery AS paid, c.name, c.currency_code '
+          'FROM commitment_schedules s '
+          'JOIN commitments c ON c.id = s.commitment_id '
+          'WHERE s.deleted_at IS NULL AND c.deleted_at IS NULL '
+          'AND c.is_active = 1 AND s.skipped = 0 '
+          'AND s.expected_amount_minor > $_paidSubquery '
+          'AND s.due_date >= ? AND s.due_date < ? ORDER BY s.due_date, c.name',
+          variables: [
+            Variable.withString(formatIsoDate(first)),
+            Variable.withString(formatIsoDate(firstOfNextMonth(first))),
+          ],
+        )
+        .get();
     return [
       for (final row in rows)
         PlannedCommitment(
@@ -340,19 +349,21 @@ class CommitmentRepository {
   /// [month]: the base value of the expenses those payments created.
   Future<int> paidForMonth(DateTime month) async {
     final first = firstOfMonth(month);
-    final row = await _db.customSelect(
-      'SELECT COALESCE(SUM(t.base_amount_minor), 0) AS total '
-      'FROM commitment_payments p '
-      'JOIN commitment_schedules s ON s.id = p.schedule_id '
-      'JOIN transactions t ON t.id = p.transaction_id '
-      'WHERE p.deleted_at IS NULL AND s.deleted_at IS NULL '
-      'AND t.deleted_at IS NULL AND s.skipped = 0 '
-      'AND s.due_date >= ? AND s.due_date < ?',
-      variables: [
-        Variable.withString(formatIsoDate(first)),
-        Variable.withString(formatIsoDate(firstOfNextMonth(first))),
-      ],
-    ).getSingle();
+    final row = await _db
+        .customSelect(
+          'SELECT COALESCE(SUM(t.base_amount_minor), 0) AS total '
+          'FROM commitment_payments p '
+          'JOIN commitment_schedules s ON s.id = p.schedule_id '
+          'JOIN transactions t ON t.id = p.transaction_id '
+          'WHERE p.deleted_at IS NULL AND s.deleted_at IS NULL '
+          'AND t.deleted_at IS NULL AND s.skipped = 0 '
+          'AND s.due_date >= ? AND s.due_date < ?',
+          variables: [
+            Variable.withString(formatIsoDate(first)),
+            Variable.withString(formatIsoDate(firstOfNextMonth(first))),
+          ],
+        )
+        .getSingle();
     return row.read<int>('total');
   }
 
@@ -371,7 +382,9 @@ class CommitmentRepository {
       await _db
           .into(_db.recurrenceRules)
           .insert(_ruleCompanion(ruleId, input.rule));
-      await _db.into(_db.commitments).insert(
+      await _db
+          .into(_db.commitments)
+          .insert(
             CommitmentsCompanion(
               id: Value(id),
               name: Value(input.name.trim()),
@@ -425,12 +438,14 @@ class CommitmentRepository {
     if (checked is Err<_Checked>) return Result.err(checked.failure);
     final currency = (checked as Ok<_Checked>).value.currencyCode;
     if (currency != existing.read<String>('currency_code')) {
-      final paid = await _db.customSelect(
-        'SELECT COUNT(*) AS c FROM commitment_payments p '
-        'JOIN commitment_schedules s ON s.id = p.schedule_id '
-        'WHERE s.commitment_id = ? AND p.deleted_at IS NULL',
-        variables: [Variable.withString(id)],
-      ).getSingle();
+      final paid = await _db
+          .customSelect(
+            'SELECT COUNT(*) AS c FROM commitment_payments p '
+            'JOIN commitment_schedules s ON s.id = p.schedule_id '
+            'WHERE s.commitment_id = ? AND p.deleted_at IS NULL',
+            variables: [Variable.withString(id)],
+          )
+          .getSingle();
       if (paid.read<int>('c') > 0) {
         return const Result.err(
           ConflictFailure(
@@ -451,12 +466,14 @@ class CommitmentRepository {
             .insert(_ruleCompanion(newRuleId, input.rule));
         await _setRuleId(id, newRuleId);
       } else {
-        await (_db.update(_db.recurrenceRules)
-              ..where((r) => r.id.equals(ruleId)))
-            .write(
-          _ruleCompanion(ruleId, input.rule, forUpdate: true).copyWith(
-            updatedAt: Value(now),
-          ),
+        await (_db.update(
+          _db.recurrenceRules,
+        )..where((r) => r.id.equals(ruleId))).write(
+          _ruleCompanion(
+            ruleId,
+            input.rule,
+            forUpdate: true,
+          ).copyWith(updatedAt: Value(now)),
         );
       }
       await (_db.update(_db.commitments)..where((c) => c.id.equals(id))).write(
@@ -490,24 +507,27 @@ class CommitmentRepository {
         ))
           formatIsoDate(d),
       };
-      final rows = await _db.customSelect(
-        'SELECT s.id, s.due_date, s.expected_amount_minor, s.skipped, s.rev, '
-        '$_paidSubquery AS paid FROM commitment_schedules s '
-        'WHERE s.commitment_id = ? AND s.deleted_at IS NULL',
-        variables: [Variable.withString(id)],
-      ).get();
+      final rows = await _db
+          .customSelect(
+            'SELECT s.id, s.due_date, s.expected_amount_minor, s.skipped, s.rev, '
+            '$_paidSubquery AS paid FROM commitment_schedules s '
+            'WHERE s.commitment_id = ? AND s.deleted_at IS NULL',
+            variables: [Variable.withString(id)],
+          )
+          .get();
       for (final row in rows) {
         final due = row.read<String>('due_date');
-        final untouched = row.read<int>('paid') == 0 &&
+        final untouched =
+            row.read<int>('paid') == 0 &&
             row.read<int>('skipped') == 0 &&
             due.compareTo(todayIso) >= 0;
         if (!untouched) continue;
         final rowId = row.read<String>('id');
         final rev = row.read<int>('rev') + 1;
         if (!wanted.contains(due)) {
-          await (_db.update(_db.commitmentSchedules)
-                ..where((s) => s.id.equals(rowId)))
-              .write(
+          await (_db.update(
+            _db.commitmentSchedules,
+          )..where((s) => s.id.equals(rowId))).write(
             CommitmentSchedulesCompanion(
               deletedAt: Value(now),
               updatedAt: Value(now),
@@ -516,9 +536,9 @@ class CommitmentRepository {
           );
         } else if (row.read<int>('expected_amount_minor') !=
             input.expectedAmountMinor) {
-          await (_db.update(_db.commitmentSchedules)
-                ..where((s) => s.id.equals(rowId)))
-              .write(
+          await (_db.update(
+            _db.commitmentSchedules,
+          )..where((s) => s.id.equals(rowId))).write(
             CommitmentSchedulesCompanion(
               expectedAmountMinor: Value(input.expectedAmountMinor),
               updatedAt: Value(now),
@@ -575,7 +595,7 @@ class CommitmentRepository {
       ]) {
         final where = table == 'commitment_payments'
             ? 'schedule_id IN (SELECT id FROM commitment_schedules '
-                'WHERE commitment_id = ?)'
+                  'WHERE commitment_id = ?)'
             : 'commitment_id = ?';
         await _db.customUpdate(
           'UPDATE $table SET deleted_at = ?, updated_at = ?, rev = rev + 1 '
@@ -603,11 +623,13 @@ class CommitmentRepository {
   }
 
   Future<Result<void>> restore(String id) async {
-    final row = await _db.customSelect(
-      'SELECT deleted_at, rev FROM commitments '
-      'WHERE id = ? AND deleted_at IS NOT NULL',
-      variables: [Variable.withString(id)],
-    ).getSingleOrNull();
+    final row = await _db
+        .customSelect(
+          'SELECT deleted_at, rev FROM commitments '
+          'WHERE id = ? AND deleted_at IS NOT NULL',
+          variables: [Variable.withString(id)],
+        )
+        .getSingleOrNull();
     if (row == null) {
       return const Result.err(
         NotFoundFailure('That commitment cannot be restored'),
@@ -681,7 +703,8 @@ class CommitmentRepository {
     final row = await _liveSchedule(scheduleId);
     if (row == null) {
       return const Result.err(
-          NotFoundFailure('That due date no longer exists'));
+        NotFoundFailure('That due date no longer exists'),
+      );
     }
     if (skipped && row.read<int>('paid') > 0) {
       return const Result.err(
@@ -703,7 +726,8 @@ class CommitmentRepository {
     final row = await _liveSchedule(scheduleId);
     if (row == null) {
       return const Result.err(
-          NotFoundFailure('That due date no longer exists'));
+        NotFoundFailure('That due date no longer exists'),
+      );
     }
     if (row.read<int>('paid') > 0) {
       return const Result.err(
@@ -711,15 +735,17 @@ class CommitmentRepository {
       );
     }
     final iso = formatIsoDate(newDate);
-    final clash = await _db.customSelect(
-      'SELECT COUNT(*) AS c FROM commitment_schedules WHERE commitment_id = ? '
-      'AND due_date = ? AND id <> ? AND deleted_at IS NULL',
-      variables: [
-        Variable.withString(row.read<String>('commitment_id')),
-        Variable.withString(iso),
-        Variable.withString(scheduleId),
-      ],
-    ).getSingle();
+    final clash = await _db
+        .customSelect(
+          'SELECT COUNT(*) AS c FROM commitment_schedules WHERE commitment_id = ? '
+          'AND due_date = ? AND id <> ? AND deleted_at IS NULL',
+          variables: [
+            Variable.withString(row.read<String>('commitment_id')),
+            Variable.withString(iso),
+            Variable.withString(scheduleId),
+          ],
+        )
+        .getSingle();
     if (clash.read<int>('c') > 0) {
       return const Result.err(
         ConflictFailure('This commitment already has a due date on that day'),
@@ -743,7 +769,8 @@ class CommitmentRepository {
     final row = await _liveSchedule(scheduleId);
     if (row == null) {
       return const Result.err(
-          NotFoundFailure('That due date no longer exists'));
+        NotFoundFailure('That due date no longer exists'),
+      );
     }
     if (row.read<int>('paid') > 0) {
       return const Result.err(
@@ -769,7 +796,8 @@ class CommitmentRepository {
     final schedule = await _liveSchedule(input.scheduleId);
     if (schedule == null) {
       return const Result.err(
-          NotFoundFailure('That due date no longer exists'));
+        NotFoundFailure('That due date no longer exists'),
+      );
     }
     if (schedule.read<int>('skipped') == 1) {
       return const Result.err(ConflictFailure('This due date was skipped'));
@@ -791,7 +819,8 @@ class CommitmentRepository {
         input.accountId ?? commitmentRow.readNullable<String>('account_id');
     if (accountId == null) {
       return const Result.err(
-          ValidationFailure('Choose an account to pay from'));
+        ValidationFailure('Choose an account to pay from'),
+      );
     }
     final account = await _liveAccount(accountId);
     if (account == null) {
@@ -801,20 +830,20 @@ class CommitmentRepository {
     }
     final currency = commitmentRow.read<String>('currency_code');
     if (account.read<String>('currency_code') != currency) {
-      return Result.err(
-        ValidationFailure('Pay from an account in $currency'),
-      );
+      return Result.err(ValidationFailure('Pay from an account in $currency'));
     }
     final paidOn = formatIsoDate(input.paidOn);
-    final duplicate = await _db.customSelect(
-      'SELECT COUNT(*) AS c FROM commitment_payments WHERE schedule_id = ? '
-      'AND amount_minor = ? AND paid_on = ? AND deleted_at IS NULL',
-      variables: [
-        Variable.withString(input.scheduleId),
-        Variable.withInt(input.amountMinor),
-        Variable.withString(paidOn),
-      ],
-    ).getSingle();
+    final duplicate = await _db
+        .customSelect(
+          'SELECT COUNT(*) AS c FROM commitment_payments WHERE schedule_id = ? '
+          'AND amount_minor = ? AND paid_on = ? AND deleted_at IS NULL',
+          variables: [
+            Variable.withString(input.scheduleId),
+            Variable.withInt(input.amountMinor),
+            Variable.withString(paidOn),
+          ],
+        )
+        .getSingle();
     if (duplicate.read<int>('c') > 0) {
       return const Result.err(
         ConflictFailure('This payment is already recorded'),
@@ -837,7 +866,9 @@ class CommitmentRepository {
         );
         if (created is Err<String>) throw _Abort(created.failure);
         final paymentId = newId();
-        await _db.into(_db.commitmentPayments).insert(
+        await _db
+            .into(_db.commitmentPayments)
+            .insert(
               CommitmentPaymentsCompanion(
                 id: Value(paymentId),
                 scheduleId: Value(input.scheduleId),
@@ -855,20 +886,22 @@ class CommitmentRepository {
 
   /// Removes a payment and the expense it created, together.
   Future<Result<void>> undoPayment(String paymentId) async {
-    final row = await _db.customSelect(
-      'SELECT id, transaction_id, rev FROM commitment_payments '
-      'WHERE id = ? AND deleted_at IS NULL',
-      variables: [Variable.withString(paymentId)],
-    ).getSingleOrNull();
+    final row = await _db
+        .customSelect(
+          'SELECT id, transaction_id, rev FROM commitment_payments '
+          'WHERE id = ? AND deleted_at IS NULL',
+          variables: [Variable.withString(paymentId)],
+        )
+        .getSingleOrNull();
     if (row == null) {
       return const Result.err(NotFoundFailure('That payment no longer exists'));
     }
     try {
       return await _db.transaction(() async {
         final now = nowUtcMillis();
-        await (_db.update(_db.commitmentPayments)
-              ..where((p) => p.id.equals(paymentId)))
-            .write(
+        await (_db.update(
+          _db.commitmentPayments,
+        )..where((p) => p.id.equals(paymentId))).write(
           CommitmentPaymentsCompanion(
             deletedAt: Value(now),
             updatedAt: Value(now),
@@ -905,14 +938,14 @@ class CommitmentRepository {
     required DateTime today,
     required DateTime? notBefore,
   }) async {
-    final existingRows = await _db.customSelect(
-      'SELECT due_date FROM commitment_schedules '
-      'WHERE commitment_id = ? AND deleted_at IS NULL',
-      variables: [Variable.withString(commitmentId)],
-    ).get();
-    final existing = {
-      for (final r in existingRows) r.read<String>('due_date'),
-    };
+    final existingRows = await _db
+        .customSelect(
+          'SELECT due_date FROM commitment_schedules '
+          'WHERE commitment_id = ? AND deleted_at IS NULL',
+          variables: [Variable.withString(commitmentId)],
+        )
+        .get();
+    final existing = {for (final r in existingRows) r.read<String>('due_date')};
     final missing = missingScheduleDates(
       rule,
       start: start,
@@ -923,7 +956,9 @@ class CommitmentRepository {
     var added = 0;
     for (final date in missing) {
       if (notBefore != null && date.isBefore(dateOnly(notBefore))) continue;
-      await _db.into(_db.commitmentSchedules).insert(
+      await _db
+          .into(_db.commitmentSchedules)
+          .insert(
             CommitmentSchedulesCompanion(
               id: Value(newId()),
               commitmentId: Value(commitmentId),
@@ -940,16 +975,15 @@ class CommitmentRepository {
     String id,
     RecurrenceRule rule, {
     bool forUpdate = false,
-  }) =>
-      RecurrenceRulesCompanion(
-        id: forUpdate ? const Value.absent() : Value(id),
-        baseUnit: Value(rule.unit.dbName),
-        intervalCount: Value(rule.interval),
-        byMonthDay: Value(rule.byMonthDay),
-        byWeekday: Value(rule.byWeekday),
-        occurrenceCount: Value(rule.occurrenceCount),
-        untilDate: Value(rule.untilDate),
-      );
+  }) => RecurrenceRulesCompanion(
+    id: forUpdate ? const Value.absent() : Value(id),
+    baseUnit: Value(rule.unit.dbName),
+    intervalCount: Value(rule.interval),
+    byMonthDay: Value(rule.byMonthDay),
+    byWeekday: Value(rule.byWeekday),
+    occurrenceCount: Value(rule.occurrenceCount),
+    untilDate: Value(rule.untilDate),
+  );
 
   Future<void> _setRuleId(String commitmentId, String ruleId) =>
       (_db.update(_db.commitments)..where((c) => c.id.equals(commitmentId)))
@@ -994,10 +1028,12 @@ class CommitmentRepository {
       );
     }
     if (input.categoryId != null) {
-      final row = await _db.customSelect(
-        'SELECT kind FROM categories WHERE id = ? AND deleted_at IS NULL',
-        variables: [Variable.withString(input.categoryId!)],
-      ).getSingleOrNull();
+      final row = await _db
+          .customSelect(
+            'SELECT kind FROM categories WHERE id = ? AND deleted_at IS NULL',
+            variables: [Variable.withString(input.categoryId!)],
+          )
+          .getSingleOrNull();
       if (row == null) {
         return const Result.err(
           ValidationFailure('The chosen category no longer exists'),
@@ -1023,33 +1059,38 @@ class CommitmentRepository {
     return Result.ok(_Checked(currencyCode: currency));
   }
 
-  Future<QueryRow?> _liveAccount(String id) => _db.customSelect(
+  Future<QueryRow?> _liveAccount(String id) => _db
+      .customSelect(
         'SELECT id, currency_code FROM accounts '
         'WHERE id = ? AND deleted_at IS NULL',
         variables: [Variable.withString(id)],
-      ).getSingleOrNull();
+      )
+      .getSingleOrNull();
 
-  Future<QueryRow?> _liveCommitmentRow(String id) => _db.customSelect(
+  Future<QueryRow?> _liveCommitmentRow(String id) => _db
+      .customSelect(
         'SELECT id, name, category_id, account_id, payment_method, '
         'currency_code, recurrence_rule_id, rev FROM commitments '
         'WHERE id = ? AND deleted_at IS NULL',
         variables: [Variable.withString(id)],
-      ).getSingleOrNull();
+      )
+      .getSingleOrNull();
 
-  Future<QueryRow?> _liveSchedule(String id) => _db.customSelect(
+  Future<QueryRow?> _liveSchedule(String id) => _db
+      .customSelect(
         'SELECT s.id, s.commitment_id, s.due_date, s.expected_amount_minor, '
         's.skipped, s.rev, $_paidSubquery AS paid '
         'FROM commitment_schedules s WHERE s.id = ? AND s.deleted_at IS NULL',
         variables: [Variable.withString(id)],
-      ).getSingleOrNull();
+      )
+      .getSingleOrNull();
 
   Future<void> _writeSchedule(
     String id,
     QueryRow row,
     CommitmentSchedulesCompanion change,
-  ) =>
-      (_db.update(_db.commitmentSchedules)..where((s) => s.id.equals(id)))
-          .write(
+  ) => (_db.update(_db.commitmentSchedules)..where((s) => s.id.equals(id)))
+      .write(
         change.copyWith(
           updatedAt: Value(nowUtcMillis()),
           rev: Value(row.read<int>('rev') + 1),

@@ -31,38 +31,38 @@ void main() {
     int amount = 15000,
     DateTime? start,
     String? accountId,
-  }) async =>
-      expectOk(
-        await commitments.create(
-          CommitmentInput(
-            name: name,
-            expectedAmountMinor: amount,
-            frequency: CommitmentFrequency.monthly,
-            rule: RecurrenceRule.forFrequency(CommitmentFrequency.monthly),
-            startDate: start ?? DateTime(2026, 12, 25),
-            accountId: accountId ?? await env.accountId('Cash'),
-            categoryId:
-                await env.categoryId('Subscriptions', CategoryKind.commitment),
-          ),
-          today: today,
+  }) async => expectOk(
+    await commitments.create(
+      CommitmentInput(
+        name: name,
+        expectedAmountMinor: amount,
+        frequency: CommitmentFrequency.monthly,
+        rule: RecurrenceRule.forFrequency(CommitmentFrequency.monthly),
+        startDate: start ?? DateTime(2026, 12, 25),
+        accountId: accountId ?? await env.accountId('Cash'),
+        categoryId: await env.categoryId(
+          'Subscriptions',
+          CategoryKind.commitment,
         ),
-      );
+      ),
+      today: today,
+    ),
+  );
 
   Future<void> save({
     int salary = 500000,
     int extra = 0,
     int savings = 0,
     int investment = 0,
-  }) async =>
-      expectOk(
-        await repo.saveFigures(
-          december,
-          salaryMinor: salary,
-          extraIncomeMinor: extra,
-          savingsTargetMinor: savings,
-          investmentTargetMinor: investment,
-        ),
-      );
+  }) async => expectOk(
+    await repo.saveFigures(
+      december,
+      salaryMinor: salary,
+      extraIncomeMinor: extra,
+      savingsTargetMinor: savings,
+      investmentTargetMinor: investment,
+    ),
+  );
 
   test('a month with no plan is all zero', () async {
     final view = await repo.getMonth(december);
@@ -97,8 +97,7 @@ void main() {
         extraIncomeMinor: 0,
         savingsTargetMinor: 0,
         investmentTargetMinor: 0,
-      ))
-          .isOk,
+      )).isOk,
       isFalse,
     );
   });
@@ -111,9 +110,7 @@ void main() {
       var items = (await repo.getMonth(december)).figures.items;
       expect(items.single.id, id);
       expect(items.single.name, 'Groceries');
-      expectOk(
-        await repo.updateItem(id, name: 'Food', amountMinor: 90000),
-      );
+      expectOk(await repo.updateItem(id, name: 'Food', amountMinor: 90000));
       items = (await repo.getMonth(december)).figures.items;
       expect(items.single.name, 'Food');
       expect(items.single.amountMinor, 90000);
@@ -132,8 +129,9 @@ void main() {
       for (final n in ['A', 'B', 'C']) {
         expectOk(await repo.addItem(december, name: n, amountMinor: 1));
       }
-      final names =
-          (await repo.getMonth(december)).figures.items.map((i) => i.name);
+      final names = (await repo.getMonth(
+        december,
+      )).figures.items.map((i) => i.name);
       expect(names, ['A', 'B', 'C']);
     });
 
@@ -273,17 +271,15 @@ void main() {
       await save();
       final january = DateTime(2027);
       expectOk(await repo.addItem(january, name: 'x', amountMinor: 1));
-      expect(
-        (await repo.copyMonth(from: december, to: january)).isOk,
-        isFalse,
-      );
+      expect((await repo.copyMonth(from: december, to: january)).isOk, isFalse);
     });
   });
 
   test('the stream updates after the figures change', () async {
     final lefts = <int>[];
-    final sub =
-        repo.watchMonth(december).listen((v) => lefts.add(v.summary.leftMinor));
+    final sub = repo
+        .watchMonth(december)
+        .listen((v) => lefts.add(v.summary.leftMinor));
     await Future<void>.delayed(const Duration(milliseconds: 100));
     await save(salary: 100000);
     await Future<void>.delayed(const Duration(milliseconds: 100));

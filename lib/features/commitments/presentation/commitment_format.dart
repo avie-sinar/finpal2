@@ -30,13 +30,13 @@ Color statusColor(BuildContext context, ScheduleStatus status) {
 }
 
 IconData statusIcon(ScheduleStatus status) => switch (status) {
-      ScheduleStatus.overdue => Icons.error_outline,
-      ScheduleStatus.dueToday => Icons.today_outlined,
-      ScheduleStatus.partial => Icons.timelapse_outlined,
-      ScheduleStatus.paid => Icons.check_circle_outline,
-      ScheduleStatus.upcoming => Icons.schedule_outlined,
-      ScheduleStatus.skipped => Icons.skip_next_outlined,
-    };
+  ScheduleStatus.overdue => Icons.error_outline,
+  ScheduleStatus.dueToday => Icons.today_outlined,
+  ScheduleStatus.partial => Icons.timelapse_outlined,
+  ScheduleStatus.paid => Icons.check_circle_outline,
+  ScheduleStatus.upcoming => Icons.schedule_outlined,
+  ScheduleStatus.skipped => Icons.skip_next_outlined,
+};
 
 /// The failure message of a repository result, or null when it succeeded.
 String? failureText(Result<Object?> result) =>

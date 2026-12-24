@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:finance_planner/core/dates/local_date.dart';
+import 'package:finance_planner/features/reports/data/pdf_fonts.dart';
 import 'package:finance_planner/features/reports/data/report_repository.dart';
 import 'package:finance_planner/features/reports/data/summary_pdf.dart';
 import 'package:finance_planner/features/reports/domain/csv_export.dart';
@@ -20,10 +21,15 @@ class ExportedFile {
 /// and are handed to the system share sheet by the caller; nothing is
 /// uploaded anywhere.
 class ReportExporter {
-  ReportExporter(this._repository, this._tempDirectory);
+  ReportExporter(
+    this._repository,
+    this._tempDirectory, {
+    Future<PdfFonts?> Function()? loadFonts,
+  }) : _loadFonts = loadFonts ?? loadBundledPdfFonts;
 
   final ReportRepository _repository;
   final Future<Directory> Function() _tempDirectory;
+  final Future<PdfFonts?> Function() _loadFonts;
 
   /// A CSV of every transaction in `[from, toExclusive)`. The file starts
   /// with a UTF-8 byte-order mark, which spreadsheets need to read names
@@ -41,21 +47,25 @@ class ReportExporter {
       toExclusive.month,
       toExclusive.day - 1,
     );
-    final name = 'Transactions ${formatIsoDate(from)} to '
+    final name =
+        'Transactions ${formatIsoDate(from)} to '
         '${formatIsoDate(lastDay)}.csv';
     final file = await _newFile(name);
-    await file.writeAsBytes(
-      [0xEF, 0xBB, 0xBF, ...utf8.encode(buildTransactionsCsv(rows))],
-      flush: true,
-    );
+    await file.writeAsBytes([
+      0xEF,
+      0xBB,
+      0xBF,
+      ...utf8.encode(buildTransactionsCsv(rows)),
+    ], flush: true);
     return ExportedFile(file: file, rowCount: rows.length);
   }
 
   /// The PDF summary of [month].
   Future<ExportedFile> exportSummaryPdf(DateTime month) async {
     final report = await _repository.summary(month);
-    final bytes = await buildSummaryPdf(report);
-    final key = '${month.year.toString().padLeft(4, '0')}-'
+    final bytes = await buildSummaryPdf(report, fonts: await _loadFonts());
+    final key =
+        '${month.year.toString().padLeft(4, '0')}-'
         '${month.month.toString().padLeft(2, '0')}';
     final file = await _newFile('Summary $key.pdf');
     await file.writeAsBytes(bytes, flush: true);

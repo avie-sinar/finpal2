@@ -1,6 +1,8 @@
 import 'package:finance_planner/app/router/app_router.dart';
 import 'package:finance_planner/core/dates/local_date.dart';
 import 'package:finance_planner/core/money/money.dart';
+import 'package:finance_planner/core/widgets/list_widgets.dart';
+import 'package:finance_planner/core/widgets/menu_group.dart';
 import 'package:finance_planner/core/widgets/money_text.dart';
 import 'package:finance_planner/features/commitments/data/commitment_providers.dart';
 import 'package:finance_planner/features/commitments/domain/commitment_models.dart';
@@ -26,49 +28,35 @@ class CommitmentsScreen extends ConsumerWidget {
             const Center(child: Text('Commitments could not be loaded.')),
         data: (items) {
           if (items.isEmpty) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(32),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.event_available_outlined, size: 48),
-                    const SizedBox(height: 16),
-                    Text(
-                      'No commitments yet',
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: 8),
-                    const Text(
-                      'Add bills, instalments and subscriptions to see what '
-                      'is due and record payments.',
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 16),
-                    FilledButton.icon(
-                      onPressed: () => context.push(AppRoutes.addCommitment),
-                      icon: const Icon(Icons.add),
-                      label: const Text('Add commitment'),
-                    ),
-                  ],
-                ),
+            return EmptyState(
+              icon: Icons.event_available_outlined,
+              title: 'No commitments yet',
+              message:
+                  'Add bills, instalments and subscriptions to see what '
+                  'is due and record payments.',
+              action: FilledButton.icon(
+                onPressed: () => context.push(AppRoutes.addCommitment),
+                icon: const Icon(Icons.add),
+                label: const Text('Add commitment'),
               ),
             );
           }
           final sections = groupCommitments(items, today);
           return ListView(
-            padding: const EdgeInsets.only(bottom: 96),
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
             children: [
               for (final section in sections) ...[
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-                  child: Text(
-                    section.title,
-                    style: Theme.of(context).textTheme.titleSmall,
-                  ),
+                SectionHeader(
+                  title: section.title,
+                  padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
                 ),
-                for (final item in section.items)
-                  _CommitmentTile(item: item, today: today),
+                MenuGroup(
+                  dividerIndent: RowTile.dividerIndent,
+                  children: [
+                    for (final item in section.items)
+                      _CommitmentTile(item: item, today: today),
+                  ],
+                ),
               ],
             ],
           );
@@ -136,17 +124,22 @@ class _CommitmentTile extends StatelessWidget {
             today: today,
           );
     final rule = describeRule(item.rule, item.frequency);
-    return ListTile(
-      leading: Icon(
-        status == null ? Icons.check_circle_outline : statusIcon(status),
-        color: status == null ? null : statusColor(context, status),
+    final color = status == null
+        ? Theme.of(context).colorScheme.primary
+        : statusColor(context, status);
+    return RowTile(
+      leading: IconTile(
+        icon: status == null ? Icons.check_circle_outline : statusIcon(status),
+        color: color,
+        size: 40,
       ),
-      title: Text(item.name),
-      subtitle: Text(
-        next == null ? rule : '$rule · next ${formatShortDate(next)}',
-      ),
+      title: item.name,
+      subtitle: next == null ? rule : '$rule · next ${formatShortDate(next)}',
       trailing: MoneyText(
         Money(item.expectedAmountMinor, currencyCode: item.currencyCode),
+        style: Theme.of(
+          context,
+        ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
       ),
       onTap: () => context.push(AppRoutes.commitment(item.id)),
     );

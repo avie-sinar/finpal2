@@ -93,18 +93,22 @@ class PlanRepository {
   }
 
   Future<PlanFigures> _figures(DateTime month) async {
-    final plan = await _db.customSelect(
-      'SELECT id, salary_minor, extra_income_minor, savings_target_minor, '
-      'investment_target_minor FROM monthly_plans '
-      'WHERE month = ? AND deleted_at IS NULL',
-      variables: [Variable.withString(BudgetRepository.monthKey(month))],
-    ).getSingleOrNull();
+    final plan = await _db
+        .customSelect(
+          'SELECT id, salary_minor, extra_income_minor, savings_target_minor, '
+          'investment_target_minor FROM monthly_plans '
+          'WHERE month = ? AND deleted_at IS NULL',
+          variables: [Variable.withString(BudgetRepository.monthKey(month))],
+        )
+        .getSingleOrNull();
     if (plan == null) return const PlanFigures();
-    final items = await _db.customSelect(
-      'SELECT id, name, amount_minor, category_id FROM planned_expenses '
-      'WHERE plan_id = ? AND deleted_at IS NULL ORDER BY created_at, id',
-      variables: [Variable.withString(plan.read<String>('id'))],
-    ).get();
+    final items = await _db
+        .customSelect(
+          'SELECT id, name, amount_minor, category_id FROM planned_expenses '
+          'WHERE plan_id = ? AND deleted_at IS NULL ORDER BY created_at, rowid',
+          variables: [Variable.withString(plan.read<String>('id'))],
+        )
+        .get();
     return PlanFigures(
       salaryMinor: plan.read<int>('salary_minor'),
       extraIncomeMinor: plan.read<int>('extra_income_minor'),
@@ -123,16 +127,18 @@ class PlanRepository {
   }
 
   Future<({int income, int spent})> _actuals(DateTime month) async {
-    final rows = await _db.customSelect(
-      'SELECT tx_type, COALESCE(SUM(base_amount_minor), 0) AS total '
-      'FROM transactions WHERE deleted_at IS NULL '
-      "AND tx_type IN ('income', 'expense') "
-      'AND occurred_on >= ? AND occurred_on < ? GROUP BY tx_type',
-      variables: [
-        Variable.withString(formatIsoDate(month)),
-        Variable.withString(formatIsoDate(firstOfNextMonth(month))),
-      ],
-    ).get();
+    final rows = await _db
+        .customSelect(
+          'SELECT tx_type, COALESCE(SUM(base_amount_minor), 0) AS total '
+          'FROM transactions WHERE deleted_at IS NULL '
+          "AND tx_type IN ('income', 'expense') "
+          'AND occurred_on >= ? AND occurred_on < ? GROUP BY tx_type',
+          variables: [
+            Variable.withString(formatIsoDate(month)),
+            Variable.withString(formatIsoDate(firstOfNextMonth(month))),
+          ],
+        )
+        .get();
     var income = 0;
     var spent = 0;
     for (final row in rows) {
@@ -193,7 +199,9 @@ class PlanRepository {
     final id = newId();
     await _db.transaction(() async {
       final planId = await _planId(month);
-      await _db.into(_db.plannedExpenses).insert(
+      await _db
+          .into(_db.plannedExpenses)
+          .insert(
             PlannedExpensesCompanion.insert(
               id: Value(id),
               planId: planId,
@@ -253,14 +261,14 @@ class PlanRepository {
     required DateTime from,
     required DateTime to,
   }) async {
-    final target = await _db.customSelect(
-      'SELECT id FROM monthly_plans WHERE month = ? AND deleted_at IS NULL',
-      variables: [Variable.withString(BudgetRepository.monthKey(to))],
-    ).getSingleOrNull();
+    final target = await _db
+        .customSelect(
+          'SELECT id FROM monthly_plans WHERE month = ? AND deleted_at IS NULL',
+          variables: [Variable.withString(BudgetRepository.monthKey(to))],
+        )
+        .getSingleOrNull();
     if (target != null) {
-      return const Result.err(
-        ConflictFailure('That month already has a plan'),
-      );
+      return const Result.err(ConflictFailure('That month already has a plan'));
     }
     final source = await _figures(firstOfMonth(from));
     final saved = await saveFigures(
@@ -295,15 +303,17 @@ class PlanRepository {
   /// The plan row for [month], created when missing.
   Future<String> _planId(DateTime month) async {
     final key = BudgetRepository.monthKey(month);
-    final row = await _db.customSelect(
-      'SELECT id FROM monthly_plans WHERE month = ? AND deleted_at IS NULL',
-      variables: [Variable.withString(key)],
-    ).getSingleOrNull();
+    final row = await _db
+        .customSelect(
+          'SELECT id FROM monthly_plans WHERE month = ? AND deleted_at IS NULL',
+          variables: [Variable.withString(key)],
+        )
+        .getSingleOrNull();
     if (row != null) return row.read<String>('id');
     final id = newId();
-    await _db.into(_db.monthlyPlans).insert(
-          MonthlyPlansCompanion.insert(id: Value(id), month: key),
-        );
+    await _db
+        .into(_db.monthlyPlans)
+        .insert(MonthlyPlansCompanion.insert(id: Value(id), month: key));
     return id;
   }
 }
@@ -326,8 +336,9 @@ class PlanMonthNotifier extends Notifier<DateTime> {
   void next() => state = DateTime(state.year, state.month + 1);
 }
 
-final planMonthProvider =
-    NotifierProvider<PlanMonthNotifier, DateTime>(PlanMonthNotifier.new);
+final planMonthProvider = NotifierProvider<PlanMonthNotifier, DateTime>(
+  PlanMonthNotifier.new,
+);
 
 final planMonthViewProvider = StreamProvider<PlanMonthView>((ref) {
   final month = ref.watch(planMonthProvider);

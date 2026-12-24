@@ -1,6 +1,9 @@
 import 'package:finance_planner/app/router/app_router.dart';
 import 'package:finance_planner/core/dates/local_date.dart';
+import 'package:finance_planner/core/widgets/app_card.dart';
 import 'package:finance_planner/core/widgets/feedback.dart';
+import 'package:finance_planner/core/widgets/list_widgets.dart';
+import 'package:finance_planner/core/widgets/menu_group.dart';
 import 'package:finance_planner/features/commitments/presentation/commitment_format.dart';
 import 'package:finance_planner/features/documents/data/document_providers.dart';
 import 'package:finance_planner/features/documents/domain/document_models.dart';
@@ -45,34 +48,40 @@ class CommitmentDocumentsSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final linked = ref.watch(commitmentDocumentsProvider(commitmentId));
-    final text = Theme.of(context).textTheme;
     final docs = linked.asData?.value ?? const <LedgerDocument>[];
+    final scheme = Theme.of(context).colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Divider(),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-          child: Text('Documents', style: text.titleSmall),
-        ),
+        const SectionHeader(title: 'Documents'),
         if (linked.hasError)
-          const ListTile(title: Text('Documents could not be loaded.')),
-        for (final doc in docs)
-          ListTile(
-            leading: Icon(documentKindIcon(doc.kind)),
-            title: Text(documentTitle(doc)),
-            subtitle: Text(_documentSubtitle(doc)),
-            trailing: IconButton(
-              icon: const Icon(Icons.link_off),
-              tooltip: 'Detach',
-              onPressed: () => ref
-                  .read(documentRepositoryProvider)
-                  .unlinkCommitment(doc.id, commitmentId),
-            ),
-            onTap: () => context.push(AppRoutes.document(doc.id)),
+          const AppCard(child: Text('Documents could not be loaded.')),
+        if (docs.isNotEmpty)
+          MenuGroup(
+            dividerIndent: RowTile.dividerIndent,
+            children: [
+              for (final doc in docs)
+                RowTile(
+                  leading: IconTile(
+                    icon: documentKindIcon(doc.kind),
+                    color: scheme.primary,
+                    size: 40,
+                  ),
+                  title: documentTitle(doc),
+                  subtitle: _documentSubtitle(doc),
+                  trailing: IconButton(
+                    icon: const Icon(Icons.link_off),
+                    tooltip: 'Detach',
+                    onPressed: () => ref
+                        .read(documentRepositoryProvider)
+                        .unlinkCommitment(doc.id, commitmentId),
+                  ),
+                  onTap: () => context.push(AppRoutes.document(doc.id)),
+                ),
+            ],
           ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8),
+        Align(
+          alignment: Alignment.centerLeft,
           child: TextButton.icon(
             onPressed: () => _attach(context, ref),
             icon: const Icon(Icons.attach_file),
@@ -100,11 +109,12 @@ class _DocumentPickerState extends ConsumerState<_DocumentPicker> {
   Widget build(BuildContext context) {
     final all = ref.watch(documentPickerProvider);
     final attached = {
-      for (final d in ref
-              .watch(commitmentDocumentsProvider(widget.commitmentId))
-              .asData
-              ?.value ??
-          const <LedgerDocument>[])
+      for (final d
+          in ref
+                  .watch(commitmentDocumentsProvider(widget.commitmentId))
+                  .asData
+                  ?.value ??
+              const <LedgerDocument>[])
         d.id,
     };
     final needle = _query.trim().toLowerCase();
@@ -133,18 +143,19 @@ class _DocumentPickerState extends ConsumerState<_DocumentPicker> {
                   loading: () =>
                       const Center(child: CircularProgressIndicator()),
                   error: (e, s) => const Center(
-                      child: Text('Documents could not be loaded.')),
+                    child: Text('Documents could not be loaded.'),
+                  ),
                   data: (docs) {
                     final offered = [
                       for (final d in docs)
                         if (!attached.contains(d.id) &&
                             (needle.isEmpty ||
-                                documentTitle(d)
-                                    .toLowerCase()
-                                    .contains(needle) ||
-                                (d.documentNumber ?? '')
-                                    .toLowerCase()
-                                    .contains(needle)))
+                                documentTitle(
+                                  d,
+                                ).toLowerCase().contains(needle) ||
+                                (d.documentNumber ?? '').toLowerCase().contains(
+                                  needle,
+                                )))
                           d,
                     ];
                     if (offered.isEmpty) {

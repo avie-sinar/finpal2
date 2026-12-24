@@ -52,8 +52,7 @@ void main() {
 
   Future<List<LedgerTransaction>> list([
     TransactionFilter filter = const TransactionFilter(),
-  ]) =>
-      env.transactions.watch(filter).first;
+  ]) => env.transactions.watch(filter).first;
 
   test('creates an expense and reads it back with joined names', () async {
     final id = expectOk(await env.transactions.create(expense(amount: 1250)));
@@ -69,33 +68,35 @@ void main() {
     expect(tx.occurredOn, DateTime(2026, 12, 17));
   });
 
-  test('stores items and the computed total, and loads them for editing',
-      () async {
-    final id = expectOk(
-      await env.transactions.create(
-        expense(
-          mode: TotalMode.fromItems,
-          rounding: -1,
-          items: const [
-            ItemInput(name: 'Rice', quantityMilli: 2000, unitPriceMinor: 350),
-            ItemInput(
-              name: 'Oil',
-              quantityMilli: 1000,
-              unitPriceMinor: 1000,
-              discountMinor: 100,
-            ),
-          ],
+  test(
+    'stores items and the computed total, and loads them for editing',
+    () async {
+      final id = expectOk(
+        await env.transactions.create(
+          expense(
+            mode: TotalMode.fromItems,
+            rounding: -1,
+            items: const [
+              ItemInput(name: 'Rice', quantityMilli: 2000, unitPriceMinor: 350),
+              ItemInput(
+                name: 'Oil',
+                quantityMilli: 1000,
+                unitPriceMinor: 1000,
+                discountMinor: 100,
+              ),
+            ],
+          ),
         ),
-      ),
-    );
-    final tx = (await env.transactions.getById(id))!;
-    expect(tx.amount.minorUnits, 700 + 900 - 1);
-    expect(tx.totalMode, TotalMode.fromItems);
-    expect(tx.roundingAdjustmentMinor, -1);
-    expect(tx.items.map((i) => i.name), ['Rice', 'Oil']);
-    expect(tx.items.map((i) => i.totalMinor), [700, 900]);
-    expect((await list()).single.itemCount, 2);
-  });
+      );
+      final tx = (await env.transactions.getById(id))!;
+      expect(tx.amount.minorUnits, 700 + 900 - 1);
+      expect(tx.totalMode, TotalMode.fromItems);
+      expect(tx.roundingAdjustmentMinor, -1);
+      expect(tx.items.map((i) => i.name), ['Rice', 'Oil']);
+      expect(tx.items.map((i) => i.totalMinor), [700, 900]);
+      expect((await list()).single.itemCount, 2);
+    },
+  );
 
   test('editing reconciles items: keep, change, add and remove', () async {
     final id = expectOk(
@@ -140,21 +141,25 @@ void main() {
     expect(after.amount.minorUnits, 150 + 600);
 
     // The removed item is tombstoned, not erased.
-    final rows = await env.db.customSelect(
-      'SELECT COUNT(*) AS c FROM transaction_items '
-      'WHERE transaction_id = ? AND deleted_at IS NOT NULL',
-      variables: [Variable.withString(id)],
-    ).getSingle();
+    final rows = await env.db
+        .customSelect(
+          'SELECT COUNT(*) AS c FROM transaction_items '
+          'WHERE transaction_id = ? AND deleted_at IS NOT NULL',
+          variables: [Variable.withString(id)],
+        )
+        .getSingle();
     expect(rows.data['c'], 1);
   });
 
   test('an update bumps the revision', () async {
     final id = expectOk(await env.transactions.create(expense()));
     expectOk(await env.transactions.update(id, expense(title: 'Renamed')));
-    final rows = await env.db.customSelect(
-      'SELECT rev FROM transactions WHERE id = ?',
-      variables: [Variable.withString(id)],
-    ).getSingle();
+    final rows = await env.db
+        .customSelect(
+          'SELECT rev FROM transactions WHERE id = ?',
+          variables: [Variable.withString(id)],
+        )
+        .getSingle();
     expect(rows.data['rev'], 2);
     expect((await list()).single.title, 'Renamed');
   });
@@ -166,18 +171,14 @@ void main() {
         isA<ValidationFailure>(),
       );
       expect(
-        expectErr(
-          await env.transactions.create(expense(accountId: 'missing')),
-        ),
+        expectErr(await env.transactions.create(expense(accountId: 'missing'))),
         isA<ValidationFailure>(),
       );
     });
 
     test('the category must fit the transaction type', () async {
       expect(
-        expectErr(
-          await env.transactions.create(expense(category: salary)),
-        ),
+        expectErr(await env.transactions.create(expense(category: salary))),
         isA<ValidationFailure>(),
       );
       final income = TransactionInput(
@@ -199,50 +200,51 @@ void main() {
       expectOk(await env.transactions.create(expense(category: rent)));
     });
 
-    test('transfers need two different accounts in the same currency',
-        () async {
-      final bank = expectOk(
-        await env.accounts.create(
-          name: 'Bank',
-          type: AccountType.bank,
-          currencyCode: 'MYR',
-          openingBalanceMinor: 0,
-        ),
-      );
-      final usd = expectOk(
-        await env.accounts.create(
-          name: 'Dollar',
-          type: AccountType.bank,
-          currencyCode: 'USD',
-          openingBalanceMinor: 0,
-        ),
-      );
-      TransactionInput transfer(String? to) => TransactionInput(
-            title: 'Move',
-            type: TxType.transfer,
-            occurredOn: DateTime(2026, 12, 17),
-            accountId: cash,
-            toAccountId: to,
-            manualAmountMinor: 500,
-          );
-
-      expect(
-        expectErr(await env.transactions.create(transfer(null))),
-        isA<ValidationFailure>(),
-      );
-      expect(
-        expectErr(await env.transactions.create(transfer(cash))),
-        isA<ValidationFailure>(),
-      );
-      expect(
-        expectErr(await env.transactions.create(transfer(usd.id))).message,
-        contains('different currencies'),
-      );
-      expectOk(await env.transactions.create(transfer(bank.id)));
-    });
-
     test(
-        'a transfer cannot carry a category, an expense cannot have a '
+      'transfers need two different accounts in the same currency',
+      () async {
+        final bank = expectOk(
+          await env.accounts.create(
+            name: 'Bank',
+            type: AccountType.bank,
+            currencyCode: 'MYR',
+            openingBalanceMinor: 0,
+          ),
+        );
+        final usd = expectOk(
+          await env.accounts.create(
+            name: 'Dollar',
+            type: AccountType.bank,
+            currencyCode: 'USD',
+            openingBalanceMinor: 0,
+          ),
+        );
+        TransactionInput transfer(String? to) => TransactionInput(
+          title: 'Move',
+          type: TxType.transfer,
+          occurredOn: DateTime(2026, 12, 17),
+          accountId: cash,
+          toAccountId: to,
+          manualAmountMinor: 500,
+        );
+
+        expect(
+          expectErr(await env.transactions.create(transfer(null))),
+          isA<ValidationFailure>(),
+        );
+        expect(
+          expectErr(await env.transactions.create(transfer(cash))),
+          isA<ValidationFailure>(),
+        );
+        expect(
+          expectErr(await env.transactions.create(transfer(usd.id))).message,
+          contains('different currencies'),
+        );
+        expectOk(await env.transactions.create(transfer(bank.id)));
+      },
+    );
+
+    test('a transfer cannot carry a category, an expense cannot have a '
         'destination', () async {
       final bank = expectOk(
         await env.accounts.create(
@@ -279,36 +281,38 @@ void main() {
       );
     });
 
-    test('a foreign-currency account needs a rate and stores the base value',
-        () async {
-      final usd = expectOk(
-        await env.accounts.create(
-          name: 'Dollar',
-          type: AccountType.bank,
-          currencyCode: 'USD',
-          openingBalanceMinor: 0,
-        ),
-      );
-      TransactionInput inUsd(int? rate) => TransactionInput(
-            title: 'Online order',
-            type: TxType.expense,
-            occurredOn: DateTime(2026, 12, 17),
-            accountId: usd.id,
-            manualAmountMinor: 1000,
-            exchangeRateMicro: rate,
-          );
-      expect(
-        expectErr(await env.transactions.create(inUsd(null))).message,
-        contains('exchange rate'),
-      );
-      expectOk(await env.transactions.create(inUsd(4450000)));
-      final tx = (await list()).single;
-      expect(tx.amount.currencyCode, 'USD');
-      expect(tx.amount.minorUnits, 1000);
-      expect(tx.baseAmount.currencyCode, 'MYR');
-      expect(tx.baseAmount.minorUnits, 4450);
-      expect(tx.exchangeRateMicro, 4450000);
-    });
+    test(
+      'a foreign-currency account needs a rate and stores the base value',
+      () async {
+        final usd = expectOk(
+          await env.accounts.create(
+            name: 'Dollar',
+            type: AccountType.bank,
+            currencyCode: 'USD',
+            openingBalanceMinor: 0,
+          ),
+        );
+        TransactionInput inUsd(int? rate) => TransactionInput(
+          title: 'Online order',
+          type: TxType.expense,
+          occurredOn: DateTime(2026, 12, 17),
+          accountId: usd.id,
+          manualAmountMinor: 1000,
+          exchangeRateMicro: rate,
+        );
+        expect(
+          expectErr(await env.transactions.create(inUsd(null))).message,
+          contains('exchange rate'),
+        );
+        expectOk(await env.transactions.create(inUsd(4450000)));
+        final tx = (await list()).single;
+        expect(tx.amount.currencyCode, 'USD');
+        expect(tx.amount.minorUnits, 1000);
+        expect(tx.baseAmount.currencyCode, 'MYR');
+        expect(tx.baseAmount.minorUnits, 4450);
+        expect(tx.exchangeRateMicro, 4450000);
+      },
+    );
   });
 
   group('latest exchange rate', () {
@@ -420,10 +424,9 @@ void main() {
     });
 
     test('search matches title, notes, category name and item names', () async {
-      Future<List<String>> find(String q) async =>
-          (await list(TransactionFilter(query: q)))
-              .map((t) => t.title)
-              .toList();
+      Future<List<String>> find(String q) async => (await list(
+        TransactionFilter(query: q),
+      )).map((t) => t.title).toList();
 
       expect(await find('weekly'), ['Weekly shop']);
       expect(await find('cotton'), ['Weekly shop']);
@@ -432,10 +435,9 @@ void main() {
     });
 
     test('LIKE wildcards in the search text are matched literally', () async {
-      Future<List<String>> find(String q) async =>
-          (await list(TransactionFilter(query: q)))
-              .map((t) => t.title)
-              .toList();
+      Future<List<String>> find(String q) async => (await list(
+        TransactionFilter(query: q),
+      )).map((t) => t.title).toList();
 
       expect(await find('100%'), ['Weekly shop']);
       expect(await find('%'), ['Weekly shop']);
@@ -444,27 +446,25 @@ void main() {
 
     test('filters by type, category, account and date range', () async {
       expect(
-        (await list(const TransactionFilter(type: TxType.income)))
-            .map((t) => t.title),
+        (await list(
+          const TransactionFilter(type: TxType.income),
+        )).map((t) => t.title),
         ['December pay'],
       );
       expect(
-        (await list(TransactionFilter(categoryId: groceries)))
-            .map((t) => t.title),
+        (await list(
+          TransactionFilter(categoryId: groceries),
+        )).map((t) => t.title),
         ['Weekly shop'],
       );
-      expect(
-        (await list(TransactionFilter(accountId: cash))).length,
-        3,
-      );
+      expect((await list(TransactionFilter(accountId: cash))).length, 3);
       expect(
         (await list(
           TransactionFilter(
             from: DateTime(2026, 12),
             to: DateTime(2026, 12, 31),
           ),
-        ))
-            .map((t) => t.title),
+        )).map((t) => t.title),
         ['Weekly shop', 'December pay'],
       );
     });

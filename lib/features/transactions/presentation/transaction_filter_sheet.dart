@@ -120,17 +120,12 @@ class _TransactionFilterSheetState
             children: [
               ActionChip(
                 label: const Text('This month'),
-                onPressed: () => _setRange(
-                  firstOfMonth(now),
-                  lastOfMonth(now),
-                ),
+                onPressed: () => _setRange(firstOfMonth(now), lastOfMonth(now)),
               ),
               ActionChip(
                 label: const Text('Last month'),
-                onPressed: () => _setRange(
-                  firstOfMonth(lastMonth),
-                  lastOfMonth(lastMonth),
-                ),
+                onPressed: () =>
+                    _setRange(firstOfMonth(lastMonth), lastOfMonth(lastMonth)),
               ),
               ActionChip(
                 label: const Text('Last 30 days'),
@@ -158,10 +153,7 @@ class _TransactionFilterSheetState
           DropdownButtonFormField<String?>(
             key: ValueKey('filter-category-${_draft.categoryId}'),
             initialValue: _draft.categoryId,
-            decoration: const InputDecoration(
-              labelText: 'Category',
-              border: OutlineInputBorder(),
-            ),
+            decoration: const InputDecoration(labelText: 'Category'),
             items: [
               const DropdownMenuItem<String?>(
                 value: null,
@@ -183,10 +175,7 @@ class _TransactionFilterSheetState
           DropdownButtonFormField<String?>(
             key: ValueKey('filter-account-${_draft.accountId}'),
             initialValue: _draft.accountId,
-            decoration: const InputDecoration(
-              labelText: 'Account',
-              border: OutlineInputBorder(),
-            ),
+            decoration: const InputDecoration(labelText: 'Account'),
             items: [
               const DropdownMenuItem<String?>(
                 value: null,
@@ -217,8 +206,11 @@ class _TransactionFilterSheetState
               const Spacer(),
               FilledButton(
                 onPressed: () {
-                  ref.read(transactionFilterProvider.notifier).set(
-                      _draft.copyWith(limit: TransactionFilter.defaultLimit));
+                  ref
+                      .read(transactionFilterProvider.notifier)
+                      .set(
+                        _draft.copyWith(limit: TransactionFilter.defaultLimit),
+                      );
                   Navigator.of(context).pop();
                 },
                 child: const Text('Apply'),

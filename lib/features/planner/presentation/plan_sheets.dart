@@ -11,22 +11,22 @@ String _amountText(int minor, String currency) =>
     minor == 0 ? '' : Money(minor, currencyCode: currency).toDecimalString();
 
 Widget _sheetFrame(BuildContext context, List<Widget> children) => SafeArea(
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          16,
-          0,
-          16,
-          16 + MediaQuery.viewInsetsOf(context).bottom,
-        ),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: children,
-          ),
-        ),
+  child: Padding(
+    padding: EdgeInsets.fromLTRB(
+      16,
+      0,
+      16,
+      16 + MediaQuery.viewInsetsOf(context).bottom,
+    ),
+    child: SingleChildScrollView(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: children,
       ),
-    );
+    ),
+  ),
+);
 
 /// Edits the four headline figures of a month.
 class FiguresSheet extends ConsumerStatefulWidget {
@@ -52,10 +52,12 @@ class _FiguresSheetState extends ConsumerState<FiguresSheet> {
   void initState() {
     super.initState();
     final f = widget.view.figures;
-    _salary =
-        TextEditingController(text: _amountText(f.salaryMinor, _currency));
-    _extra =
-        TextEditingController(text: _amountText(f.extraIncomeMinor, _currency));
+    _salary = TextEditingController(
+      text: _amountText(f.salaryMinor, _currency),
+    );
+    _extra = TextEditingController(
+      text: _amountText(f.extraIncomeMinor, _currency),
+    );
     _savings = TextEditingController(
       text: _amountText(f.savingsTargetMinor, _currency),
     );
@@ -87,7 +89,9 @@ class _FiguresSheetState extends ConsumerState<FiguresSheet> {
       _busy = true;
       _error = null;
     });
-    final result = await ref.read(planRepositoryProvider).saveFigures(
+    final result = await ref
+        .read(planRepositoryProvider)
+        .saveFigures(
           widget.view.month,
           salaryMinor: values[0]!,
           extraIncomeMinor: values[1]!,
@@ -107,19 +111,21 @@ class _FiguresSheetState extends ConsumerState<FiguresSheet> {
   }
 
   Widget _field(TextEditingController c, String label) => Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: TextField(
-          controller: c,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: InputDecoration(labelText: '$label ($_currency)'),
-        ),
-      );
+    padding: const EdgeInsets.only(bottom: 12),
+    child: TextField(
+      controller: c,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      decoration: InputDecoration(labelText: '$label ($_currency)'),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
     return _sheetFrame(context, [
-      Text('Income and targets',
-          style: Theme.of(context).textTheme.titleMedium),
+      Text(
+        'Income and targets',
+        style: Theme.of(context).textTheme.titleMedium,
+      ),
       const SizedBox(height: 12),
       _field(_salary, 'Salary'),
       _field(_extra, 'Extra income'),
@@ -267,10 +273,9 @@ Future<void> showItemSheet(
   BuildContext context,
   PlanMonthView view, {
   PlannedItem? item,
-}) =>
-    showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (_) => ItemSheet(view: view, item: item),
-    );
+}) => showModalBottomSheet<bool>(
+  context: context,
+  isScrollControlled: true,
+  showDragHandle: true,
+  builder: (_) => ItemSheet(view: view, item: item),
+);

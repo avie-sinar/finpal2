@@ -68,9 +68,8 @@ class DocumentExporter {
         pw.Page(
           pageFormat: PdfPageFormat.a4,
           margin: const pw.EdgeInsets.all(24),
-          build: (_) => pw.Center(
-            child: pw.Image(image, fit: pw.BoxFit.contain),
-          ),
+          build: (_) =>
+              pw.Center(child: pw.Image(image, fit: pw.BoxFit.contain)),
         ),
       );
     }
@@ -114,8 +113,9 @@ class DocumentExporter {
   }
 }
 
-final fileSharerProvider =
-    Provider<FileSharer>((ref) => const SharePlusSharer());
+final fileSharerProvider = Provider<FileSharer>(
+  (ref) => const SharePlusSharer(),
+);
 
 final documentExporterProvider = FutureProvider<DocumentExporter>((ref) async {
   final store = await ref.watch(fileStoreProvider.future);

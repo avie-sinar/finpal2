@@ -24,22 +24,23 @@ void main() {
     required DateTime start,
     CommitmentFrequency frequency = CommitmentFrequency.monthly,
     int amount = 10000,
-  }) async =>
-      expectOk(
-        await repo.create(
-          CommitmentInput(
-            name: name,
-            expectedAmountMinor: amount,
-            frequency: frequency,
-            rule: RecurrenceRule.forFrequency(frequency),
-            startDate: start,
-            accountId: await env.accountId('Cash'),
-            categoryId:
-                await env.categoryId('Subscriptions', CategoryKind.commitment),
-          ),
-          today: today,
+  }) async => expectOk(
+    await repo.create(
+      CommitmentInput(
+        name: name,
+        expectedAmountMinor: amount,
+        frequency: frequency,
+        rule: RecurrenceRule.forFrequency(frequency),
+        startDate: start,
+        accountId: await env.accountId('Cash'),
+        categoryId: await env.categoryId(
+          'Subscriptions',
+          CategoryKind.commitment,
         ),
-      );
+      ),
+      today: today,
+    ),
+  );
 
   test('lists overdue and soon-due rows, oldest first', () async {
     await create('Later', start: DateTime(2027, 1, 5));
@@ -73,8 +74,10 @@ void main() {
       ),
     );
     expectOk(
-      await repo.skip((await repo.get(skipped))!.schedules.first.id,
-          skipped: true),
+      await repo.skip(
+        (await repo.get(skipped))!.schedules.first.id,
+        skipped: true,
+      ),
     );
     expectOk(await repo.setActive(paused, active: false));
     expectOk(await repo.softDelete(gone));

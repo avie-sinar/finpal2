@@ -68,16 +68,17 @@ List<SpendSlice> spendingSlices(
     });
 
   SpendSlice slice(MapEntry<String?, int> e) => SpendSlice(
-        kind: e.key == null ? SliceKind.uncategorised : SliceKind.category,
-        categoryId: e.key,
-        totalMinor: e.value,
-        shareBasisPoints: share(e.value),
-      );
+    kind: e.key == null ? SliceKind.uncategorised : SliceKind.category,
+    categoryId: e.key,
+    totalMinor: e.value,
+    shareBasisPoints: share(e.value),
+  );
 
   if (ordered.length <= maxSlices) return [for (final e in ordered) slice(e)];
   final shown = ordered.take(maxSlices - 1).toList();
-  final restTotal =
-      ordered.skip(maxSlices - 1).fold<int>(0, (sum, e) => sum + e.value);
+  final restTotal = ordered
+      .skip(maxSlices - 1)
+      .fold<int>(0, (sum, e) => sum + e.value);
   return [
     for (final e in shown) slice(e),
     SpendSlice(
@@ -161,20 +162,21 @@ List<CategoryChange> compareMonths({
   final now = rollUp(current, parentOf);
   final before = rollUp(previous, parentOf);
   final keys = {...now.keys, ...before.keys};
-  final changes = [
-    for (final key in keys)
-      CategoryChange(
-        categoryId: key,
-        currentMinor: now[key] ?? 0,
-        previousMinor: before[key] ?? 0,
-      ),
-  ].where((c) => c.currentMinor != 0 || c.previousMinor != 0).toList()
-    ..sort((a, b) {
-      final bySize = b.changeMinor.abs().compareTo(a.changeMinor.abs());
-      return bySize != 0
-          ? bySize
-          : (a.categoryId ?? '').compareTo(b.categoryId ?? '');
-    });
+  final changes =
+      [
+          for (final key in keys)
+            CategoryChange(
+              categoryId: key,
+              currentMinor: now[key] ?? 0,
+              previousMinor: before[key] ?? 0,
+            ),
+        ].where((c) => c.currentMinor != 0 || c.previousMinor != 0).toList()
+        ..sort((a, b) {
+          final bySize = b.changeMinor.abs().compareTo(a.changeMinor.abs());
+          return bySize != 0
+              ? bySize
+              : (a.categoryId ?? '').compareTo(b.categoryId ?? '');
+        });
   return changes;
 }
 

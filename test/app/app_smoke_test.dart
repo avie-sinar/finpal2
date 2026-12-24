@@ -1,8 +1,10 @@
 import 'package:finance_planner/app/app.dart';
+import 'package:finance_planner/app/router/app_nav_bar.dart';
 import 'package:finance_planner/app/startup_gate.dart';
 import 'package:finance_planner/core/money/money.dart';
 import 'package:finance_planner/core/theme/appearance_controller.dart';
 import 'package:finance_planner/core/theme/appearance_settings.dart';
+import 'package:finance_planner/features/account/data/account_controller.dart';
 import 'package:finance_planner/features/accounts/data/account_repository.dart';
 import 'package:finance_planner/features/accounts/domain/finance_account.dart';
 import 'package:finance_planner/features/budgets/data/budget_repository.dart';
@@ -17,6 +19,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../support/fake_google_auth.dart';
+
 Future<ProviderContainer> _pumpApp(WidgetTester tester) async {
   SharedPreferences.setMockInitialValues({});
   final prefs = await SharedPreferences.getInstance();
@@ -24,6 +28,8 @@ Future<ProviderContainer> _pumpApp(WidgetTester tester) async {
     ProviderScope(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(prefs),
+        // No Google plugin in tests: the account simply stays Guest.
+        googleAuthProvider.overrideWithValue(FakeGoogleAuth()),
         // The database itself is covered by app_database_test.dart; opening
         // a real one inside FakeAsync would hang the widget test.
         databaseReadyProvider.overrideWith((ref) async {}),
@@ -40,12 +46,8 @@ Future<ProviderContainer> _pumpApp(WidgetTester tester) async {
         recentTransactionsProvider.overrideWith(
           (ref) => Stream.value(const []),
         ),
-        transactionListProvider.overrideWith(
-          (ref) => Stream.value(const []),
-        ),
-        categoriesProvider.overrideWith(
-          (ref) => Stream.value(const []),
-        ),
+        transactionListProvider.overrideWith((ref) => Stream.value(const [])),
+        categoriesProvider.overrideWith((ref) => Stream.value(const [])),
         currentBudgetViewProvider.overrideWith(
           (ref) => const Stream<BudgetMonthView>.empty(),
         ),
@@ -66,16 +68,18 @@ Future<ProviderContainer> _pumpApp(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('starts on the dashboard with five navigation destinations',
-      (tester) async {
+  testWidgets('starts on the dashboard with five navigation destinations', (
+    tester,
+  ) async {
     await _pumpApp(tester);
-    expect(find.byType(NavigationBar), findsOneWidget);
-    expect(find.byType(NavigationDestination), findsNWidgets(5));
+    expect(find.byType(AppNavBar), findsOneWidget);
+    expect(find.byType(AppNavButton), findsNWidgets(5));
     expect(find.text('Dashboard'), findsWidgets);
   });
 
-  testWidgets('the dashboard offers to add a first transaction',
-      (tester) async {
+  testWidgets('the dashboard offers to add a first transaction', (
+    tester,
+  ) async {
     // Tall enough that the whole dashboard is built.
     tester.view.physicalSize = const Size(800, 2000);
     tester.view.devicePixelRatio = 1;
@@ -103,8 +107,13 @@ void main() {
     expect(find.text('Add commitment'), findsOneWidget);
   });
 
-  testWidgets('choosing dark mode in Appearance applies and persists it',
-      (tester) async {
+  testWidgets('choosing dark mode in Appearance applies and persists it', (
+    tester,
+  ) async {
+    // Tall enough that Settings is not hidden behind the navigation bar.
+    tester.view.physicalSize = const Size(800, 2000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     final container = await _pumpApp(tester);
 
     await tester.tap(find.text('More'));

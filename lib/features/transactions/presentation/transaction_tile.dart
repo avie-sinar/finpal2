@@ -1,6 +1,7 @@
 import 'package:finance_planner/core/money/money.dart';
 import 'package:finance_planner/core/theme/app_style.dart';
-import 'package:finance_planner/core/widgets/category_icons.dart';
+import 'package:finance_planner/core/widgets/list_widgets.dart';
+import 'package:finance_planner/core/widgets/menu_group.dart';
 import 'package:finance_planner/core/widgets/money_text.dart';
 import 'package:finance_planner/features/transactions/domain/ledger_transaction.dart';
 import 'package:material_ui/material_ui.dart';
@@ -19,16 +20,8 @@ class TransactionTile extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
 
     final Widget leading = tx.type == TxType.transfer
-        ? Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: colors.transfer.withValues(alpha: 0.16),
-            ),
-            child: Icon(Icons.swap_horiz, color: colors.transfer, size: 22),
-          )
-        : CategoryAvatar(
+        ? IconTile(icon: Icons.swap_horiz, color: colors.transfer)
+        : CategoryTile(
             colorValue: tx.categoryColor,
             iconKey: tx.categoryIconKey,
           );
@@ -50,29 +43,30 @@ class TransactionTile extends StatelessWidget {
     };
     final foreign = tx.amount.currencyCode != tx.baseAmount.currencyCode;
 
-    return ListTile(
+    return RowTile(
       leading: leading,
-      title: Text(tx.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: Text(
-        parts.join(' · '),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-      ),
+      title: tx.title,
+      subtitle: parts.join(' · '),
       trailing: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          MoneyText(shown, tone: tone),
+          MoneyText(
+            shown,
+            tone: tone,
+            style: Theme.of(
+              context,
+            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+          ),
           if (foreign)
             MoneyText(
               Money(
                 tx.baseAmount.minorUnits,
                 currencyCode: tx.baseAmount.currencyCode,
               ),
-              style: Theme.of(context)
-                  .textTheme
-                  .bodySmall
-                  ?.copyWith(color: scheme.outline),
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(color: scheme.outline),
             ),
         ],
       ),

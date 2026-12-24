@@ -6,6 +6,8 @@ import 'package:finance_planner/core/theme/appearance_settings.dart';
 import 'package:finance_planner/core/theme/contrast.dart';
 import 'package:finance_planner/core/theme/theme_presets.dart';
 import 'package:finance_planner/core/widgets/app_card.dart';
+import 'package:finance_planner/core/widgets/feedback.dart';
+import 'package:finance_planner/core/widgets/menu_group.dart';
 import 'package:finance_planner/core/widgets/money_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -47,9 +49,7 @@ class _AppearanceScreenState extends ConsumerState<AppearanceScreen> {
   Future<void> _apply() async {
     await ref.read(appearanceProvider.notifier).apply(_draft);
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Appearance applied')),
-    );
+    showMessage(context, 'Appearance applied', kind: MessageKind.success);
     setState(() {});
   }
 
@@ -96,137 +96,180 @@ class _AppearanceScreenState extends ConsumerState<AppearanceScreen> {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
-          _sectionTitle('Preview'),
-          Theme(data: previewTheme, child: const _Preview()),
-          const SizedBox(height: 24),
-          _sectionTitle('Mode'),
-          SegmentedButton<ThemeModeSetting>(
-            segments: const [
-              ButtonSegment(
-                value: ThemeModeSetting.light,
-                label: Text('Light'),
-                icon: Icon(Icons.light_mode_outlined),
-              ),
-              ButtonSegment(
-                value: ThemeModeSetting.dark,
-                label: Text('Dark'),
-                icon: Icon(Icons.dark_mode_outlined),
-              ),
-              ButtonSegment(
-                value: ThemeModeSetting.system,
-                label: Text('System'),
-                icon: Icon(Icons.brightness_auto_outlined),
-              ),
-            ],
-            selected: {_draft.mode},
-            onSelectionChanged: (s) => _update(_draft.copyWith(mode: s.first)),
+          SectionCard(
+            icon: Icons.visibility_outlined,
+            color: const Color(0xFF3B82F6),
+            title: 'Preview',
+            subtitle: 'Shows your choices before you apply them',
+            child: Theme(data: previewTheme, child: const _Preview()),
           ),
-          const SizedBox(height: 24),
-          _sectionTitle('Colour theme'),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final preset in themePresets)
-                ChoiceChip(
-                  avatar: CircleAvatar(backgroundColor: preset.seed),
-                  label: Text(preset.name),
-                  selected: _draft.customSeedValue == null &&
-                      _draft.presetId == preset.id,
-                  onSelected: (_) {
-                    _hexController.clear();
-                    setState(() => _hexError = null);
-                    _update(
-                      _draft.copyWith(
-                        presetId: preset.id,
-                        clearCustomSeed: true,
-                      ),
-                    );
-                  },
+          const SizedBox(height: 16),
+          SectionCard(
+            icon: Icons.brightness_6_outlined,
+            color: const Color(0xFFA855F7),
+            title: 'Mode',
+            child: _segmented<ThemeModeSetting>(
+              segments: const [
+                ButtonSegment(
+                  value: ThemeModeSetting.light,
+                  label: Text('Light'),
+                  icon: Icon(Icons.light_mode_outlined),
                 ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _hexController,
-            decoration: InputDecoration(
-              labelText: 'Custom accent colour (optional)',
-              hintText: '#1B8A5A',
-              errorText: _hexError,
+                ButtonSegment(
+                  value: ThemeModeSetting.dark,
+                  label: Text('Dark'),
+                  icon: Icon(Icons.dark_mode_outlined),
+                ),
+                ButtonSegment(
+                  value: ThemeModeSetting.system,
+                  label: Text('System'),
+                  icon: Icon(Icons.brightness_auto_outlined),
+                ),
+              ],
+              selected: _draft.mode,
+              onChanged: (v) => _update(_draft.copyWith(mode: v)),
             ),
-            onChanged: _onHexChanged,
           ),
-          const SizedBox(height: 24),
-          _sectionTitle('Surfaces'),
-          SegmentedButton<SurfaceStyle>(
-            segments: const [
-              ButtonSegment(value: SurfaceStyle.flat, label: Text('Flat')),
-              ButtonSegment(value: SurfaceStyle.tinted, label: Text('Tinted')),
-              ButtonSegment(
-                value: SurfaceStyle.elevated,
-                label: Text('Elevated'),
-              ),
-            ],
-            selected: {_draft.surfaceStyle},
-            onSelectionChanged: (s) =>
-                _update(_draft.copyWith(surfaceStyle: s.first)),
+          const SizedBox(height: 16),
+          SectionCard(
+            icon: Icons.palette_outlined,
+            color: const Color(0xFFEC4899),
+            title: 'Colour theme',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final preset in themePresets)
+                      ChoiceChip(
+                        avatar: CircleAvatar(backgroundColor: preset.seed),
+                        label: Text(preset.name),
+                        selected:
+                            _draft.customSeedValue == null &&
+                            _draft.presetId == preset.id,
+                        onSelected: (_) {
+                          _hexController.clear();
+                          setState(() => _hexError = null);
+                          _update(
+                            _draft.copyWith(
+                              presetId: preset.id,
+                              clearCustomSeed: true,
+                            ),
+                          );
+                        },
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _hexController,
+                  decoration: InputDecoration(
+                    labelText: 'Custom accent colour (optional)',
+                    hintText: '#1B8A5A',
+                    errorText: _hexError,
+                  ),
+                  onChanged: _onHexChanged,
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 24),
-          _sectionTitle('Corners'),
-          SegmentedButton<RadiusScale>(
-            segments: const [
-              ButtonSegment(value: RadiusScale.sharp, label: Text('Sharp')),
-              ButtonSegment(value: RadiusScale.medium, label: Text('Medium')),
-              ButtonSegment(value: RadiusScale.round, label: Text('Round')),
-            ],
-            selected: {_draft.radius},
-            onSelectionChanged: (s) =>
-                _update(_draft.copyWith(radius: s.first)),
+          const SizedBox(height: 16),
+          SectionCard(
+            icon: Icons.layers_outlined,
+            color: const Color(0xFF3B82F6),
+            title: 'Surfaces',
+            child: _segmented<SurfaceStyle>(
+              segments: const [
+                ButtonSegment(value: SurfaceStyle.flat, label: Text('Flat')),
+                ButtonSegment(
+                  value: SurfaceStyle.tinted,
+                  label: Text('Tinted'),
+                ),
+                ButtonSegment(
+                  value: SurfaceStyle.elevated,
+                  label: Text('Elevated'),
+                ),
+              ],
+              selected: _draft.surfaceStyle,
+              onChanged: (v) => _update(_draft.copyWith(surfaceStyle: v)),
+            ),
           ),
-          const SizedBox(height: 24),
-          _sectionTitle('Layout density'),
-          SegmentedButton<DensitySetting>(
-            segments: const [
-              ButtonSegment(
-                value: DensitySetting.comfortable,
-                label: Text('Comfortable'),
-              ),
-              ButtonSegment(
-                value: DensitySetting.compact,
-                label: Text('Compact'),
-              ),
-            ],
-            selected: {_draft.density},
-            onSelectionChanged: (s) =>
-                _update(_draft.copyWith(density: s.first)),
+          const SizedBox(height: 16),
+          SectionCard(
+            icon: Icons.rounded_corner,
+            color: const Color(0xFFF59E0B),
+            title: 'Corners',
+            child: _segmented<RadiusScale>(
+              segments: const [
+                ButtonSegment(value: RadiusScale.sharp, label: Text('Sharp')),
+                ButtonSegment(value: RadiusScale.medium, label: Text('Medium')),
+                ButtonSegment(value: RadiusScale.round, label: Text('Round')),
+              ],
+              selected: _draft.radius,
+              onChanged: (v) => _update(_draft.copyWith(radius: v)),
+            ),
           ),
-          const SizedBox(height: 24),
-          _sectionTitle('Navigation labels'),
-          SegmentedButton<NavLabelStyle>(
-            segments: const [
-              ButtonSegment(value: NavLabelStyle.always, label: Text('Always')),
-              ButtonSegment(
-                value: NavLabelStyle.selectedOnly,
-                label: Text('Selected'),
-              ),
-              ButtonSegment(value: NavLabelStyle.hidden, label: Text('Hidden')),
-            ],
-            selected: {_draft.navLabels},
-            onSelectionChanged: (s) =>
-                _update(_draft.copyWith(navLabels: s.first)),
+          const SizedBox(height: 16),
+          SectionCard(
+            icon: Icons.density_medium_outlined,
+            color: const Color(0xFF22C55E),
+            title: 'Layout density',
+            child: _segmented<DensitySetting>(
+              segments: const [
+                ButtonSegment(
+                  value: DensitySetting.comfortable,
+                  label: Text('Comfortable'),
+                ),
+                ButtonSegment(
+                  value: DensitySetting.compact,
+                  label: Text('Compact'),
+                ),
+              ],
+              selected: _draft.density,
+              onChanged: (v) => _update(_draft.copyWith(density: v)),
+            ),
           ),
-          const SizedBox(height: 24),
-          _sectionTitle(
-            'Text size (${(_draft.textScale * 100).round()}%)',
+          const SizedBox(height: 16),
+          SectionCard(
+            icon: Icons.label_outline,
+            color: const Color(0xFF14B8A6),
+            title: 'Navigation labels',
+            child: _segmented<NavLabelStyle>(
+              segments: const [
+                ButtonSegment(
+                  value: NavLabelStyle.always,
+                  label: Text('Always'),
+                ),
+                ButtonSegment(
+                  value: NavLabelStyle.selectedOnly,
+                  label: Text('Selected'),
+                ),
+                ButtonSegment(
+                  value: NavLabelStyle.hidden,
+                  label: Text('Hidden'),
+                ),
+              ],
+              selected: _draft.navLabels,
+              onChanged: (v) => _update(_draft.copyWith(navLabels: v)),
+            ),
           ),
-          Slider(
-            value: _draft.textScale,
-            min: AppearanceSettings.minTextScale,
-            max: AppearanceSettings.maxTextScale,
-            divisions: 9,
-            onChanged: (v) => _update(_draft.copyWith(textScale: v)),
+          const SizedBox(height: 16),
+          SectionCard(
+            icon: Icons.text_fields,
+            color: const Color(0xFF64748B),
+            title: 'Text size',
+            subtitle: '${(_draft.textScale * 100).round()}%',
+            child: Slider(
+              value: _draft.textScale,
+              min: AppearanceSettings.minTextScale,
+              max: AppearanceSettings.maxTextScale,
+              divisions: 9,
+              onChanged: (v) => _update(_draft.copyWith(textScale: v)),
+            ),
           ),
           const SizedBox(height: 24),
           FilledButton(
@@ -238,10 +281,20 @@ class _AppearanceScreenState extends ConsumerState<AppearanceScreen> {
     );
   }
 
-  Widget _sectionTitle(String text) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Text(text, style: Theme.of(context).textTheme.titleSmall),
+  /// A full-width choice of one option.
+  Widget _segmented<T>({
+    required List<ButtonSegment<T>> segments,
+    required T selected,
+    required ValueChanged<T> onChanged,
+  }) {
+    return SizedBox(
+      width: double.infinity,
+      child: SegmentedButton<T>(
+        showSelectedIcon: false,
+        segments: segments,
+        selected: {selected},
+        onSelectionChanged: (s) => onChanged(s.first),
+      ),
     );
   }
 }
@@ -269,8 +322,10 @@ class _Preview extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('Remaining this month',
-                    style: Theme.of(context).textTheme.bodyMedium),
+                Text(
+                  'Remaining this month',
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
                 const MoneyText(
                   Money(270000),
                   style: TextStyle(fontWeight: FontWeight.w600, fontSize: 18),

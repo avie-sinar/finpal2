@@ -29,12 +29,11 @@ TransactionInput _input({
 Result<TransactionTotals> _compute(
   TransactionInput input, {
   String currency = 'MYR',
-}) =>
-    computeTransactionTotals(
-      input,
-      currencyCode: currency,
-      baseCurrency: 'MYR',
-    );
+}) => computeTransactionTotals(
+  input,
+  currencyCode: currency,
+  baseCurrency: 'MYR',
+);
 
 void main() {
   test('a typed total in the default currency needs no rate', () {

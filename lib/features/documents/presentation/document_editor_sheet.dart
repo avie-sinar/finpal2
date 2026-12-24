@@ -94,7 +94,9 @@ class _DocumentEditorSheetState extends ConsumerState<DocumentEditorSheet> {
       _error = null;
     });
     final d = widget.document;
-    final result = await ref.read(documentRepositoryProvider).update(
+    final result = await ref
+        .read(documentRepositoryProvider)
+        .update(
           d.id,
           DocumentInput(
             kind: _kind,
@@ -136,8 +138,10 @@ class _DocumentEditorSheetState extends ConsumerState<DocumentEditorSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Edit document',
-                style: Theme.of(context).textTheme.titleLarge),
+            Text(
+              'Edit document',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
             const SizedBox(height: 12),
             Wrap(
               spacing: 8,

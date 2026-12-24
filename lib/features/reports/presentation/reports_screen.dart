@@ -3,6 +3,8 @@ import 'package:finance_planner/core/dates/local_date.dart';
 import 'package:finance_planner/core/money/money.dart';
 import 'package:finance_planner/core/theme/app_style.dart';
 import 'package:finance_planner/core/widgets/app_card.dart';
+import 'package:finance_planner/core/widgets/list_widgets.dart';
+import 'package:finance_planner/core/widgets/menu_group.dart';
 import 'package:finance_planner/core/widgets/money_text.dart';
 import 'package:finance_planner/core/widgets/month_switcher.dart';
 import 'package:finance_planner/features/documents/data/document_exporter.dart';
@@ -41,7 +43,7 @@ class ReportsScreen extends ConsumerWidget {
             value: trend,
             builder: (report) => _TotalsCard(report),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
           _Loaded<SpendingReport>(
             value: spending,
             builder: (report) => _SpendingCard(
@@ -54,17 +56,16 @@ class ReportsScreen extends ConsumerWidget {
               },
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
           _Loaded<TrendReport>(
             value: trend,
             builder: (report) => _TrendCard(report),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
           _Loaded<ComparisonReport>(
             value: comparison,
             builder: (report) => _ComparisonCard(report),
           ),
-          const SizedBox(height: 12),
           _ExportCard(month: month),
         ],
       ),
@@ -97,15 +98,25 @@ class _Loaded<T> extends StatelessWidget {
 }
 
 class _Heading extends StatelessWidget {
-  const _Heading(this.text);
+  const _Heading(this.text, this.icon, this.color);
 
   final String text;
+  final IconData icon;
+  final Color color;
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: Text(text, style: Theme.of(context).textTheme.titleMedium),
-      );
+    padding: const EdgeInsets.only(bottom: 14),
+    child: Row(
+      children: [
+        IconTile(icon: icon, color: color, size: 36),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(text, style: Theme.of(context).textTheme.titleMedium),
+        ),
+      ],
+    ),
+  );
 }
 
 class _Dot extends StatelessWidget {
@@ -115,10 +126,10 @@ class _Dot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        width: 12,
-        height: 12,
-        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-      );
+    width: 12,
+    height: 12,
+    decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+  );
 }
 
 class _TotalsCard extends StatelessWidget {
@@ -129,16 +140,26 @@ class _TotalsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final totals = report.points.last;
-    Widget column(String label, int minor, MoneyTone tone) => Expanded(
+    final finance = context.financeColors;
+    Widget column(String label, int minor, MoneyTone tone, Color color) =>
+        Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+              ),
+              const SizedBox(height: 8),
               Text(label, style: Theme.of(context).textTheme.labelMedium),
               const SizedBox(height: 4),
               MoneyText(
                 Money(minor, currencyCode: report.currencyCode),
                 tone: tone,
-                style: Theme.of(context).textTheme.titleSmall,
+                style: Theme.of(
+                  context,
+                ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
               ),
             ],
           ),
@@ -146,9 +167,24 @@ class _TotalsCard extends StatelessWidget {
     return AppCard(
       child: Row(
         children: [
-          column('Income', totals.incomeMinor, MoneyTone.income),
-          column('Spending', totals.expenseMinor, MoneyTone.expense),
-          column('Net', totals.netMinor, MoneyTone.neutral),
+          column(
+            'Income',
+            totals.incomeMinor,
+            MoneyTone.income,
+            finance.income,
+          ),
+          column(
+            'Spending',
+            totals.expenseMinor,
+            MoneyTone.expense,
+            finance.expense,
+          ),
+          column(
+            'Net',
+            totals.netMinor,
+            MoneyTone.neutral,
+            Theme.of(context).colorScheme.primary,
+          ),
         ],
       ),
     );
@@ -170,7 +206,11 @@ class _SpendingCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const _Heading('Spending by category'),
+          const _Heading(
+            'Spending by category',
+            Icons.donut_large_outlined,
+            Color(0xFFF59E0B),
+          ),
           if (report.slices.isEmpty)
             const Text('No spending recorded this month.')
           else ...[
@@ -240,7 +280,11 @@ class _TrendCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _Heading('Last ${report.points.length} months'),
+          _Heading(
+            'Last ${report.points.length} months',
+            Icons.bar_chart_outlined,
+            const Color(0xFF3B82F6),
+          ),
           TrendBars(points: report.points),
           const SizedBox(height: 8),
           Row(
@@ -320,7 +364,11 @@ class _ComparisonCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _Heading('Compared with $previous'),
+          _Heading(
+            'Compared with $previous',
+            Icons.compare_arrows,
+            const Color(0xFFA855F7),
+          ),
           if (report.changes.isEmpty)
             const Text('No spending in either month.')
           else ...[
@@ -343,7 +391,7 @@ class _ComparisonCard extends StatelessWidget {
                             change.categoryId == null
                                 ? 'Uncategorised'
                                 : report.labels[change.categoryId]?.name ??
-                                    'Unknown',
+                                      'Unknown',
                             overflow: TextOverflow.ellipsis,
                           ),
                           Text(
@@ -364,8 +412,8 @@ class _ComparisonCard extends StatelessWidget {
                           color: change.changeMinor > 0
                               ? finance.expense
                               : change.changeMinor < 0
-                                  ? finance.income
-                                  : null,
+                              ? finance.income
+                              : null,
                         ),
                       ),
                     ),
@@ -429,56 +477,68 @@ class _ExportCardState extends ConsumerState<_ExportCard> {
   Widget build(BuildContext context) {
     final month = widget.month;
     final name = formatMonthYear(month);
-    return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const _Heading('Export'),
-          Text(
+    final scheme = Theme.of(context).colorScheme;
+    Widget row(IconData icon, Color color, String title, VoidCallback run) =>
+        RowTile(
+          leading: IconTile(icon: icon, color: color, size: 40),
+          title: title,
+          trailing: Icon(Icons.chevron_right, color: scheme.onSurfaceVariant),
+          onTap: _busy ? null : run,
+        );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SectionHeader(title: 'Export'),
+        MenuGroup(
+          dividerIndent: RowTile.dividerIndent,
+          children: [
+            row(
+              Icons.picture_as_pdf_outlined,
+              const Color(0xFFEF4444),
+              'Summary for $name (PDF)',
+              () => _run(
+                (exporter) => exporter.exportSummaryPdf(month),
+                subject: 'Summary $name',
+              ),
+            ),
+            row(
+              Icons.table_chart_outlined,
+              const Color(0xFF22C55E),
+              'Transactions for $name (CSV)',
+              () => _run(
+                (exporter) => exporter.exportTransactionsCsv(
+                  from: firstOfMonth(month),
+                  toExclusive: firstOfNextMonth(month),
+                ),
+                subject: 'Transactions $name',
+                emptyMeansNothing: true,
+              ),
+            ),
+            row(
+              Icons.table_chart_outlined,
+              const Color(0xFF14B8A6),
+              'Transactions for ${month.year} (CSV)',
+              () => _run(
+                (exporter) => exporter.exportTransactionsCsv(
+                  from: DateTime(month.year),
+                  toExclusive: DateTime(month.year + 1),
+                ),
+                subject: 'Transactions ${month.year}',
+                emptyMeansNothing: true,
+              ),
+            ),
+          ],
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+          child: Text(
             'Opens the share sheet. Nothing is uploaded.',
-            style: Theme.of(context).textTheme.bodySmall,
+            style: Theme.of(
+              context,
+            ).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
           ),
-          const SizedBox(height: 8),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.picture_as_pdf_outlined),
-            title: Text('Summary for $name (PDF)'),
-            enabled: !_busy,
-            onTap: () => _run(
-              (exporter) => exporter.exportSummaryPdf(month),
-              subject: 'Summary $name',
-            ),
-          ),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.table_chart_outlined),
-            title: Text('Transactions for $name (CSV)'),
-            enabled: !_busy,
-            onTap: () => _run(
-              (exporter) => exporter.exportTransactionsCsv(
-                from: firstOfMonth(month),
-                toExclusive: firstOfNextMonth(month),
-              ),
-              subject: 'Transactions $name',
-              emptyMeansNothing: true,
-            ),
-          ),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.table_chart_outlined),
-            title: Text('Transactions for ${month.year} (CSV)'),
-            enabled: !_busy,
-            onTap: () => _run(
-              (exporter) => exporter.exportTransactionsCsv(
-                from: DateTime(month.year),
-                toExclusive: DateTime(month.year + 1),
-              ),
-              subject: 'Transactions ${month.year}',
-              emptyMeansNothing: true,
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

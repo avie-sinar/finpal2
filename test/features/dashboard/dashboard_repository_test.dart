@@ -28,8 +28,9 @@ void main() {
     String? categoryName,
     String? toAccountId,
   }) async {
-    final kind =
-        type == TxType.income ? CategoryKind.income : CategoryKind.expense;
+    final kind = type == TxType.income
+        ? CategoryKind.income
+        : CategoryKind.expense;
     return expectOk(
       await env.transactions.create(
         TransactionInput(
@@ -104,8 +105,9 @@ void main() {
     await add(TxType.expense, 2000, categoryName: 'Fuel');
     await add(TxType.expense, 1000, categoryName: 'Shopping');
 
-    final top =
-        await dashboard.watchTopExpenseCategories(december, limit: 2).first;
+    final top = await dashboard
+        .watchTopExpenseCategories(december, limit: 2)
+        .first;
     expect(top.map((c) => c.name), ['Groceries', 'Fuel']);
     // Shares are of all spending, not just the rows shown.
     expect(top.first.shareBasisPoints, 5000);

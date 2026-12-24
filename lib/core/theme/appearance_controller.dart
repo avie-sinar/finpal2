@@ -17,9 +17,9 @@ final sharedPreferencesProvider = Provider<SharedPreferences>(
 class AppearanceController extends Notifier<AppearanceSettings> {
   @override
   AppearanceSettings build() {
-    final raw = ref.watch(sharedPreferencesProvider).getString(
-          appearancePrefsKey,
-        );
+    final raw = ref
+        .watch(sharedPreferencesProvider)
+        .getString(appearancePrefsKey);
     if (raw == null) return const AppearanceSettings();
     try {
       final decoded = jsonDecode(raw);
@@ -45,5 +45,5 @@ class AppearanceController extends Notifier<AppearanceSettings> {
 
 final appearanceProvider =
     NotifierProvider<AppearanceController, AppearanceSettings>(
-  AppearanceController.new,
-);
+      AppearanceController.new,
+    );

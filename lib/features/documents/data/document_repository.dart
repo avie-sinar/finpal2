@@ -31,11 +31,11 @@ class DocumentRepository {
       'FROM documents d ';
 
   Set<ResultSetImplementation<dynamic, dynamic>> get _readsFrom => {
-        _db.documents,
-        _db.documentPages,
-        _db.transactionDocuments,
-        _db.transactions,
-      };
+    _db.documents,
+    _db.documentPages,
+    _db.transactionDocuments,
+    _db.transactions,
+  };
 
   // --------------------------------------------------------------------
   // Reading
@@ -108,28 +108,32 @@ class DocumentRepository {
     final document = await _find(id);
     if (document == null) return null;
 
-    final pageRows = await _db.customSelect(
-      'SELECT p.id, p.page_no, p.file_id, f.relative_path, f.mime_type, '
-      'p.thumbnail_file_id, tf.relative_path AS thumb_path, '
-      'p.original_file_id, orig.relative_path AS original_path '
-      'FROM document_pages p '
-      'JOIN app_files f ON f.id = p.file_id '
-      'LEFT JOIN app_files tf ON tf.id = p.thumbnail_file_id '
-      'LEFT JOIN app_files orig ON orig.id = p.original_file_id '
-      'WHERE p.document_id = ? AND p.deleted_at IS NULL '
-      'ORDER BY p.page_no',
-      variables: [Variable.withString(id)],
-    ).get();
+    final pageRows = await _db
+        .customSelect(
+          'SELECT p.id, p.page_no, p.file_id, f.relative_path, f.mime_type, '
+          'p.thumbnail_file_id, tf.relative_path AS thumb_path, '
+          'p.original_file_id, orig.relative_path AS original_path '
+          'FROM document_pages p '
+          'JOIN app_files f ON f.id = p.file_id '
+          'LEFT JOIN app_files tf ON tf.id = p.thumbnail_file_id '
+          'LEFT JOIN app_files orig ON orig.id = p.original_file_id '
+          'WHERE p.document_id = ? AND p.deleted_at IS NULL '
+          'ORDER BY p.page_no',
+          variables: [Variable.withString(id)],
+        )
+        .get();
 
-    final linkRows = await _db.customSelect(
-      'SELECT t.id, t.title, t.occurred_on, t.amount_minor, t.currency_code '
-      'FROM transaction_documents td '
-      'JOIN transactions t ON t.id = td.transaction_id '
-      'WHERE td.document_id = ? AND td.deleted_at IS NULL '
-      'AND t.deleted_at IS NULL '
-      'ORDER BY t.occurred_on DESC',
-      variables: [Variable.withString(id)],
-    ).get();
+    final linkRows = await _db
+        .customSelect(
+          'SELECT t.id, t.title, t.occurred_on, t.amount_minor, t.currency_code '
+          'FROM transaction_documents td '
+          'JOIN transactions t ON t.id = td.transaction_id '
+          'WHERE td.document_id = ? AND td.deleted_at IS NULL '
+          'AND t.deleted_at IS NULL '
+          'ORDER BY t.occurred_on DESC',
+          variables: [Variable.withString(id)],
+        )
+        .get();
 
     return DocumentDetail(
       document: document,
@@ -219,7 +223,8 @@ class DocumentRepository {
     if (invalid != null) return fail(invalid);
     if (pages.isEmpty) {
       return fail(
-          const ValidationFailure('A document needs at least one page'));
+        const ValidationFailure('A document needs at least one page'),
+      );
     }
     if (originals != null && originals.length != pages.length) {
       return fail(const ValidationFailure('Originals must match the pages'));
@@ -232,7 +237,9 @@ class DocumentRepository {
     final pageIds = <String>[for (final _ in pages) newId()];
     try {
       await _db.transaction(() async {
-        await _db.into(_db.documents).insert(
+        await _db
+            .into(_db.documents)
+            .insert(
               _insertCompanion(
                 id,
                 input,
@@ -243,9 +250,11 @@ class DocumentRepository {
         for (var i = 0; i < pages.length; i++) {
           final original = originals?[i];
           // The original first: the page row refers to it.
-          for (final f in [if (original != null) original, pages[i]]) {
+          for (final f in [?original, pages[i]]) {
             if (!registered.add(f.id)) continue;
-            await _db.into(_db.appFiles).insert(
+            await _db
+                .into(_db.appFiles)
+                .insert(
                   AppFilesCompanion.insert(
                     id: Value(f.id),
                     relativePath: f.relativePath,
@@ -256,7 +265,9 @@ class DocumentRepository {
                   ),
                 );
           }
-          await _db.into(_db.documentPages).insert(
+          await _db
+              .into(_db.documentPages)
+              .insert(
                 DocumentPagesCompanion.insert(
                   id: Value(pageIds[i]),
                   documentId: id,
@@ -267,7 +278,9 @@ class DocumentRepository {
               );
         }
         if (transactionId != null) {
-          await _db.into(_db.transactionDocuments).insert(
+          await _db
+              .into(_db.transactionDocuments)
+              .insert(
                 TransactionDocumentsCompanion.insert(
                   transactionId: transactionId,
                   documentId: id,
@@ -304,14 +317,15 @@ class DocumentRepository {
 
   Future<void> _hardDelete(String documentId, List<StagedFile> files) {
     return _db.transaction(() async {
-      await (_db.delete(_db.transactionDocuments)
-            ..where((t) => t.documentId.equals(documentId)))
-          .go();
-      await (_db.delete(_db.documentPages)
-            ..where((t) => t.documentId.equals(documentId)))
-          .go();
-      await (_db.delete(_db.documents)..where((t) => t.id.equals(documentId)))
-          .go();
+      await (_db.delete(
+        _db.transactionDocuments,
+      )..where((t) => t.documentId.equals(documentId))).go();
+      await (_db.delete(
+        _db.documentPages,
+      )..where((t) => t.documentId.equals(documentId))).go();
+      await (_db.delete(
+        _db.documents,
+      )..where((t) => t.id.equals(documentId))).go();
       for (final f in files) {
         await (_db.delete(_db.appFiles)..where((t) => t.id.equals(f.id))).go();
       }
@@ -349,12 +363,13 @@ class DocumentRepository {
   Future<Result<LedgerDocument>> update(String id, DocumentInput input) async {
     final invalid = _validate(input);
     if (invalid != null) return Result.err(invalid);
-    final existing = await (_db.select(_db.documents)
-          ..where((t) => t.id.equals(id) & t.deletedAt.isNull()))
-        .getSingleOrNull();
+    final existing = await (_db.select(
+      _db.documents,
+    )..where((t) => t.id.equals(id) & t.deletedAt.isNull())).getSingleOrNull();
     if (existing == null) {
       return const Result.err(
-          NotFoundFailure('That document no longer exists'));
+        NotFoundFailure('That document no longer exists'),
+      );
     }
     await (_db.update(_db.documents)..where((t) => t.id.equals(id))).write(
       DocumentsCompanion(
@@ -387,7 +402,8 @@ class DocumentRepository {
     final existing = await _find(id);
     if (existing == null) {
       return const Result.err(
-          NotFoundFailure('That document no longer exists'));
+        NotFoundFailure('That document no longer exists'),
+      );
     }
     final now = nowUtcMillis();
     await _db.transaction(() async {
@@ -420,9 +436,10 @@ class DocumentRepository {
   /// Undoes [delete]: restores the document and exactly the pages and links
   /// that were removed with it.
   Future<Result<LedgerDocument>> restore(String id) async {
-    final row = await (_db.select(_db.documents)
-          ..where((t) => t.id.equals(id) & t.deletedAt.isNotNull()))
-        .getSingleOrNull();
+    final row =
+        await (_db.select(_db.documents)
+              ..where((t) => t.id.equals(id) & t.deletedAt.isNotNull()))
+            .getSingleOrNull();
     if (row == null) {
       return const Result.err(NotFoundFailure('That document is not deleted'));
     }
@@ -462,23 +479,26 @@ class DocumentRepository {
   ) async {
     if (await _find(documentId) == null) {
       return const Result.err(
-          NotFoundFailure('That document no longer exists'));
+        NotFoundFailure('That document no longer exists'),
+      );
     }
     if (!await _transactionExists(transactionId)) {
       return const Result.err(
         NotFoundFailure('That transaction no longer exists'),
       );
     }
-    final existing = await (_db.select(_db.transactionDocuments)
-          ..where(
-            (t) =>
-                t.documentId.equals(documentId) &
-                t.transactionId.equals(transactionId) &
-                t.deletedAt.isNull(),
-          ))
-        .getSingleOrNull();
+    final existing =
+        await (_db.select(_db.transactionDocuments)..where(
+              (t) =>
+                  t.documentId.equals(documentId) &
+                  t.transactionId.equals(transactionId) &
+                  t.deletedAt.isNull(),
+            ))
+            .getSingleOrNull();
     if (existing != null) return const Result.ok(null);
-    await _db.into(_db.transactionDocuments).insert(
+    await _db
+        .into(_db.transactionDocuments)
+        .insert(
           TransactionDocumentsCompanion.insert(
             transactionId: transactionId,
             documentId: documentId,
@@ -529,26 +549,30 @@ class DocumentRepository {
   ) async {
     if (await _find(documentId) == null) {
       return const Result.err(
-          NotFoundFailure('That document no longer exists'));
+        NotFoundFailure('That document no longer exists'),
+      );
     }
-    final commitment = await (_db.select(_db.commitments)
-          ..where((c) => c.id.equals(commitmentId) & c.deletedAt.isNull()))
-        .getSingleOrNull();
+    final commitment =
+        await (_db.select(_db.commitments)
+              ..where((c) => c.id.equals(commitmentId) & c.deletedAt.isNull()))
+            .getSingleOrNull();
     if (commitment == null) {
       return const Result.err(
         NotFoundFailure('That commitment no longer exists'),
       );
     }
-    final existing = await (_db.select(_db.commitmentDocuments)
-          ..where(
-            (t) =>
-                t.documentId.equals(documentId) &
-                t.commitmentId.equals(commitmentId) &
-                t.deletedAt.isNull(),
-          ))
-        .getSingleOrNull();
+    final existing =
+        await (_db.select(_db.commitmentDocuments)..where(
+              (t) =>
+                  t.documentId.equals(documentId) &
+                  t.commitmentId.equals(commitmentId) &
+                  t.deletedAt.isNull(),
+            ))
+            .getSingleOrNull();
     if (existing != null) return const Result.ok(null);
-    await _db.into(_db.commitmentDocuments).insert(
+    await _db
+        .into(_db.commitmentDocuments)
+        .insert(
           CommitmentDocumentsCompanion.insert(
             commitmentId: commitmentId,
             documentId: documentId,
@@ -575,9 +599,9 @@ class DocumentRepository {
   }
 
   Future<bool> _transactionExists(String id) async {
-    final row = await (_db.select(_db.transactions)
-          ..where((t) => t.id.equals(id) & t.deletedAt.isNull()))
-        .getSingleOrNull();
+    final row = await (_db.select(
+      _db.transactions,
+    )..where((t) => t.id.equals(id) & t.deletedAt.isNull())).getSingleOrNull();
     return row != null;
   }
 
@@ -620,11 +644,9 @@ class DocumentRepository {
 
     final hash = query.contentHash;
     if (hash != null && hash.isNotEmpty) {
-      await collect(
-        DuplicateReason.sameFile,
-        'd.content_hash = ?',
-        [Variable.withString(hash)],
-      );
+      await collect(DuplicateReason.sameFile, 'd.content_hash = ?', [
+        Variable.withString(hash),
+      ]);
     }
 
     final merchant = _clean(query.merchant)?.toLowerCase();
@@ -663,10 +685,11 @@ class DocumentRepository {
     Duration grace = const Duration(hours: 1),
   }) async {
     final store = await _loadStore();
-    final rows = await (_db.selectOnly(_db.appFiles)
-          ..addColumns([_db.appFiles.relativePath])
-          ..where(_db.appFiles.deletedAt.isNull()))
-        .get();
+    final rows =
+        await (_db.selectOnly(_db.appFiles)
+              ..addColumns([_db.appFiles.relativePath])
+              ..where(_db.appFiles.deletedAt.isNull()))
+            .get();
     final registered = {
       for (final r in rows) r.read(_db.appFiles.relativePath)!,
     };
@@ -677,9 +700,11 @@ class DocumentRepository {
   /// changes nothing, so it is safe to run whenever the user asks.
   Future<List<MissingFile>> findMissingFiles() async {
     final store = await _loadStore();
-    const base = 'SELECT d.id AS document_id, d.kind, d.merchant, p.page_no, '
+    const base =
+        'SELECT d.id AS document_id, d.kind, d.merchant, p.page_no, '
         'f.relative_path, ';
-    const from = 'FROM document_pages p '
+    const from =
+        'FROM document_pages p '
         'JOIN documents d ON d.id = p.document_id ';
     const live = 'WHERE p.deleted_at IS NULL AND d.deleted_at IS NULL';
     final rows = await _db
@@ -731,7 +756,7 @@ class DocumentRepository {
     for (final value in [
       input.subtotalMinor,
       input.taxMinor,
-      input.totalMinor
+      input.totalMinor,
     ]) {
       if (value != null && value < 0) {
         return const ValidationFailure('Amounts cannot be negative');
@@ -751,21 +776,21 @@ class DocumentRepository {
   }
 
   static LedgerDocument _documentFromRow(QueryRow r) => LedgerDocument(
-        id: r.read<String>('id'),
-        kind: DocumentKind.fromName(r.read<String>('kind')),
-        merchant: r.readNullable<String>('merchant'),
-        documentNumber: r.readNullable<String>('document_number'),
-        documentDate: r.readNullable<String>('document_date'),
-        currencyCode: r.read<String>('currency_code'),
-        subtotalMinor: r.readNullable<int>('subtotal_minor'),
-        taxMinor: r.readNullable<int>('tax_minor'),
-        totalMinor: r.readNullable<int>('total_minor'),
-        ocrStatus: OcrStatus.fromName(r.read<String>('ocr_status')),
-        ocrConfidence: r.readNullable<int>('ocr_confidence'),
-        contentHash: r.readNullable<String>('content_hash'),
-        notes: r.readNullable<String>('notes'),
-        pageCount: r.read<int>('page_count'),
-        linkedTransactionCount: r.read<int>('linked_count'),
-        createdAt: r.read<int>('created_at'),
-      );
+    id: r.read<String>('id'),
+    kind: DocumentKind.fromName(r.read<String>('kind')),
+    merchant: r.readNullable<String>('merchant'),
+    documentNumber: r.readNullable<String>('document_number'),
+    documentDate: r.readNullable<String>('document_date'),
+    currencyCode: r.read<String>('currency_code'),
+    subtotalMinor: r.readNullable<int>('subtotal_minor'),
+    taxMinor: r.readNullable<int>('tax_minor'),
+    totalMinor: r.readNullable<int>('total_minor'),
+    ocrStatus: OcrStatus.fromName(r.read<String>('ocr_status')),
+    ocrConfidence: r.readNullable<int>('ocr_confidence'),
+    contentHash: r.readNullable<String>('content_hash'),
+    notes: r.readNullable<String>('notes'),
+    pageCount: r.read<int>('page_count'),
+    linkedTransactionCount: r.read<int>('linked_count'),
+    createdAt: r.read<int>('created_at'),
+  );
 }

@@ -48,10 +48,7 @@ class Money implements Comparable<Money> {
     final whole = match.group(2)!;
     final fraction = match.group(3) ?? '';
     if (fraction.length > exponent) {
-      throw FormatException(
-        'Too many decimal places for $currencyCode',
-        input,
-      );
+      throw FormatException('Too many decimal places for $currencyCode', input);
     }
     final padded = fraction.padRight(exponent, '0');
     final minor = int.parse('$whole$padded');
@@ -84,15 +81,15 @@ class Money implements Comparable<Money> {
 
   /// Applies [basisPoints] (1% = 100), rounding half away from zero.
   Money percent(int basisPoints) => Money(
-        percentOfMinor(minorUnits, basisPoints),
-        currencyCode: currencyCode,
-      );
+    percentOfMinor(minorUnits, basisPoints),
+    currencyCode: currencyCode,
+  );
 
   /// Splits this amount across [weights] without losing or creating a unit.
   List<Money> allocate(List<int> weights) => [
-        for (final part in allocateMinor(minorUnits, weights))
-          Money(part, currencyCode: currencyCode),
-      ];
+    for (final part in allocateMinor(minorUnits, weights))
+      Money(part, currencyCode: currencyCode),
+  ];
 
   /// Share of [total] represented by this amount, in basis points, rounded
   /// half away from zero. Returns 0 when [total] is zero.

@@ -18,8 +18,9 @@ import '../test/support/receipt_fixtures.dart';
 void main(List<String> args) {
   final show = args.contains('--show');
   final positional = args.where((a) => !a.startsWith('--')).toList();
-  final folder =
-      positional.isEmpty ? 'test/fixtures/receipts' : positional.first;
+  final folder = positional.isEmpty
+      ? 'test/fixtures/receipts'
+      : positional.first;
 
   if (!Directory(folder).existsSync()) {
     stderr.writeln('Folder not found: $folder');

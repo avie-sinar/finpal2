@@ -4,10 +4,10 @@ enum CategoryKind {
   commitment;
 
   String get label => switch (this) {
-        CategoryKind.income => 'Income',
-        CategoryKind.expense => 'Expense',
-        CategoryKind.commitment => 'Commitment',
-      };
+    CategoryKind.income => 'Income',
+    CategoryKind.expense => 'Expense',
+    CategoryKind.commitment => 'Commitment',
+  };
 
   static CategoryKind fromDb(String value) =>
       CategoryKind.values.firstWhere((kind) => kind.name == value);

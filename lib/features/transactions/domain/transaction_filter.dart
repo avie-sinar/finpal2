@@ -17,10 +17,8 @@ class TransactionFilter {
   });
 
   /// The current calendar month, the list's starting view.
-  factory TransactionFilter.thisMonth(DateTime now) => TransactionFilter(
-        from: firstOfMonth(now),
-        to: lastOfMonth(now),
-      );
+  factory TransactionFilter.thisMonth(DateTime now) =>
+      TransactionFilter(from: firstOfMonth(now), to: lastOfMonth(now));
 
   static const int defaultLimit = 300;
 

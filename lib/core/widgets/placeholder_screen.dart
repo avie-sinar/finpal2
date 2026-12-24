@@ -26,8 +26,11 @@ class PlaceholderScreen extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.construction_outlined,
-                  size: 48, color: scheme.outline),
+              Icon(
+                Icons.construction_outlined,
+                size: 48,
+                color: scheme.outline,
+              ),
               const SizedBox(height: 16),
               Text('Coming in $phase', style: text.titleMedium),
               const SizedBox(height: 8),

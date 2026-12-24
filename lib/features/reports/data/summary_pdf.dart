@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:finance_planner/core/dates/local_date.dart';
+import 'package:finance_planner/features/reports/data/pdf_fonts.dart';
 import 'package:finance_planner/features/reports/domain/report_calculator.dart';
 import 'package:finance_planner/features/reports/domain/report_format.dart';
 import 'package:finance_planner/features/reports/domain/report_models.dart';
@@ -9,18 +10,22 @@ import 'package:pdf/widgets.dart' as pw;
 
 /// The one-month PDF summary: totals, spending by category, the last months'
 /// trend and what changed since the month before. Amounts are in the default
-/// currency. Built with the PDF's standard fonts, so characters outside
-/// Latin scripts in a category name may not draw.
-Future<Uint8List> buildSummaryPdf(SummaryReport report) async {
+/// currency. With [fonts] the PDF draws names in Greek, Cyrillic, Vietnamese
+/// and (when present) Chinese too; without them it uses the PDF's standard
+/// fonts, which only draw Latin letters.
+Future<Uint8List> buildSummaryPdf(
+  SummaryReport report, {
+  PdfFonts? fonts,
+}) async {
   final currency = report.currencyCode;
   String money(int minor) => formatReportAmount(minor, currency);
 
   String sliceName(SpendSlice slice) => switch (slice.kind) {
-        SliceKind.other => 'Other',
-        SliceKind.uncategorised => 'Uncategorised',
-        SliceKind.category =>
-          report.spending.labels[slice.categoryId]?.name ?? 'Unknown',
-      };
+    SliceKind.other => 'Other',
+    SliceKind.uncategorised => 'Uncategorised',
+    SliceKind.category =>
+      report.spending.labels[slice.categoryId]?.name ?? 'Unknown',
+  };
 
   String changeName(CategoryChange change) => change.categoryId == null
       ? 'Uncategorised'
@@ -30,7 +35,25 @@ Future<Uint8List> buildSummaryPdf(SummaryReport report) async {
   final previous = formatMonthYear(report.comparison.previousMonth);
   final totals = report.totals;
 
-  final document = pw.Document(title: 'Summary $month');
+  // The large Chinese font is read only if a name needs it.
+  pw.Font? cjk;
+  if (fonts?.loadCjk case final load?) {
+    final names = [
+      for (final slice in report.spending.slices) sliceName(slice),
+      for (final change in report.comparison.changes) changeName(change),
+    ];
+    if (needsCjkFont(names)) cjk = await load();
+  }
+  final document = pw.Document(
+    title: 'Summary $month',
+    theme: fonts == null
+        ? null
+        : pw.ThemeData.withFont(
+            base: fonts.regular,
+            bold: fonts.bold,
+            fontFallback: [?cjk],
+          ),
+  );
   document.addPage(
     pw.MultiPage(
       pageFormat: PdfPageFormat.a4,
@@ -108,28 +131,28 @@ Future<Uint8List> buildSummaryPdf(SummaryReport report) async {
 }
 
 pw.Widget _heading(String text) => pw.Padding(
-      padding: const pw.EdgeInsets.only(top: 18, bottom: 6),
-      child: pw.Text(
-        text,
-        style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold),
-      ),
-    );
+  padding: const pw.EdgeInsets.only(top: 18, bottom: 6),
+  child: pw.Text(
+    text,
+    style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold),
+  ),
+);
 
 pw.Widget _note(String text) =>
     pw.Text(text, style: const pw.TextStyle(color: PdfColors.grey700));
 
 pw.Widget _table(List<String> headers, List<List<String>> rows) {
   pw.Widget cell(String text, int column, {bool bold = false}) => pw.Padding(
-        padding: const pw.EdgeInsets.symmetric(vertical: 3, horizontal: 2),
-        child: pw.Text(
-          text,
-          textAlign: column == 0 ? pw.TextAlign.left : pw.TextAlign.right,
-          style: pw.TextStyle(
-            fontSize: 10,
-            fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal,
-          ),
-        ),
-      );
+    padding: const pw.EdgeInsets.symmetric(vertical: 3, horizontal: 2),
+    child: pw.Text(
+      text,
+      textAlign: column == 0 ? pw.TextAlign.left : pw.TextAlign.right,
+      style: pw.TextStyle(
+        fontSize: 10,
+        fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal,
+      ),
+    ),
+  );
 
   return pw.Table(
     border: const pw.TableBorder(

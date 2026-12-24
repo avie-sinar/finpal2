@@ -13,21 +13,23 @@ void main() {
 
   tearDown(() => env.close());
 
-  test('first run creates a profile, a Cash account and default categories',
-      () async {
-    await DatabaseSeeder(env.db).seedIfNeeded();
+  test(
+    'first run creates a profile, a Cash account and default categories',
+    () async {
+      await DatabaseSeeder(env.db).seedIfNeeded();
 
-    expect(await env.profiles.defaultCurrency(), 'MYR');
-    final accounts = await env.accounts.getWithBalances();
-    expect(accounts.map((a) => a.account.name), ['Cash']);
-    expect(accounts.single.balance.minorUnits, 0);
+      expect(await env.profiles.defaultCurrency(), 'MYR');
+      final accounts = await env.accounts.getWithBalances();
+      expect(accounts.map((a) => a.account.name), ['Cash']);
+      expect(accounts.single.balance.minorUnits, 0);
 
-    final categories = await env.categories.getAll();
-    for (final kind in CategoryKind.values) {
-      expect(categories.where((c) => c.kind == kind), isNotEmpty);
-    }
-    expect(categories.every((c) => c.isDefault), isTrue);
-  });
+      final categories = await env.categories.getAll();
+      for (final kind in CategoryKind.values) {
+        expect(categories.where((c) => c.kind == kind), isNotEmpty);
+      }
+      expect(categories.every((c) => c.isDefault), isTrue);
+    },
+  );
 
   test('running it again changes nothing', () async {
     final seeder = DatabaseSeeder(env.db);

@@ -53,8 +53,10 @@ class AppTheme {
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(radius),
     );
+    // Fields are filled, rounded and have no outline until focused.
     final inputBorder = OutlineInputBorder(
       borderRadius: BorderRadius.circular(radius),
+      borderSide: BorderSide.none,
     );
 
     return ThemeData(
@@ -71,12 +73,32 @@ class AppTheme {
         centerTitle: false,
       ),
       inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: scheme.surfaceContainerHigh,
         border: inputBorder,
         enabledBorder: inputBorder,
         focusedBorder: inputBorder.copyWith(
           borderSide: BorderSide(color: scheme.primary, width: 2),
         ),
+        errorBorder: inputBorder.copyWith(
+          borderSide: BorderSide(color: scheme.error),
+        ),
+        focusedErrorBorder: inputBorder.copyWith(
+          borderSide: BorderSide(color: scheme.error, width: 2),
+        ),
         isDense: compact,
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: scheme.surface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(radius + 8)),
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(radius + 8),
+        ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(shape: shape),
@@ -86,16 +108,42 @@ class AppTheme {
       ),
       chipTheme: ChipThemeData(shape: shape),
       floatingActionButtonTheme: FloatingActionButtonThemeData(shape: shape),
+      // The bar is drawn by a floating rounded panel in the app shell, so the
+      // bar itself is transparent.
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: scheme.surfaceContainer,
-        indicatorColor: scheme.secondaryContainer,
-        height: compact ? 64 : 76,
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        indicatorColor: scheme.primaryContainer,
+        indicatorShape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(radius + 4),
+        ),
+        height: compact ? 60 : 68,
+        iconTheme: WidgetStateProperty.resolveWith(
+          (states) => IconThemeData(
+            color: states.contains(WidgetState.selected)
+                ? scheme.onPrimaryContainer
+                : scheme.onSurfaceVariant,
+          ),
+        ),
         labelBehavior: switch (settings.navLabels) {
           NavLabelStyle.always => NavigationDestinationLabelBehavior.alwaysShow,
           NavLabelStyle.selectedOnly =>
             NavigationDestinationLabelBehavior.onlyShowSelected,
           NavLabelStyle.hidden => NavigationDestinationLabelBehavior.alwaysHide,
         },
+      ),
+      // Messages float above the navigation bar as rounded cards.
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: scheme.inverseSurface,
+        contentTextStyle: TextStyle(color: scheme.onInverseSurface),
+        actionTextColor: scheme.inversePrimary,
+        elevation: 4,
+        insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(radius + 4),
+        ),
       ),
       extensions: <ThemeExtension<dynamic>>[
         financeColors(settings, brightness),

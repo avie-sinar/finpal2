@@ -1,5 +1,8 @@
 import 'package:finance_planner/app/router/app_shell.dart';
+import 'package:finance_planner/features/account/presentation/account_details_screen.dart';
 import 'package:finance_planner/features/accounts/presentation/accounts_screen.dart';
+import 'package:finance_planner/features/backup/presentation/backup_screen.dart';
+import 'package:finance_planner/features/backup/presentation/drive_sync_screen.dart';
 import 'package:finance_planner/features/budgets/presentation/budgets_screen.dart';
 import 'package:finance_planner/features/categories/presentation/categories_screen.dart';
 import 'package:finance_planner/features/commitments/presentation/commitment_detail_screen.dart';
@@ -15,6 +18,7 @@ import 'package:finance_planner/features/more/presentation/more_screen.dart';
 import 'package:finance_planner/features/planner/presentation/planner_screen.dart';
 import 'package:finance_planner/features/reminders/presentation/reminder_settings_screen.dart';
 import 'package:finance_planner/features/reports/presentation/reports_screen.dart';
+import 'package:finance_planner/features/settings/presentation/about_screen.dart';
 import 'package:finance_planner/features/settings/presentation/appearance_screen.dart';
 import 'package:finance_planner/features/settings/presentation/settings_screen.dart';
 import 'package:finance_planner/features/transactions/presentation/transaction_form_screen.dart';
@@ -23,8 +27,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-final GlobalKey<NavigatorState> rootNavigatorKey =
-    GlobalKey<NavigatorState>(debugLabel: 'root');
+final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>(
+  debugLabel: 'root',
+);
 
 /// Route paths, kept in one place so screens never build strings by hand.
 abstract final class AppRoutes {
@@ -41,7 +46,11 @@ abstract final class AppRoutes {
   static const settings = '/more/settings';
   static const appearance = '/more/settings/appearance';
   static const reminders = '/more/settings/reminders';
+  static const backup = '/more/settings/backup';
+  static const driveSync = '/more/drive-sync';
+  static const account = '/more/account';
   static const missingFiles = '/more/settings/missing-files';
+  static const about = '/more/settings/about';
   static const addTransaction = '/add-transaction';
   static const editTransactionPattern = '/transaction/:id';
 
@@ -67,77 +76,103 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => AppShell(shell: shell),
         branches: [
-          StatefulShellBranch(routes: [
-            GoRoute(
-              path: AppRoutes.dashboard,
-              builder: (context, state) => const DashboardScreen(),
-            ),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(
-              path: AppRoutes.transactions,
-              builder: (context, state) => const TransactionsScreen(),
-            ),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(
-              path: AppRoutes.documents,
-              builder: (context, state) => const DocumentsScreen(),
-            ),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(
-              path: AppRoutes.commitments,
-              builder: (context, state) => const CommitmentsScreen(),
-            ),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(
-              path: AppRoutes.more,
-              builder: (context, state) => const MoreScreen(),
-              routes: [
-                GoRoute(
-                  path: 'planner',
-                  builder: (context, state) => const PlannerScreen(),
-                ),
-                GoRoute(
-                  path: 'budgets',
-                  builder: (context, state) => const BudgetsScreen(),
-                ),
-                GoRoute(
-                  path: 'reports',
-                  builder: (context, state) => const ReportsScreen(),
-                ),
-                GoRoute(
-                  path: 'categories',
-                  builder: (context, state) => const CategoriesScreen(),
-                ),
-                GoRoute(
-                  path: 'accounts',
-                  builder: (context, state) => const AccountsScreen(),
-                ),
-                GoRoute(
-                  path: 'settings',
-                  builder: (context, state) => const SettingsScreen(),
-                  routes: [
-                    GoRoute(
-                      path: 'appearance',
-                      builder: (context, state) => const AppearanceScreen(),
-                    ),
-                    GoRoute(
-                      path: 'reminders',
-                      builder: (context, state) =>
-                          const ReminderSettingsScreen(),
-                    ),
-                    GoRoute(
-                      path: 'missing-files',
-                      builder: (context, state) => const MissingFilesScreen(),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ]),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.dashboard,
+                builder: (context, state) => const DashboardScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.transactions,
+                builder: (context, state) => const TransactionsScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.documents,
+                builder: (context, state) => const DocumentsScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.commitments,
+                builder: (context, state) => const CommitmentsScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.more,
+                builder: (context, state) => const MoreScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'planner',
+                    builder: (context, state) => const PlannerScreen(),
+                  ),
+                  GoRoute(
+                    path: 'budgets',
+                    builder: (context, state) => const BudgetsScreen(),
+                  ),
+                  GoRoute(
+                    path: 'reports',
+                    builder: (context, state) => const ReportsScreen(),
+                  ),
+                  GoRoute(
+                    path: 'categories',
+                    builder: (context, state) => const CategoriesScreen(),
+                  ),
+                  GoRoute(
+                    path: 'accounts',
+                    builder: (context, state) => const AccountsScreen(),
+                  ),
+                  GoRoute(
+                    path: 'drive-sync',
+                    builder: (context, state) => const DriveSyncScreen(),
+                  ),
+                  GoRoute(
+                    path: 'account',
+                    builder: (context, state) => const AccountDetailsScreen(),
+                  ),
+                  GoRoute(
+                    path: 'settings',
+                    builder: (context, state) => const SettingsScreen(),
+                    routes: [
+                      GoRoute(
+                        path: 'appearance',
+                        builder: (context, state) => const AppearanceScreen(),
+                      ),
+                      GoRoute(
+                        path: 'reminders',
+                        builder: (context, state) =>
+                            const ReminderSettingsScreen(),
+                      ),
+                      GoRoute(
+                        path: 'backup',
+                        builder: (context, state) => const BackupScreen(),
+                      ),
+                      GoRoute(
+                        path: 'about',
+                        builder: (context, state) => const AboutScreen(),
+                      ),
+                      GoRoute(
+                        path: 'missing-files',
+                        builder: (context, state) => const MissingFilesScreen(),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ],
+          ),
         ],
       ),
       GoRoute(
@@ -148,16 +183,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.editTransactionPattern,
         parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => TransactionFormScreen(
-          transactionId: state.pathParameters['id'],
-        ),
+        builder: (context, state) =>
+            TransactionFormScreen(transactionId: state.pathParameters['id']),
       ),
       GoRoute(
         path: AppRoutes.documentPattern,
         parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => DocumentDetailScreen(
-          documentId: state.pathParameters['id']!,
-        ),
+        builder: (context, state) =>
+            DocumentDetailScreen(documentId: state.pathParameters['id']!),
       ),
       GoRoute(
         path: AppRoutes.scanReceipt,
@@ -177,16 +210,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.commitmentPattern,
         parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => CommitmentDetailScreen(
-          commitmentId: state.pathParameters['id']!,
-        ),
+        builder: (context, state) =>
+            CommitmentDetailScreen(commitmentId: state.pathParameters['id']!),
       ),
       GoRoute(
         path: AppRoutes.editCommitmentPattern,
         parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => CommitmentFormScreen(
-          commitmentId: state.pathParameters['id'],
-        ),
+        builder: (context, state) =>
+            CommitmentFormScreen(commitmentId: state.pathParameters['id']),
       ),
     ],
   );

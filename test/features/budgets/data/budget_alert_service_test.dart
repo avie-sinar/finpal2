@@ -75,30 +75,31 @@ void main() {
   tearDown(() => env.close());
 
   Future<void> spend(int amount) async => expectOk(
-        await env.transactions.create(
-          TransactionInput(
-            title: 'x',
-            type: TxType.expense,
-            occurredOn: DateTime(2026, 12, 10),
-            accountId: await env.accountId('Cash'),
-            categoryId: groceries,
-            manualAmountMinor: amount,
-          ),
-        ),
-      );
+    await env.transactions.create(
+      TransactionInput(
+        title: 'x',
+        type: TxType.expense,
+        occurredOn: DateTime(2026, 12, 10),
+        accountId: await env.accountId('Cash'),
+        categoryId: groceries,
+        manualAmountMinor: amount,
+      ),
+    ),
+  );
 
-  Future<void> setEnabled(NotificationKind kind,
-          {required bool enabled}) async =>
-      expectOk(
-        await settings.save(
-          KindSetting(
-            kind: kind,
-            enabled: enabled,
-            leadDays: 0,
-            time: const ReminderTime(9, 0),
-          ),
-        ),
-      );
+  Future<void> setEnabled(
+    NotificationKind kind, {
+    required bool enabled,
+  }) async => expectOk(
+    await settings.save(
+      KindSetting(
+        kind: kind,
+        enabled: enabled,
+        leadDays: 0,
+        time: const ReminderTime(9, 0),
+      ),
+    ),
+  );
 
   test('nothing is shown while spending is low', () async {
     await spend(1000);

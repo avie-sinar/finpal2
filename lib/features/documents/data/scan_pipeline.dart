@@ -41,10 +41,10 @@ class ScanPipeline {
     required ReceiptTextRecognizer recognizer,
     PdfRasterizer? rasterizer,
     ReceiptParser parser = const ReceiptParser(),
-  })  : _store = store,
-        _recognizer = recognizer,
-        _rasterizer = rasterizer,
-        _parser = parser;
+  }) : _store = store,
+       _recognizer = recognizer,
+       _rasterizer = rasterizer,
+       _parser = parser;
 
   final FileStore _store;
   final ReceiptTextRecognizer _recognizer;
@@ -74,7 +74,8 @@ class ScanPipeline {
       final images = <File>[];
       for (var i = 0; i < pngs.length; i++) {
         images.add(
-            await File('${work.path}/page-${i + 1}.png').writeAsBytes(pngs[i]));
+          await File('${work.path}/page-${i + 1}.png').writeAsBytes(pngs[i]),
+        );
       }
       original = await _store.stage(
         pdf,
@@ -146,7 +147,7 @@ class ScanPipeline {
         draft: ReceiptDraft.blank(currencyCode: currencyCode),
         check: DraftField.values.toSet(),
         warnings: const [
-          'The text could not be read. Enter the details by hand.'
+          'The text could not be read. Enter the details by hand.',
         ],
         ocrStatus: OcrStatus.failed,
       );
