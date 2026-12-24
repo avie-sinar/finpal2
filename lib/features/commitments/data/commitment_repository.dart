@@ -420,9 +420,11 @@ class CommitmentRepository {
 
   /// Applies [input] to the commitment and brings its schedule in line.
   ///
-  /// Only rows that are due today or later, have no payment and are not
-  /// skipped follow the change (new amount, or removed when the new rule no
-  /// longer produces that date). Past and paid rows stay as they are.
+  /// Rows that have no payment and are not skipped follow the change: they are
+  /// removed when the new start date, end date or rule no longer produces
+  /// their date (also overdue ones), and dates the new start date adds are
+  /// created (also past ones, which then show as overdue). A new amount only
+  /// reaches rows due today or later. Paid and skipped rows stay as they are.
   Future<Result<void>> update(
     String id,
     CommitmentInput input, {
@@ -518,9 +520,7 @@ class CommitmentRepository {
       for (final row in rows) {
         final due = row.read<String>('due_date');
         final untouched =
-            row.read<int>('paid') == 0 &&
-            row.read<int>('skipped') == 0 &&
-            due.compareTo(todayIso) >= 0;
+            row.read<int>('paid') == 0 && row.read<int>('skipped') == 0;
         if (!untouched) continue;
         final rowId = row.read<String>('id');
         final rev = row.read<int>('rev') + 1;
@@ -534,8 +534,9 @@ class CommitmentRepository {
               rev: Value(rev),
             ),
           );
-        } else if (row.read<int>('expected_amount_minor') !=
-            input.expectedAmountMinor) {
+        } else if (due.compareTo(todayIso) >= 0 &&
+            row.read<int>('expected_amount_minor') !=
+                input.expectedAmountMinor) {
           await (_db.update(
             _db.commitmentSchedules,
           )..where((s) => s.id.equals(rowId))).write(
@@ -554,7 +555,7 @@ class CommitmentRepository {
         end: input.endDate,
         amountMinor: input.expectedAmountMinor,
         today: today,
-        notBefore: today,
+        notBefore: null,
       );
     });
     return const Result.ok(null);
@@ -928,7 +929,7 @@ class CommitmentRepository {
   }
 
   /// Inserts the rolling-window rows that do not exist yet. Dates before
-  /// [notBefore] are left out (editing never invents past rows).
+  /// [notBefore] (when given) are left out.
   Future<int> _insertMissing(
     String commitmentId, {
     required RecurrenceRule rule,

@@ -495,8 +495,9 @@ void main() {
       expect(rows.last.expectedMinor, 99000);
     });
 
-    test('moving the start earlier does not invent past rows', () async {
+    test('moving the start earlier adds the earlier rows as overdue', () async {
       final id = await create();
+      final before = (await detail(id)).schedules.length;
       expectOk(
         await repo.update(
           id,
@@ -504,8 +505,43 @@ void main() {
           today: today,
         ),
       );
+      final rows = (await detail(id)).schedules;
+      expect(formatIsoDate(rows.first.dueDate), '2026-09-25');
+      expect(rows, hasLength(before + 3));
+    });
+
+    test('moving the start later removes the earlier unpaid rows', () async {
+      final id = await create(await input(start: DateTime(2026, 10, 25)));
+      expectOk(
+        await repo.update(
+          id,
+          await input(start: DateTime(2027, 2, 25)),
+          today: today,
+        ),
+      );
+      final rows = (await detail(id)).schedules;
+      expect(formatIsoDate(rows.first.dueDate), '2027-02-25');
+    });
+
+    test('moving the start later keeps a paid earlier row', () async {
+      final id = await create(await input(start: DateTime(2026, 10, 25)));
       final first = (await detail(id)).schedules.first;
-      expect(formatIsoDate(first.dueDate), '2026-12-25');
+      expectOk(
+        await repo.markPaid(
+          PaymentInput(scheduleId: first.id, amountMinor: 15000, paidOn: today),
+        ),
+      );
+      expectOk(
+        await repo.update(
+          id,
+          await input(start: DateTime(2027, 2, 25)),
+          today: today,
+        ),
+      );
+      final rows = (await detail(id)).schedules;
+      expect(formatIsoDate(rows.first.dueDate), '2026-10-25');
+      expect(rows.first.paidMinor, 15000);
+      expect(formatIsoDate(rows[1].dueDate), '2027-02-25');
     });
 
     test('an unknown commitment is not found', () async {
