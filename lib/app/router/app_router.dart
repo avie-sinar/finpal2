@@ -14,6 +14,9 @@ import 'package:finance_planner/features/documents/presentation/documents_screen
 import 'package:finance_planner/features/documents/presentation/missing_files_screen.dart';
 import 'package:finance_planner/features/documents/presentation/receipt_review_screen.dart';
 import 'package:finance_planner/features/documents/presentation/scan_receipt_screen.dart';
+import 'package:finance_planner/features/income/presentation/income_detail_screen.dart';
+import 'package:finance_planner/features/income/presentation/income_form_screen.dart';
+import 'package:finance_planner/features/income/presentation/income_screen.dart';
 import 'package:finance_planner/features/more/presentation/more_screen.dart';
 import 'package:finance_planner/features/planner/presentation/planner_screen.dart';
 import 'package:finance_planner/features/reminders/presentation/reminder_settings_screen.dart';
@@ -40,6 +43,7 @@ abstract final class AppRoutes {
   static const more = '/more';
   static const planner = '/more/planner';
   static const budgets = '/more/budgets';
+  static const incomes = '/more/income';
   static const reports = '/more/reports';
   static const categories = '/more/categories';
   static const accounts = '/more/accounts';
@@ -66,6 +70,12 @@ abstract final class AppRoutes {
 
   static String commitment(String id) => '/commitment/$id';
   static String editCommitment(String id) => '/commitment/$id/edit';
+  static const addIncome = '/add-income';
+  static const incomePattern = '/income/:id';
+  static const editIncomePattern = '/income/:id/edit';
+
+  static String income(String id) => '/income/$id';
+  static String editIncome(String id) => '/income/$id/edit';
 }
 
 final appRouterProvider = Provider<GoRouter>((ref) {
@@ -117,6 +127,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'planner',
                     builder: (context, state) => const PlannerScreen(),
+                  ),
+                  GoRoute(
+                    path: 'income',
+                    builder: (context, state) => const IncomeScreen(),
                   ),
                   GoRoute(
                     path: 'budgets',
@@ -212,6 +226,23 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) =>
             CommitmentDetailScreen(commitmentId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: AppRoutes.addIncome,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => const IncomeFormScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.incomePattern,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) =>
+            IncomeDetailScreen(incomeId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: AppRoutes.editIncomePattern,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) =>
+            IncomeFormScreen(incomeId: state.pathParameters['id']),
       ),
       GoRoute(
         path: AppRoutes.editCommitmentPattern,
