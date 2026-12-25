@@ -9,6 +9,7 @@ import 'package:finance_planner/features/budgets/data/budget_alert_service.dart'
 import 'package:finance_planner/features/commitments/data/commitment_providers.dart';
 import 'package:finance_planner/features/documents/data/document_providers.dart';
 import 'package:finance_planner/features/foundation/data/seeder.dart';
+import 'package:finance_planner/features/income/data/income_repository.dart';
 import 'package:finance_planner/features/reminders/data/reminder_service.dart';
 import 'package:finance_planner/features/reminders/domain/reminder_models.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -25,6 +26,13 @@ final databaseReadyProvider = FutureProvider<void>((ref) async {
   unawaited(
     ref
         .read(commitmentRepositoryProvider)
+        .extendSchedules(today: dateOnly(DateTime.now()))
+        .then<void>((_) {}, onError: (Object _) {}),
+  );
+  // Same for recurring incomes: their expected dates stay 12 months ahead.
+  unawaited(
+    ref
+        .read(incomeRepositoryProvider)
         .extendSchedules(today: dateOnly(DateTime.now()))
         .then<void>((_) {}, onError: (Object _) {}),
   );

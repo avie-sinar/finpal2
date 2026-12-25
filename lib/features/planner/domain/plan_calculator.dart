@@ -26,6 +26,7 @@ class PlanFigures {
     this.savingsTargetMinor = 0,
     this.investmentTargetMinor = 0,
     this.items = const [],
+    this.carriedFrom,
   });
 
   final int salaryMinor;
@@ -33,6 +34,10 @@ class PlanFigures {
   final int savingsTargetMinor;
   final int investmentTargetMinor;
   final List<PlannedItem> items;
+
+  /// Set when the month has no plan of its own yet and the four figures are
+  /// those of this earlier month. Nothing is stored until the month is edited.
+  final DateTime? carriedFrom;
 }
 
 /// A commitment's unpaid due date falling in the month.

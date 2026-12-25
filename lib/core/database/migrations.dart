@@ -19,6 +19,59 @@ final Map<int, MigrationStep> migrationSteps = <int, MigrationStep>{
     'ALTER TABLE document_pages ADD COLUMN original_file_id TEXT NULL '
     'REFERENCES app_files (id) ON DELETE RESTRICT',
   ),
+  // 2 -> 3: recurring income (expected receipts on a schedule).
+  2: (m, db) async {
+    await db.customStatement(
+      'CREATE TABLE recurring_incomes ('
+      'id TEXT NOT NULL, '
+      'created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, '
+      'deleted_at INTEGER NULL, rev INTEGER NOT NULL DEFAULT 1, '
+      'name TEXT NOT NULL CHECK (LENGTH(name) BETWEEN 1 AND 120), '
+      'category_id TEXT NULL, note TEXT NULL, '
+      'expected_amount_minor INTEGER NOT NULL '
+      'CHECK (expected_amount_minor >= 0), '
+      "currency_code TEXT NOT NULL DEFAULT 'MYR', "
+      'frequency TEXT NOT NULL, recurrence_rule_id TEXT NULL, '
+      'start_date TEXT NOT NULL, end_date TEXT NULL, account_id TEXT NULL, '
+      'is_salary INTEGER NOT NULL DEFAULT 0 CHECK (is_salary IN (0, 1)), '
+      'is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)), '
+      'PRIMARY KEY (id), '
+      'FOREIGN KEY (category_id) REFERENCES categories (id) '
+      'ON DELETE RESTRICT, '
+      'FOREIGN KEY (recurrence_rule_id) REFERENCES recurrence_rules (id) '
+      'ON DELETE RESTRICT, '
+      'FOREIGN KEY (account_id) REFERENCES accounts (id) ON DELETE RESTRICT)',
+    );
+    await db.customStatement(
+      'CREATE TABLE income_schedules ('
+      'id TEXT NOT NULL, '
+      'created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, '
+      'deleted_at INTEGER NULL, rev INTEGER NOT NULL DEFAULT 1, '
+      'income_id TEXT NOT NULL, due_date TEXT NOT NULL, '
+      'expected_amount_minor INTEGER NOT NULL '
+      'CHECK (expected_amount_minor >= 0), '
+      'skipped INTEGER NOT NULL DEFAULT 0 CHECK (skipped IN (0, 1)), '
+      'received_on TEXT NULL, received_amount_minor INTEGER NULL, '
+      'transaction_id TEXT NULL, '
+      'PRIMARY KEY (id), '
+      'FOREIGN KEY (income_id) REFERENCES recurring_incomes (id) '
+      'ON DELETE CASCADE, '
+      'FOREIGN KEY (transaction_id) REFERENCES transactions (id) '
+      'ON DELETE RESTRICT)',
+    );
+    await db.customStatement(
+      'CREATE UNIQUE INDEX uq_income_schedules_due '
+      'ON income_schedules (income_id, due_date) WHERE deleted_at IS NULL',
+    );
+    await db.customStatement(
+      'CREATE UNIQUE INDEX uq_income_schedules_transaction '
+      'ON income_schedules (transaction_id) '
+      'WHERE transaction_id IS NOT NULL AND deleted_at IS NULL',
+    );
+    await db.customStatement(
+      'CREATE INDEX idx_income_schedules_due ON income_schedules (due_date)',
+    );
+  },
 };
 
 /// Runs every step from [from] up to (not including) [to], in order.

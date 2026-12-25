@@ -101,7 +101,7 @@ class PlanRepository {
           variables: [Variable.withString(BudgetRepository.monthKey(month))],
         )
         .getSingleOrNull();
-    if (plan == null) return const PlanFigures();
+    if (plan == null) return _carriedFigures(month);
     final items = await _db
         .customSelect(
           'SELECT id, name, amount_minor, category_id FROM planned_expenses '
@@ -123,6 +123,34 @@ class PlanRepository {
             categoryId: row.readNullable<String>('category_id'),
           ),
       ],
+    );
+  }
+
+  /// A month with no plan starts from the latest earlier month that has
+  /// figures, so salary and targets do not have to be typed again each month.
+  /// Planned expenses are not carried. Nothing is written.
+  Future<PlanFigures> _carriedFigures(DateTime month) async {
+    final row = await _db
+        .customSelect(
+          'SELECT month, salary_minor, extra_income_minor, '
+          'savings_target_minor, investment_target_minor FROM monthly_plans '
+          'WHERE month < ? AND deleted_at IS NULL AND (salary_minor > 0 '
+          'OR extra_income_minor > 0 OR savings_target_minor > 0 '
+          'OR investment_target_minor > 0) ORDER BY month DESC LIMIT 1',
+          variables: [Variable.withString(BudgetRepository.monthKey(month))],
+        )
+        .getSingleOrNull();
+    if (row == null) return const PlanFigures();
+    final key = row.read<String>('month');
+    return PlanFigures(
+      salaryMinor: row.read<int>('salary_minor'),
+      extraIncomeMinor: row.read<int>('extra_income_minor'),
+      savingsTargetMinor: row.read<int>('savings_target_minor'),
+      investmentTargetMinor: row.read<int>('investment_target_minor'),
+      carriedFrom: DateTime(
+        int.parse(key.substring(0, 4)),
+        int.parse(key.substring(5, 7)),
+      ),
     );
   }
 
@@ -311,9 +339,20 @@ class PlanRepository {
         .getSingleOrNull();
     if (row != null) return row.read<String>('id');
     final id = newId();
+    // The month keeps showing what it was carrying when it gets its own row.
+    final start = await _carriedFigures(month);
     await _db
         .into(_db.monthlyPlans)
-        .insert(MonthlyPlansCompanion.insert(id: Value(id), month: key));
+        .insert(
+          MonthlyPlansCompanion.insert(
+            id: Value(id),
+            month: key,
+            salaryMinor: Value(start.salaryMinor),
+            extraIncomeMinor: Value(start.extraIncomeMinor),
+            savingsTargetMinor: Value(start.savingsTargetMinor),
+            investmentTargetMinor: Value(start.investmentTargetMinor),
+          ),
+        );
     return id;
   }
 }

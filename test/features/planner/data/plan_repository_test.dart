@@ -253,6 +253,79 @@ void main() {
     expect(view.comparison.incomeVarianceMinor, 20000);
   });
 
+  group('carry-forward', () {
+    test(
+      'a later month with no plan shows the latest earlier figures',
+      () async {
+        await save(
+          salary: 500000,
+          extra: 20000,
+          savings: 40000,
+          investment: 10000,
+        );
+        expectOk(
+          await repo.addItem(december, name: 'Fuel', amountMinor: 20000),
+        );
+        final march = DateTime(2027, 3);
+        final f = (await repo.getMonth(march)).figures;
+        expect(f.salaryMinor, 500000);
+        expect(f.extraIncomeMinor, 20000);
+        expect(f.savingsTargetMinor, 40000);
+        expect(f.investmentTargetMinor, 10000);
+        expect(f.carriedFrom, december);
+        expect(f.items, isEmpty);
+      },
+    );
+
+    test('an earlier month does not borrow from a later one', () async {
+      await save(salary: 500000);
+      final view = await repo.getMonth(DateTime(2026, 11));
+      expect(view.figures.salaryMinor, 0);
+      expect(view.figures.carriedFrom, isNull);
+    });
+
+    test('editing the month gives it its own figures', () async {
+      await save(salary: 500000, savings: 40000);
+      final january = DateTime(2027);
+      expectOk(
+        await repo.saveFigures(
+          january,
+          salaryMinor: 600000,
+          extraIncomeMinor: 0,
+          savingsTargetMinor: 40000,
+          investmentTargetMinor: 0,
+        ),
+      );
+      final f = (await repo.getMonth(january)).figures;
+      expect(f.salaryMinor, 600000);
+      expect(f.carriedFrom, isNull);
+      // The next month now carries from January, not December.
+      final next = (await repo.getMonth(DateTime(2027, 2))).figures;
+      expect(next.salaryMinor, 600000);
+      expect(next.carriedFrom, january);
+    });
+
+    test('adding an item first keeps the carried figures', () async {
+      await save(salary: 500000);
+      final january = DateTime(2027);
+      expectOk(await repo.addItem(january, name: 'Fuel', amountMinor: 100));
+      final f = (await repo.getMonth(january)).figures;
+      expect(f.salaryMinor, 500000);
+      expect(f.carriedFrom, isNull);
+      expect(f.items, hasLength(1));
+    });
+
+    test('copyMonth still copies the items of the carried month', () async {
+      await save(salary: 500000);
+      expectOk(await repo.addItem(december, name: 'Fuel', amountMinor: 20000));
+      final march = DateTime(2027, 3);
+      expectOk(await repo.copyMonth(from: december, to: march));
+      final view = await repo.getMonth(march);
+      expect(view.figures.items.single.name, 'Fuel');
+      expect(view.figures.carriedFrom, isNull);
+    });
+  });
+
   group('copyMonth', () {
     test('copies figures and items into an empty month', () async {
       await save(salary: 500000, savings: 40000);

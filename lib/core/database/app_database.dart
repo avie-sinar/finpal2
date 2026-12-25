@@ -7,6 +7,7 @@ import 'package:finance_planner/core/database/tables/commitment_tables.dart';
 import 'package:finance_planner/core/database/tables/common.dart';
 import 'package:finance_planner/core/database/tables/document_tables.dart';
 import 'package:finance_planner/core/database/tables/foundation_tables.dart';
+import 'package:finance_planner/core/database/tables/income_tables.dart';
 import 'package:finance_planner/core/database/tables/planning_tables.dart';
 import 'package:finance_planner/core/database/tables/system_tables.dart';
 import 'package:finance_planner/core/database/tables/transaction_tables.dart';
@@ -29,6 +30,8 @@ part 'app_database.g.dart';
     CommitmentSchedules,
     CommitmentPayments,
     CommitmentDocuments,
+    RecurringIncomes,
+    IncomeSchedules,
     Budgets,
     BudgetCategories,
     MonthlyPlans,
@@ -44,7 +47,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   /// Current schema version. Bump together with a [migrationSteps] entry.
-  static const int currentSchemaVersion = 2;
+  static const int currentSchemaVersion = 3;
 
   @override
   int get schemaVersion => currentSchemaVersion;

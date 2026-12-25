@@ -59,12 +59,14 @@ class PlannerScreen extends ConsumerWidget {
   }
 
   List<Widget> _sections(BuildContext context, WidgetRef ref, PlanMonthView v) {
+    final carried = v.figures.carriedFrom;
     final empty =
-        v.figures.salaryMinor == 0 &&
-        v.figures.extraIncomeMinor == 0 &&
-        v.figures.savingsTargetMinor == 0 &&
-        v.figures.investmentTargetMinor == 0 &&
-        v.figures.items.isEmpty;
+        carried != null ||
+        (v.figures.salaryMinor == 0 &&
+            v.figures.extraIncomeMinor == 0 &&
+            v.figures.savingsTargetMinor == 0 &&
+            v.figures.investmentTargetMinor == 0 &&
+            v.figures.items.isEmpty);
     return [
       PlanSummaryCard(view: v),
       const SizedBox(height: 16),
@@ -78,7 +80,7 @@ class PlannerScreen extends ConsumerWidget {
               final result = await ref
                   .read(planRepositoryProvider)
                   .copyMonth(
-                    from: DateTime(v.month.year, v.month.month - 1),
+                    from: carried ?? DateTime(v.month.year, v.month.month - 1),
                     to: v.month,
                   );
               if (!context.mounted) return;
@@ -194,6 +196,17 @@ class _FiguresCard extends StatelessWidget {
       onTap: () => showFiguresSheet(context, view),
       child: Column(
         children: [
+          if (f.carriedFrom case final from?)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Text(
+                'Carried over from ${formatMonthYear(from)}. '
+                'Tap to make it this month\'s own.',
+                style: Theme.of(
+                  context,
+                ).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+              ),
+            ),
           _row(context, 'Salary', MoneyText(_money(view, f.salaryMinor))),
           _row(
             context,
