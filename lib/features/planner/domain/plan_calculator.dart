@@ -27,7 +27,12 @@ class PlanFigures {
     this.investmentTargetMinor = 0,
     this.items = const [],
     this.carriedFrom,
-  });
+    this.salaryFromIncome = false,
+    this.extraFromIncome = false,
+    int? storedSalaryMinor,
+    int? storedExtraMinor,
+  }) : storedSalaryMinor = storedSalaryMinor ?? salaryMinor,
+       storedExtraMinor = storedExtraMinor ?? extraIncomeMinor;
 
   final int salaryMinor;
   final int extraIncomeMinor;
@@ -38,6 +43,16 @@ class PlanFigures {
   /// Set when the month has no plan of its own yet and the four figures are
   /// those of this earlier month. Nothing is stored until the month is edited.
   final DateTime? carriedFrom;
+
+  /// True when [salaryMinor] / [extraIncomeMinor] are the month's expected
+  /// recurring income instead of a typed figure.
+  final bool salaryFromIncome;
+  final bool extraFromIncome;
+
+  /// What is stored for the month, whatever recurring income says. Saving the
+  /// figures keeps these, so a recurring income never overwrites them.
+  final int storedSalaryMinor;
+  final int storedExtraMinor;
 }
 
 /// A commitment's unpaid due date falling in the month.

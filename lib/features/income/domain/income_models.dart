@@ -112,10 +112,12 @@ class ExpectedIncome {
     required this.amountMinor,
     required this.isSalary,
     required this.received,
+    required this.currencyCode,
   });
 
   final String incomeId;
   final String scheduleId;
+  final String currencyCode;
   final String name;
   final DateTime dueDate;
   final int amountMinor;

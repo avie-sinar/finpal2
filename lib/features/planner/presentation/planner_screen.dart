@@ -207,10 +207,14 @@ class _FiguresCard extends StatelessWidget {
                 ).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
               ),
             ),
-          _row(context, 'Salary', MoneyText(_money(view, f.salaryMinor))),
           _row(
             context,
-            'Extra income',
+            f.salaryFromIncome ? 'Salary (recurring)' : 'Salary',
+            MoneyText(_money(view, f.salaryMinor)),
+          ),
+          _row(
+            context,
+            f.extraFromIncome ? 'Extra income (recurring)' : 'Extra income',
             MoneyText(_money(view, f.extraIncomeMinor)),
           ),
           _row(

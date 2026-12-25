@@ -18,7 +18,7 @@ import 'package:material_ui/material_ui.dart';
 
 const int _collapsedRows = 6;
 
-enum _RowAction { receive, skip, restore, undo }
+enum _RowAction { receive, skip, restore, undo, amount }
 
 /// One recurring income: its details, what is still expected, and history.
 class IncomeDetailScreen extends ConsumerStatefulWidget {
@@ -107,6 +107,12 @@ class _IncomeDetailScreenState extends ConsumerState<IncomeDetailScreen> {
               ),
             if (status.isOpen)
               ListTile(
+                leading: const Icon(Icons.edit_outlined),
+                title: const Text('Change amount for this date'),
+                onTap: () => Navigator.of(sheetContext).pop(_RowAction.amount),
+              ),
+            if (status.isOpen)
+              ListTile(
                 leading: const Icon(Icons.skip_next_outlined),
                 title: const Text('Skip this date'),
                 onTap: () => Navigator.of(sheetContext).pop(_RowAction.skip),
@@ -139,6 +145,8 @@ class _IncomeDetailScreenState extends ConsumerState<IncomeDetailScreen> {
         _report(await repository.skip(due.id, skipped: true));
       case _RowAction.restore:
         _report(await repository.skip(due.id, skipped: false));
+      case _RowAction.amount:
+        await _changeAmount(income, due);
       case _RowAction.undo:
         final confirmed = await confirmAction(
           context,
@@ -149,6 +157,54 @@ class _IncomeDetailScreenState extends ConsumerState<IncomeDetailScreen> {
         if (!confirmed || !mounted) return;
         _report(await repository.undoReceived(due.id));
     }
+  }
+
+  Future<void> _changeAmount(IncomeItem income, IncomeDue due) async {
+    final controller = TextEditingController(
+      text: Money(
+        due.expectedAmountMinor,
+        currencyCode: income.currencyCode,
+      ).toDecimalString(),
+    );
+    final text = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Amount for this date'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: InputDecoration(
+            labelText: 'Amount (${income.currencyCode})',
+            helperText: 'Other dates keep the usual amount',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(controller.text),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (text == null || !mounted) return;
+    final Money amount;
+    try {
+      amount = Money.parse(text, currencyCode: income.currencyCode);
+    } on FormatException {
+      showMessage(context, 'Enter the amount as a number, like 5000.00');
+      return;
+    }
+    _report(
+      await ref
+          .read(incomeRepositoryProvider)
+          .setDueAmount(due.id, amount.minorUnits),
+    );
   }
 
   @override

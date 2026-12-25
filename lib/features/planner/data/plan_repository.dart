@@ -8,6 +8,7 @@ import 'package:finance_planner/features/budgets/data/budget_repository.dart';
 import 'package:finance_planner/features/commitments/data/commitment_providers.dart';
 import 'package:finance_planner/features/commitments/data/commitment_repository.dart';
 import 'package:finance_planner/features/foundation/data/profile_repository.dart';
+import 'package:finance_planner/features/income/data/income_repository.dart';
 import 'package:finance_planner/features/planner/domain/plan_calculator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -43,11 +44,20 @@ class PlanMonthView {
 /// The planned figures of a month (`monthly_plans` and `planned_expenses`).
 /// Actuals are never stored; they come from transactions.
 class PlanRepository {
-  PlanRepository(this._db, this._profiles, this._commitments);
+  PlanRepository(
+    this._db,
+    this._profiles,
+    this._commitments, {
+    IncomeRepository? incomes,
+  }) : _incomes = incomes;
 
   final AppDatabase _db;
   final ProfileRepository _profiles;
   final CommitmentRepository _commitments;
+
+  /// When given, a month's expected recurring income replaces the typed
+  /// salary and extra income of that month.
+  final IncomeRepository? _incomes;
 
   // ---------------------------------------------------------------- reading
 
@@ -61,6 +71,8 @@ class PlanRepository {
           _db.commitments,
           _db.commitmentSchedules,
           _db.commitmentPayments,
+          _db.recurringIncomes,
+          _db.incomeSchedules,
         },
       )
       .watch()
@@ -92,7 +104,34 @@ class PlanRepository {
     );
   }
 
+  /// The figures shown for [month]: what is stored (or carried), with salary
+  /// and extra income taken from the month's recurring income when there is
+  /// any. Skipping or changing a due date there is how one month differs.
   Future<PlanFigures> _figures(DateTime month) async {
+    final stored = await _storedFigures(month);
+    final incomes = _incomes;
+    if (incomes == null) return stored;
+    final planned = await incomes.plannedForMonth(month);
+    final salaryAuto = planned.salaryMinor > 0;
+    final extraAuto = planned.extraMinor > 0;
+    if (!salaryAuto && !extraAuto) return stored;
+    return PlanFigures(
+      salaryMinor: salaryAuto ? planned.salaryMinor : stored.salaryMinor,
+      extraIncomeMinor: extraAuto
+          ? planned.extraMinor
+          : stored.extraIncomeMinor,
+      savingsTargetMinor: stored.savingsTargetMinor,
+      investmentTargetMinor: stored.investmentTargetMinor,
+      items: stored.items,
+      carriedFrom: stored.carriedFrom,
+      salaryFromIncome: salaryAuto,
+      extraFromIncome: extraAuto,
+      storedSalaryMinor: stored.salaryMinor,
+      storedExtraMinor: stored.extraIncomeMinor,
+    );
+  }
+
+  Future<PlanFigures> _storedFigures(DateTime month) async {
     final plan = await _db
         .customSelect(
           'SELECT id, salary_minor, extra_income_minor, savings_target_minor, '
@@ -298,7 +337,7 @@ class PlanRepository {
     if (target != null) {
       return const Result.err(ConflictFailure('That month already has a plan'));
     }
-    final source = await _figures(firstOfMonth(from));
+    final source = await _storedFigures(firstOfMonth(from));
     final saved = await saveFigures(
       to,
       salaryMinor: source.salaryMinor,
@@ -362,6 +401,7 @@ final planRepositoryProvider = Provider<PlanRepository>(
     ref.watch(appDatabaseProvider),
     ref.watch(profileRepositoryProvider),
     ref.watch(commitmentRepositoryProvider),
+    incomes: ref.watch(incomeRepositoryProvider),
   ),
 );
 

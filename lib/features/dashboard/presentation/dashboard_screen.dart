@@ -14,6 +14,8 @@ import 'package:finance_planner/features/commitments/domain/commitment_models.da
 import 'package:finance_planner/features/commitments/presentation/commitment_format.dart';
 import 'package:finance_planner/features/dashboard/data/dashboard_providers.dart';
 import 'package:finance_planner/features/dashboard/domain/dashboard_models.dart';
+import 'package:finance_planner/features/income/data/income_repository.dart';
+import 'package:finance_planner/features/income/domain/income_models.dart';
 import 'package:finance_planner/features/transactions/data/transaction_providers.dart';
 import 'package:finance_planner/features/transactions/presentation/transaction_tile.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -35,6 +37,7 @@ class DashboardScreen extends ConsumerWidget {
     final recent = ref.watch(recentTransactionsProvider);
     final dueSoon = ref.watch(dueSoonProvider).asData?.value ?? const [];
     final budgets = ref.watch(currentBudgetViewProvider).asData?.value;
+    final income = ref.watch(expectedIncomeProvider).asData?.value ?? const [];
     final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
     final gap = context.appStyle.space(16);
@@ -64,6 +67,17 @@ class DashboardScreen extends ConsumerWidget {
             MenuGroup(
               dividerIndent: RowTile.dividerIndent,
               children: [for (final item in dueSoon) _DueSoonRow(item)],
+            ),
+          ],
+          if (income.isNotEmpty) ...[
+            SectionHeader(
+              title: 'Expected income',
+              actionLabel: 'See all',
+              onAction: () => context.push(AppRoutes.incomes),
+            ),
+            MenuGroup(
+              dividerIndent: RowTile.dividerIndent,
+              children: [for (final item in income) _IncomeRow(item)],
             ),
           ],
           if (budgets != null && budgets.data.lines.isNotEmpty) ...[
@@ -399,6 +413,38 @@ class _DueSoonRow extends StatelessWidget {
         ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
       ),
       onTap: () => context.push(AppRoutes.commitment(item.commitmentId)),
+    );
+  }
+}
+
+class _IncomeRow extends StatelessWidget {
+  const _IncomeRow(this.item);
+
+  final ExpectedIncome item;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = item.received
+        ? const Color(0xFF10B981)
+        : Theme.of(context).colorScheme.onSurfaceVariant;
+    return RowTile(
+      leading: IconTile(
+        icon: item.received ? Icons.check_circle : Icons.savings,
+        color: const Color(0xFF10B981),
+        size: 40,
+      ),
+      title: item.name,
+      subtitle:
+          '${item.received ? 'Received' : 'Expected'} · '
+          '${formatShortDate(item.dueDate)}',
+      subtitleColor: color,
+      trailing: MoneyText(
+        Money(item.amountMinor, currencyCode: item.currencyCode),
+        style: Theme.of(
+          context,
+        ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+      ),
+      onTap: () => context.push(AppRoutes.income(item.incomeId)),
     );
   }
 }

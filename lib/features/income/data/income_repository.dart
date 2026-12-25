@@ -111,6 +111,15 @@ class IncomeRepository {
     );
   }
 
+  /// [expectedForMonth], kept up to date as receipts change.
+  Stream<List<ExpectedIncome>> watchExpectedForMonth(DateTime month) => _db
+      .customSelect(
+        'SELECT 1 AS income_month',
+        readsFrom: {_db.recurringIncomes, _db.incomeSchedules},
+      )
+      .watch()
+      .asyncMap((_) => expectedForMonth(month));
+
   /// Expected receipts whose due date falls in [month], skipped ones left
   /// out. Received ones are included and flagged.
   Future<List<ExpectedIncome>> expectedForMonth(DateTime month) async {
@@ -119,7 +128,7 @@ class IncomeRepository {
         .customSelect(
           'SELECT s.id AS schedule_id, s.income_id, s.due_date, '
           's.expected_amount_minor, s.received_amount_minor, '
-          's.transaction_id, i.name, i.is_salary '
+          's.transaction_id, i.name, i.is_salary, i.currency_code '
           'FROM income_schedules s '
           'JOIN recurring_incomes i ON i.id = s.income_id '
           'WHERE s.deleted_at IS NULL AND i.deleted_at IS NULL '
@@ -144,6 +153,7 @@ class IncomeRepository {
               row.read<int>('expected_amount_minor'),
           isSalary: row.read<int>('is_salary') == 1,
           received: row.readNullable<String>('transaction_id') != null,
+          currencyCode: row.read<String>('currency_code'),
         ),
     ];
   }
@@ -474,6 +484,31 @@ class IncomeRepository {
       scheduleId,
       row.read<int>('rev'),
       IncomeSchedulesCompanion(skipped: Value(skipped)),
+    );
+    return const Result.ok(null);
+  }
+
+  /// Changes the expected amount of one due date (a bonus month, a raise
+  /// that starts mid-schedule). Other dates keep the usual amount.
+  Future<Result<void>> setDueAmount(String scheduleId, int amountMinor) async {
+    if (amountMinor <= 0) {
+      return const Result.err(ValidationFailure('Enter an amount above zero'));
+    }
+    final row = await _liveSchedule(scheduleId);
+    if (row == null) {
+      return const Result.err(
+        NotFoundFailure('That due date no longer exists'),
+      );
+    }
+    if (row.readNullable<String>('transaction_id') != null) {
+      return const Result.err(
+        ConflictFailure('A received due date cannot be changed'),
+      );
+    }
+    await _writeSchedule(
+      scheduleId,
+      row.read<int>('rev'),
+      IncomeSchedulesCompanion(expectedAmountMinor: Value(amountMinor)),
     );
     return const Result.ok(null);
   }
@@ -816,3 +851,8 @@ final incomeListProvider = StreamProvider<List<IncomeItem>>(
 final incomeDetailProvider = StreamProvider.family<IncomeDetail?, String>(
   (ref, id) => ref.watch(incomeRepositoryProvider).watchDetail(id),
 );
+
+final expectedIncomeProvider = StreamProvider<List<ExpectedIncome>>((ref) {
+  final month = firstOfMonth(DateTime.now());
+  return ref.watch(incomeRepositoryProvider).watchExpectedForMonth(month);
+});

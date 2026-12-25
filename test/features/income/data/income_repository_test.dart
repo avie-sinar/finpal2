@@ -269,6 +269,26 @@ void main() {
     });
   });
 
+  test('one date can have its own amount until it is received', () async {
+    final id = await create();
+    final dues = (await detail(id)).dues;
+    expectOk(await repo.setDueAmount(dues[0].id, 650000));
+    final after = (await detail(id)).dues;
+    expect(after[0].expectedAmountMinor, 650000);
+    expect(after[1].expectedAmountMinor, 500000);
+    expectErr(await repo.setDueAmount(dues[0].id, 0));
+    expectOk(
+      await repo.markReceived(
+        ReceiptInput(
+          scheduleId: dues[0].id,
+          amountMinor: 650000,
+          receivedOn: DateTime(2026, 12, 25),
+        ),
+      ),
+    );
+    expectErr(await repo.setDueAmount(dues[0].id, 1));
+  });
+
   test('extendSchedules adds nothing when the window is full', () async {
     await create();
     expect(await repo.extendSchedules(today: today), 0);
@@ -276,6 +296,16 @@ void main() {
       await repo.extendSchedules(today: today.add(const Duration(days: 90))),
       greaterThan(0),
     );
+  });
+
+  test('watchExpectedForMonth emits the month and follows changes', () async {
+    final id = await create();
+    final first = await repo.watchExpectedForMonth(DateTime(2026, 12)).first;
+    expect(first, hasLength(1));
+    expect(first.single.currencyCode, isNotEmpty);
+    expectOk(await repo.setActive(id, active: false));
+    final after = await repo.watchExpectedForMonth(DateTime(2026, 12)).first;
+    expect(after, isEmpty);
   });
 
   test('an inactive income is left out of the month figures', () async {
