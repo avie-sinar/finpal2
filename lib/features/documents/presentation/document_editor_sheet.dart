@@ -1,5 +1,6 @@
 import 'package:finance_planner/core/dates/local_date.dart';
 import 'package:finance_planner/core/money/money.dart';
+import 'package:finance_planner/core/widgets/date_field.dart';
 import 'package:finance_planner/core/widgets/field_errors.dart';
 import 'package:finance_planner/features/documents/data/document_providers.dart';
 import 'package:finance_planner/features/documents/domain/document_models.dart';
@@ -167,11 +168,15 @@ class _DocumentEditorSheetState extends ConsumerState<DocumentEditorSheet> {
               decoration: const InputDecoration(labelText: 'Document number'),
             ),
             const SizedBox(height: 8),
-            OutlinedButton.icon(
-              onPressed: _pickDate,
-              icon: const Icon(Icons.event_outlined),
-              label: Text(_date == null ? 'Set date' : formatShortDate(_date!)),
+            DateField(
+              label: 'Document date',
+              value: _date,
+              placeholder: 'Not set',
+              icon: Icons.event_outlined,
+              onTap: _pickDate,
+              onClear: () => setState(() => _date = null),
             ),
+            const SizedBox(height: 8),
             Row(
               children: [
                 for (final entry in [

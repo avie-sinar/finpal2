@@ -3,6 +3,7 @@ import 'package:finance_planner/core/money/exchange_rate.dart';
 import 'package:finance_planner/core/money/money.dart';
 import 'package:finance_planner/core/money/money_math.dart';
 import 'package:finance_planner/core/money/quantity.dart';
+import 'package:finance_planner/core/widgets/date_field.dart';
 import 'package:finance_planner/core/widgets/feedback.dart';
 import 'package:finance_planner/core/widgets/field_errors.dart';
 import 'package:finance_planner/core/widgets/form_section.dart';
@@ -692,15 +693,9 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.calendar_today_outlined),
-                  title: Text(formatShortDate(_date)),
-                  subtitle: const Text('Date'),
-                  onTap: _pickDate,
-                ),
+                DateField(label: 'Date', value: _date, onTap: _pickDate),
                 if (_type != TxType.transfer) ...[
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 16),
                   DropdownButtonFormField<String?>(
                     key: ValueKey('category-$_type-$validCategory'),
                     initialValue: validCategory,

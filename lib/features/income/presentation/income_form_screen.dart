@@ -1,5 +1,6 @@
 import 'package:finance_planner/core/dates/local_date.dart';
 import 'package:finance_planner/core/money/money.dart';
+import 'package:finance_planner/core/widgets/date_field.dart';
 import 'package:finance_planner/core/widgets/field_errors.dart';
 import 'package:finance_planner/core/widgets/form_section.dart';
 import 'package:finance_planner/features/accounts/data/account_repository.dart';
@@ -343,12 +344,10 @@ class _IncomeFormScreenState extends ConsumerState<IncomeFormScreen> {
                   onChanged: (value) =>
                       setState(() => _frequency = value ?? _frequency),
                 ),
-                const SizedBox(height: 8),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.calendar_today_outlined),
-                  title: Text(formatShortDate(_start)),
-                  subtitle: Text(oneTime ? 'Expected on' : 'First expected on'),
+                const SizedBox(height: 16),
+                DateField(
+                  label: oneTime ? 'Expected on' : 'First expected on',
+                  value: _start,
                   onTap: () async {
                     final picked = await _pickDate(_start);
                     if (picked != null) {
@@ -367,16 +366,13 @@ class _IncomeFormScreenState extends ConsumerState<IncomeFormScreen> {
                     }),
                   ),
                   if (_hasEnd) ...[
-                    ListTile(
+                    const SizedBox(height: 8),
+                    DateField(
                       key: _fieldErrors.keyFor('endDate'),
-                      contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.event_busy_outlined),
-                      title: Text(
-                        _endDate == null
-                            ? 'Choose a date'
-                            : formatShortDate(_endDate!),
-                      ),
-                      subtitle: const Text('Last day it can be expected'),
+                      label: 'Last day it can be expected',
+                      value: _endDate,
+                      icon: Icons.event_busy_outlined,
+                      errorText: _fieldErrors['endDate'],
                       onTap: () async {
                         final picked = await _pickDate(_endDate ?? _start);
                         if (picked != null) {
@@ -387,7 +383,6 @@ class _IncomeFormScreenState extends ConsumerState<IncomeFormScreen> {
                         }
                       },
                     ),
-                    FieldErrorText(_fieldErrors['endDate']),
                   ],
                 ],
               ],

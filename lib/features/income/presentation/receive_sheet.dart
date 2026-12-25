@@ -1,5 +1,6 @@
 import 'package:finance_planner/core/dates/local_date.dart';
 import 'package:finance_planner/core/money/money.dart';
+import 'package:finance_planner/core/widgets/date_field.dart';
 import 'package:finance_planner/features/accounts/data/account_repository.dart';
 import 'package:finance_planner/features/accounts/domain/finance_account.dart';
 import 'package:finance_planner/features/income/data/income_repository.dart';
@@ -155,14 +156,8 @@ class _ReceiveSheetState extends ConsumerState<ReceiveSheet> {
               ),
             ),
             const SizedBox(height: 16),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.calendar_today_outlined),
-              title: Text(formatShortDate(_date)),
-              subtitle: const Text('Received on'),
-              onTap: _pickDate,
-            ),
-            const SizedBox(height: 8),
+            DateField(label: 'Received on', value: _date, onTap: _pickDate),
+            const SizedBox(height: 16),
             if (accounts.isEmpty)
               Text(
                 'No account in $_currency. Create one in More > Accounts.',

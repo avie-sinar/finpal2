@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:finance_planner/core/dates/local_date.dart';
 import 'package:finance_planner/core/money/money.dart';
+import 'package:finance_planner/core/widgets/date_field.dart';
 import 'package:finance_planner/core/widgets/field_errors.dart';
 import 'package:finance_planner/core/widgets/form_section.dart';
 import 'package:finance_planner/features/accounts/data/account_repository.dart';
@@ -452,11 +453,9 @@ class _CommitmentFormScreenState extends ConsumerState<CommitmentFormScreen> {
                   FieldErrorText(_fieldErrors['interval']),
                 ],
                 const SizedBox(height: 8),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.calendar_today_outlined),
-                  title: Text(formatShortDate(_start)),
-                  subtitle: Text(oneTime ? 'Due date' : 'First due date'),
+                DateField(
+                  label: oneTime ? 'Due date' : 'First due date',
+                  value: _start,
                   onTap: () async {
                     final picked = await _pickDate(_start);
                     if (picked != null) {
@@ -465,6 +464,7 @@ class _CommitmentFormScreenState extends ConsumerState<CommitmentFormScreen> {
                   },
                 ),
                 if (!oneTime) ...[
+                  const SizedBox(height: 16),
                   DropdownButtonFormField<_EndMode>(
                     key: ValueKey('end-$_endMode'),
                     initialValue: _endMode,
@@ -486,17 +486,14 @@ class _CommitmentFormScreenState extends ConsumerState<CommitmentFormScreen> {
                     onChanged: (value) =>
                         setState(() => _endMode = value ?? _endMode),
                   ),
-                  if (_endMode == _EndMode.onDate)
-                    ListTile(
+                  if (_endMode == _EndMode.onDate) ...[
+                    const SizedBox(height: 16),
+                    DateField(
                       key: _fieldErrors.keyFor('endDate'),
-                      contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.event_busy_outlined),
-                      title: Text(
-                        _endDate == null
-                            ? 'Choose a date'
-                            : formatShortDate(_endDate!),
-                      ),
-                      subtitle: const Text('Last day it can fall due'),
+                      label: 'Last day it can fall due',
+                      value: _endDate,
+                      icon: Icons.event_busy_outlined,
+                      errorText: _fieldErrors['endDate'],
                       onTap: () async {
                         final picked = await _pickDate(_endDate ?? _start);
                         if (picked != null) {
@@ -507,8 +504,7 @@ class _CommitmentFormScreenState extends ConsumerState<CommitmentFormScreen> {
                         }
                       },
                     ),
-                  if (_endMode == _EndMode.onDate)
-                    FieldErrorText(_fieldErrors['endDate']),
+                  ],
                   if (_endMode == _EndMode.afterCount) ...[
                     const SizedBox(height: 16),
                     TextField(

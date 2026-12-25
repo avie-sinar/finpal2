@@ -5,6 +5,7 @@ import 'package:finance_planner/core/dates/local_date.dart';
 import 'package:finance_planner/core/money/exchange_rate.dart';
 import 'package:finance_planner/core/money/money.dart';
 import 'package:finance_planner/core/money/quantity.dart';
+import 'package:finance_planner/core/widgets/date_field.dart';
 import 'package:finance_planner/core/widgets/feedback.dart';
 import 'package:finance_planner/core/widgets/field_errors.dart';
 import 'package:finance_planner/features/accounts/data/account_repository.dart';
@@ -531,19 +532,15 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
                 textCapitalization: TextCapitalization.words,
               ),
               const SizedBox(height: 16),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.calendar_today_outlined),
-                title: Text(
-                  _date == null ? 'Not read' : formatShortDate(_date!),
-                ),
-                subtitle: Text(
-                  _session.check.contains(DraftField.date)
-                      ? 'Date (please check)'
-                      : 'Date',
-                ),
+              DateField(
+                label: _session.check.contains(DraftField.date)
+                    ? 'Date (please check)'
+                    : 'Date',
+                value: _date,
+                placeholder: 'Not read',
                 onTap: _pickDate,
               ),
+              const SizedBox(height: 16),
               TextField(
                 controller: _number,
                 decoration: _decoration(
