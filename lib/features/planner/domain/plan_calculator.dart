@@ -164,3 +164,38 @@ PlanVsActual comparePlan({
     spendingVarianceMinor: plannedSpending - actualSpentMinor,
   );
 }
+
+/// One month of the outlook: its summary as the Planner would show it.
+class PlanOutlookRow {
+  const PlanOutlookRow({required this.month, required this.summary});
+
+  final DateTime month;
+  final PlanSummary summary;
+}
+
+/// The sum of [rows], for the total line under the outlook table.
+PlanSummary totalOutlook(List<PlanOutlookRow> rows) {
+  var income = 0;
+  var commitments = 0;
+  var planned = 0;
+  var targets = 0;
+  var left = 0;
+  var excluded = 0;
+  for (final row in rows) {
+    final s = row.summary;
+    income += s.incomeMinor;
+    commitments += s.commitmentsMinor;
+    planned += s.plannedMinor;
+    targets += s.targetsMinor;
+    left += s.leftMinor;
+    excluded += s.excludedCommitments;
+  }
+  return PlanSummary(
+    incomeMinor: income,
+    commitmentsMinor: commitments,
+    plannedMinor: planned,
+    targetsMinor: targets,
+    leftMinor: left,
+    excludedCommitments: excluded,
+  );
+}

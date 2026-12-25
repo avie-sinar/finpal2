@@ -533,4 +533,63 @@ void main() {
       expect(seen.last, 530000);
     });
   });
+
+  group('outlook', () {
+    test('lists the asked number of months from the first one', () async {
+      final outlook = await repo.getOutlook(december, 6);
+      expect(outlook.rows, hasLength(6));
+      expect(outlook.rows.first.month, december);
+      expect(outlook.rows.last.month, DateTime(2027, 5));
+    });
+
+    test(
+      'carries figures forward and counts each month\'s commitments',
+      () async {
+        await save(salary: 500000, savings: 50000);
+        await commitment('Gym', amount: 15000);
+        final outlook = await repo.getOutlook(december, 3);
+        final rows = outlook.rows;
+        expect(rows[0].summary.incomeMinor, 500000);
+        expect(rows[1].summary.incomeMinor, 500000);
+        expect(rows[2].summary.targetsMinor, 50000);
+        for (final row in rows) {
+          expect(row.summary.commitmentsMinor, 15000);
+          expect(row.summary.leftMinor, 500000 - 15000 - 50000);
+        }
+      },
+    );
+
+    test(
+      'a month with its own plan is not replaced by the carried one',
+      () async {
+        await save(salary: 500000);
+        expectOk(
+          await repo.saveFigures(
+            DateTime(2027, 1),
+            salaryMinor: 300000,
+            extraIncomeMinor: 0,
+            savingsTargetMinor: 0,
+            investmentTargetMinor: 0,
+          ),
+        );
+        final rows = (await repo.getOutlook(december, 3)).rows;
+        expect(rows[1].summary.incomeMinor, 300000);
+        expect(rows[2].summary.incomeMinor, 300000);
+      },
+    );
+
+    test('the stream emits and follows a change', () async {
+      final stream = repo.watchOutlook(december, 3);
+      expect((await stream.first).rows.first.summary.incomeMinor, 0);
+      await save(salary: 400000);
+      expect(
+        (await repo.watchOutlook(december, 3).first)
+            .rows
+            .first
+            .summary
+            .incomeMinor,
+        400000,
+      );
+    });
+  });
 }

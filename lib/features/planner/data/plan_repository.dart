@@ -41,6 +41,14 @@ class PlanMonthView {
   final PlanVsActual comparison;
 }
 
+/// The next few months side by side.
+class PlanOutlook {
+  const PlanOutlook({required this.currencyCode, required this.rows});
+
+  final String currencyCode;
+  final List<PlanOutlookRow> rows;
+}
+
 /// The planned figures of a month (`monthly_plans` and `planned_expenses`).
 /// Actuals are never stored; they come from transactions.
 class PlanRepository {
@@ -77,6 +85,42 @@ class PlanRepository {
       )
       .watch()
       .asyncMap((_) => getMonth(month));
+
+  /// [months] months starting at [from], each worked out the way the
+  /// Planner works out a single month. Actuals are not part of it.
+  Stream<PlanOutlook> watchOutlook(DateTime from, int months) => _db
+      .customSelect(
+        'SELECT 1 AS plan_outlook',
+        readsFrom: {
+          _db.monthlyPlans,
+          _db.plannedExpenses,
+          _db.commitments,
+          _db.commitmentSchedules,
+          _db.commitmentPayments,
+          _db.recurringIncomes,
+          _db.incomeSchedules,
+        },
+      )
+      .watch()
+      .asyncMap((_) => getOutlook(from, months));
+
+  Future<PlanOutlook> getOutlook(DateTime from, int months) async {
+    final first = firstOfMonth(from);
+    final currency = await _profiles.defaultCurrency();
+    final rows = <PlanOutlookRow>[];
+    for (var i = 0; i < months; i++) {
+      final month = DateTime(first.year, first.month + i);
+      final figures = await _figures(month);
+      final commitments = await _commitments.plannedForMonth(month);
+      rows.add(
+        PlanOutlookRow(
+          month: month,
+          summary: summarisePlan(figures: figures, commitments: commitments),
+        ),
+      );
+    }
+    return PlanOutlook(currencyCode: currency, rows: rows);
+  }
 
   Future<PlanMonthView> getMonth(DateTime month) async {
     final first = firstOfMonth(month);
@@ -413,7 +457,42 @@ class PlanMonthNotifier extends Notifier<DateTime> {
   void previous() => state = DateTime(state.year, state.month - 1);
 
   void next() => state = DateTime(state.year, state.month + 1);
+
+  void jumpTo(DateTime month) => state = firstOfMonth(month);
 }
+
+/// Whether the Planner shows one month or the outlook table.
+enum PlannerMode { month, outlook }
+
+class PlannerModeNotifier extends Notifier<PlannerMode> {
+  @override
+  PlannerMode build() => PlannerMode.month;
+
+  void show(PlannerMode mode) => state = mode;
+}
+
+final plannerModeProvider = NotifierProvider<PlannerModeNotifier, PlannerMode>(
+  PlannerModeNotifier.new,
+);
+
+/// How many months the outlook covers: 3, 6 or 12.
+class OutlookMonthsNotifier extends Notifier<int> {
+  @override
+  int build() => 6;
+
+  void set(int months) => state = months;
+}
+
+final outlookMonthsProvider = NotifierProvider<OutlookMonthsNotifier, int>(
+  OutlookMonthsNotifier.new,
+);
+
+final planOutlookProvider = StreamProvider<PlanOutlook>((ref) {
+  final months = ref.watch(outlookMonthsProvider);
+  return ref
+      .watch(planRepositoryProvider)
+      .watchOutlook(firstOfMonth(DateTime.now()), months);
+});
 
 final planMonthProvider = NotifierProvider<PlanMonthNotifier, DateTime>(
   PlanMonthNotifier.new,
