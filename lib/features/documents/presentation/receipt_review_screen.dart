@@ -5,6 +5,7 @@ import 'package:finance_planner/core/dates/local_date.dart';
 import 'package:finance_planner/core/money/exchange_rate.dart';
 import 'package:finance_planner/core/money/money.dart';
 import 'package:finance_planner/core/money/quantity.dart';
+import 'package:finance_planner/core/widgets/app_card.dart';
 import 'package:finance_planner/core/widgets/date_field.dart';
 import 'package:finance_planner/core/widgets/feedback.dart';
 import 'package:finance_planner/core/widgets/field_errors.dart';
@@ -415,6 +416,102 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
     );
   }
 
+  Widget _itemCard(BuildContext context, int i) {
+    final n = i + 1;
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    const decimal = TextInputType.numberWithOptions(decimal: true);
+    Widget field(
+      String name,
+      TextEditingController controller,
+      String label, {
+      TextInputType? keyboardType,
+    }) => TextField(
+      key: _fieldErrors.keyFor('item$n.$name'),
+      controller: controller,
+      onChanged: (_) => setState(() => _fieldErrors.remove('item$n.$name')),
+      keyboardType: keyboardType,
+      decoration: InputDecoration(
+        labelText: label,
+        errorText: _fieldErrors['item$n.$name'],
+        errorMaxLines: 3,
+      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: AppCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                CircleAvatar(
+                  radius: 13,
+                  backgroundColor: scheme.primaryContainer,
+                  child: Text(
+                    '$n',
+                    style: text.labelMedium?.copyWith(
+                      color: scheme.onPrimaryContainer,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(child: Text('Item $n', style: text.titleSmall)),
+                IconButton(
+                  icon: const Icon(Icons.delete_outline),
+                  tooltip: 'Remove item',
+                  visualDensity: VisualDensity.compact,
+                  color: scheme.onSurfaceVariant,
+                  onPressed: () => setState(() {
+                    _items.removeAt(i).dispose();
+                  }),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            field('name', _items[i].name, 'Name'),
+            const SizedBox(height: 12),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  flex: 2,
+                  child: field(
+                    'quantity',
+                    _items[i].quantity,
+                    'Qty',
+                    keyboardType: decimal,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  flex: 3,
+                  child: field(
+                    'price',
+                    _items[i].price,
+                    'Price',
+                    keyboardType: decimal,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  flex: 3,
+                  child: field(
+                    'discount',
+                    _items[i].discount,
+                    'Discount',
+                    keyboardType: decimal,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (!_ready) {
@@ -617,116 +714,12 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
                     ),
                 ],
               ),
-              for (var i = 0; i < _items.length; i++)
-                Card(
-                  margin: const EdgeInsets.only(top: 8),
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Column(
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: TextField(
-                                key: _fieldErrors.keyFor('item${i + 1}.name'),
-                                controller: _items[i].name,
-                                onChanged: (_) => setState(
-                                  () =>
-                                      _fieldErrors.remove('item${i + 1}.name'),
-                                ),
-                                decoration: InputDecoration(
-                                  labelText: 'Item',
-                                  errorText: _fieldErrors['item${i + 1}.name'],
-                                ),
-                              ),
-                            ),
-                            IconButton(
-                              icon: const Icon(Icons.close),
-                              tooltip: 'Remove item',
-                              onPressed: () => setState(() {
-                                _items.removeAt(i).dispose();
-                              }),
-                            ),
-                          ],
-                        ),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: TextField(
-                                key: _fieldErrors.keyFor(
-                                  'item${i + 1}.quantity',
-                                ),
-                                controller: _items[i].quantity,
-                                onChanged: (_) => setState(
-                                  () => _fieldErrors.remove(
-                                    'item${i + 1}.quantity',
-                                  ),
-                                ),
-                                decoration: InputDecoration(
-                                  labelText: 'Qty',
-                                  errorText:
-                                      _fieldErrors['item${i + 1}.quantity'],
-                                  errorMaxLines: 3,
-                                ),
-                                keyboardType:
-                                    const TextInputType.numberWithOptions(
-                                      decimal: true,
-                                    ),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: TextField(
-                                key: _fieldErrors.keyFor('item${i + 1}.price'),
-                                controller: _items[i].price,
-                                onChanged: (_) => setState(
-                                  () =>
-                                      _fieldErrors.remove('item${i + 1}.price'),
-                                ),
-                                decoration: InputDecoration(
-                                  labelText: 'Price',
-                                  errorText: _fieldErrors['item${i + 1}.price'],
-                                  errorMaxLines: 3,
-                                ),
-                                keyboardType:
-                                    const TextInputType.numberWithOptions(
-                                      decimal: true,
-                                    ),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: TextField(
-                                key: _fieldErrors.keyFor(
-                                  'item${i + 1}.discount',
-                                ),
-                                controller: _items[i].discount,
-                                onChanged: (_) => setState(
-                                  () => _fieldErrors.remove(
-                                    'item${i + 1}.discount',
-                                  ),
-                                ),
-                                decoration: InputDecoration(
-                                  labelText: 'Discount',
-                                  errorText:
-                                      _fieldErrors['item${i + 1}.discount'],
-                                  errorMaxLines: 3,
-                                ),
-                                keyboardType:
-                                    const TextInputType.numberWithOptions(
-                                      decimal: true,
-                                    ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
+              const SizedBox(height: 4),
+              for (var i = 0; i < _items.length; i++) _itemCard(context, i),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
                   onPressed: () => setState(
                     () => _items.add(
                       _ItemRow(
