@@ -17,6 +17,8 @@ void main() {
         mode: ThemeModeSetting.dark,
         presetId: 'forest',
         customSeedValue: 0xFF1B8A5A,
+        darkPresetId: 'rose',
+        customDarkSeedValue: 0xFF336699,
         incomeColorValue: 0xFF00AA00,
         surfaceStyle: SurfaceStyle.elevated,
         radius: RadiusScale.round,
@@ -27,6 +29,26 @@ void main() {
       final restored = AppearanceSettings.fromJson(original.toJson());
       expect(restored, original);
       expect(restored.hashCode, original.hashCode);
+    });
+
+    test('dark mode has no colour of its own by default', () {
+      const s = AppearanceSettings();
+      expect(s.hasDarkColour, isFalse);
+      expect(s.darkPresetId, isNull);
+      expect(s.customDarkSeedValue, isNull);
+    });
+
+    test('a dark colour can be set and cleared', () {
+      final s = const AppearanceSettings().copyWith(
+        darkPresetId: 'teal',
+        customDarkSeedValue: 0xFF123456,
+      );
+      expect(s.hasDarkColour, isTrue);
+      expect(s.copyWith(clearCustomDarkSeed: true).darkPresetId, 'teal');
+      expect(s.copyWith(clearCustomDarkSeed: true).customDarkSeedValue, isNull);
+      final cleared = s.copyWith(clearDarkColour: true);
+      expect(cleared.hasDarkColour, isFalse);
+      expect(cleared.customDarkSeedValue, isNull);
     });
 
     test('unknown or wrong-typed values fall back to defaults', () {
