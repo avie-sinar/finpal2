@@ -240,6 +240,23 @@ void main() {
       expect((await list(const DocumentFilter(query: 'zzz'))).length, 0);
     });
 
+    test('search finds totals and understands comparisons', () async {
+      await create(input(merchant: 'Small', total: 1250));
+      await create(input(merchant: 'Big', total: 50000));
+      Future<List<String?>> find(String q) async => (await list(
+        DocumentFilter(query: q),
+      )).map((d) => d.merchant).toList();
+
+      expect(await find('12.50'), ['Small']);
+      expect(await find('500'), ['Big']);
+      expect(await find('<20'), ['Small']);
+      expect(await find('<=12.50'), ['Small']);
+      expect(await find('>=500'), ['Big']);
+      expect(await find('>12.50'), ['Big']);
+      expect(await find('10..600'), unorderedEquals(['Small', 'Big']));
+      expect(await find('>1000'), isEmpty);
+    });
+
     test('filters by kind, date range and unlinked', () async {
       final tx = await makeTransaction();
       await create(input(merchant: 'A', date: DateTime(2026, 11, 5)));

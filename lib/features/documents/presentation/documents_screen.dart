@@ -61,7 +61,7 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
                   borderSide: BorderSide.none,
                 ),
                 prefixIcon: const Icon(Icons.search),
-                hintText: 'Search merchant, number or notes',
+                hintText: 'Search merchant, notes or amount (e.g. <20)',
                 suffixIcon: filter.query.isEmpty
                     ? null
                     : IconButton(

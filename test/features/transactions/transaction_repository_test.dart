@@ -434,6 +434,33 @@ void main() {
       expect(await find('salary'), ['December pay']);
     });
 
+    test('search finds amounts and understands comparisons', () async {
+      Future<List<String>> find(String q) async => (await list(
+        TransactionFilter(query: q),
+      )).map((t) => t.title).toList();
+
+      expect(await find('5'), ['Weekly shop']);
+      expect(await find('RM 5.00'), ['Weekly shop']);
+      expect(await find('10.00'), ['Petrol']);
+      expect(await find('5000'), ['December pay']);
+      expect(await find('<=5'), ['Weekly shop']);
+      expect(await find('<10'), ['Weekly shop']);
+      expect(await find('>10'), ['December pay']);
+      expect(await find('>=10'), ['December pay', 'Petrol']);
+      expect(await find('5..10'), ['Weekly shop', 'Petrol']);
+      expect(await find('>100000'), isEmpty);
+    });
+
+    test('a plain number still searches text, a comparison does not', () async {
+      Future<List<String>> find(String q) async => (await list(
+        TransactionFilter(query: q),
+      )).map((t) => t.title).toList();
+
+      // "100" appears in a note, and is also the amount RM 1.00 (no match).
+      expect(await find('100'), ['Weekly shop']);
+      expect(await find('>=100'), ['December pay']);
+    });
+
     test('LIKE wildcards in the search text are matched literally', () async {
       Future<List<String>> find(String q) async => (await list(
         TransactionFilter(query: q),

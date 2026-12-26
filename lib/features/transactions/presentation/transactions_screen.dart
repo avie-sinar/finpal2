@@ -66,7 +66,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                 controller: _search,
                 autofocus: true,
                 decoration: const InputDecoration(
-                  hintText: 'Search title, notes, category, items',
+                  hintText: 'Search text or amount (e.g. >=50)',
                   filled: false,
                   border: InputBorder.none,
                 ),
