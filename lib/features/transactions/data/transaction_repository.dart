@@ -5,6 +5,7 @@ import 'package:finance_planner/core/database/tables/common.dart';
 import 'package:finance_planner/core/dates/local_date.dart';
 import 'package:finance_planner/core/errors/result.dart';
 import 'package:finance_planner/core/money/money.dart';
+import 'package:finance_planner/core/search/amount_query.dart';
 import 'package:finance_planner/features/categories/domain/category.dart';
 import 'package:finance_planner/features/foundation/data/profile_repository.dart';
 import 'package:finance_planner/features/transactions/domain/ledger_transaction.dart';
@@ -58,15 +59,38 @@ class TransactionRepository {
 
     final text = filter.query.trim();
     if (text.isNotEmpty) {
+      final amount = AmountQuery.parse(text);
       final pattern = '%${escapeLike(text)}%';
-      where.write(
-        " AND (t.title LIKE ? ESCAPE '\\' OR t.notes LIKE ? ESCAPE '\\' "
-        " OR c.name LIKE ? ESCAPE '\\' OR EXISTS (SELECT 1 "
-        ' FROM transaction_items i2 WHERE i2.transaction_id = t.id '
-        " AND i2.deleted_at IS NULL AND i2.name LIKE ? ESCAPE '\\'))",
-      );
-      for (var i = 0; i < 4; i++) {
-        variables.add(Variable.withString(pattern));
+      final textClause =
+          "(t.title LIKE ? ESCAPE '\\' OR t.notes LIKE ? ESCAPE '\\' "
+          " OR c.name LIKE ? ESCAPE '\\' OR EXISTS (SELECT 1 "
+          ' FROM transaction_items i2 WHERE i2.transaction_id = t.id '
+          " AND i2.deleted_at IS NULL AND i2.name LIKE ? ESCAPE '\\'))";
+      void addText() {
+        for (var i = 0; i < 4; i++) {
+          variables.add(Variable.withString(pattern));
+        }
+      }
+
+      if (amount == null) {
+        where.write(' AND $textClause');
+        addText();
+      } else {
+        // The amount in the transaction's own currency or in the default one.
+        final own = amount.condition('t.amount_minor');
+        final inBase = amount.condition(
+          't.base_amount_minor',
+          exponent: currencyExponent(base),
+        );
+        where.write(' AND (${own.sql} OR ${inBase.sql}');
+        variables
+          ..addAll(own.args.map(Variable.withInt))
+          ..addAll(inBase.args.map(Variable.withInt));
+        if (amount.alsoMatchesText) {
+          where.write(' OR $textClause');
+          addText();
+        }
+        where.write(')');
       }
     }
     if (filter.type != null) {

@@ -5,29 +5,101 @@ import 'package:finance_planner/core/widgets/list_widgets.dart';
 import 'package:finance_planner/core/widgets/menu_group.dart';
 import 'package:finance_planner/core/widgets/money_text.dart';
 import 'package:finance_planner/features/commitments/data/commitment_providers.dart';
+import 'package:finance_planner/features/commitments/domain/commitment_filter.dart';
 import 'package:finance_planner/features/commitments/domain/commitment_models.dart';
 import 'package:finance_planner/features/commitments/domain/schedule_status.dart';
+import 'package:finance_planner/features/commitments/presentation/commitment_filter_sheet.dart';
 import 'package:finance_planner/features/commitments/presentation/commitment_format.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The commitments tab: what is overdue, due today and coming up.
-class CommitmentsScreen extends ConsumerWidget {
+/// The commitments tab: what is overdue, due today and coming up, with
+/// search and filters.
+class CommitmentsScreen extends ConsumerStatefulWidget {
   const CommitmentsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final commitments = ref.watch(commitmentListProvider);
+  ConsumerState<CommitmentsScreen> createState() => _CommitmentsScreenState();
+}
+
+class _CommitmentsScreenState extends ConsumerState<CommitmentsScreen> {
+  final TextEditingController _search = TextEditingController();
+  bool _searching = false;
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  void _stopSearching() {
+    _search.clear();
+    ref.read(commitmentFilterProvider.notifier).setQuery('');
+    setState(() => _searching = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final all = ref.watch(commitmentListProvider);
+    final shown = ref.watch(filteredCommitmentsProvider);
+    final filter = ref.watch(commitmentFilterProvider);
     final today = dateOnly(DateTime.now());
+    final hasAny = all.asData?.value.isNotEmpty ?? false;
     return Scaffold(
-      appBar: AppBar(title: const Text('Commitments')),
-      body: commitments.when(
+      appBar: AppBar(
+        title: _searching
+            ? TextField(
+                controller: _search,
+                autofocus: true,
+                decoration: const InputDecoration(
+                  hintText: 'Search name, provider or amount (e.g. <=50)',
+                  filled: false,
+                  border: InputBorder.none,
+                ),
+                onChanged: ref.read(commitmentFilterProvider.notifier).setQuery,
+              )
+            : const Text('Commitments'),
+        actions: [
+          if (hasAny) ...[
+            if (_searching)
+              IconButton(
+                tooltip: 'Close search',
+                icon: const Icon(Icons.close),
+                onPressed: _stopSearching,
+              )
+            else
+              IconButton(
+                tooltip: 'Search',
+                icon: Badge(
+                  isLabelVisible: filter.query.trim().isNotEmpty,
+                  child: const Icon(Icons.search),
+                ),
+                onPressed: () => setState(() => _searching = true),
+              ),
+            IconButton(
+              tooltip: 'Filter',
+              icon: Badge(
+                isLabelVisible: filter.hasFilters,
+                child: const Icon(Icons.filter_list),
+              ),
+              onPressed: () => showModalBottomSheet<void>(
+                useRootNavigator: true,
+                context: context,
+                isScrollControlled: true,
+                showDragHandle: true,
+                builder: (_) => const CommitmentFilterSheet(),
+              ),
+            ),
+          ],
+        ],
+      ),
+      body: all.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, stack) =>
             const Center(child: Text('Commitments could not be loaded.')),
-        data: (items) {
-          if (items.isEmpty) {
+        data: (everything) {
+          if (everything.isEmpty) {
             return EmptyState(
               icon: Icons.event_available_outlined,
               title: 'No commitments yet',
@@ -38,6 +110,23 @@ class CommitmentsScreen extends ConsumerWidget {
                 onPressed: () => context.push(AppRoutes.addCommitment),
                 icon: const Icon(Icons.add),
                 label: const Text('Add commitment'),
+              ),
+            );
+          }
+          final items = shown.asData?.value ?? const <LedgerCommitment>[];
+          if (items.isEmpty) {
+            return EmptyState(
+              icon: Icons.search_off_outlined,
+              title: 'Nothing matches your search or filters.',
+              action: TextButton(
+                onPressed: () {
+                  _search.clear();
+                  ref
+                      .read(commitmentFilterProvider.notifier)
+                      .set(const CommitmentFilter());
+                  setState(() => _searching = false);
+                },
+                child: const Text('Clear search and filters'),
               ),
             );
           }

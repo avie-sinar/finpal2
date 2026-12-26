@@ -3,6 +3,7 @@ import 'package:finance_planner/core/database/app_database.dart';
 import 'package:finance_planner/core/database/tables/common.dart';
 import 'package:finance_planner/core/dates/local_date.dart';
 import 'package:finance_planner/core/errors/result.dart';
+import 'package:finance_planner/core/search/amount_query.dart';
 import 'package:finance_planner/features/documents/data/file_store.dart';
 import 'package:finance_planner/features/documents/domain/document_models.dart';
 import 'package:finance_planner/features/transactions/data/transaction_repository.dart'
@@ -47,17 +48,30 @@ class DocumentRepository {
 
     final text = filter.query.trim();
     if (text.isNotEmpty) {
+      final amount = AmountQuery.parse(text);
       final pattern = '%${escapeLike(text)}%';
-      where.write(
-        " AND (d.merchant LIKE ? ESCAPE '\\' "
-        " OR d.document_number LIKE ? ESCAPE '\\' "
-        " OR d.notes LIKE ? ESCAPE '\\')",
-      );
-      vars.addAll([
+      const textClause =
+          "(d.merchant LIKE ? ESCAPE '\\' "
+          " OR d.document_number LIKE ? ESCAPE '\\' "
+          " OR d.notes LIKE ? ESCAPE '\\')";
+      void addText() => vars.addAll([
         Variable.withString(pattern),
         Variable.withString(pattern),
         Variable.withString(pattern),
       ]);
+      if (amount == null) {
+        where.write(' AND $textClause');
+        addText();
+      } else {
+        final total = amount.condition('d.total_minor');
+        where.write(' AND (${total.sql}');
+        vars.addAll(total.args.map(Variable.withInt));
+        if (amount.alsoMatchesText) {
+          where.write(' OR $textClause');
+          addText();
+        }
+        where.write(')');
+      }
     }
     if (filter.kind != null) {
       where.write(' AND d.kind = ?');

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:extension_google_sign_in_as_googleapis_auth/extension_google_sign_in_as_googleapis_auth.dart';
@@ -10,6 +11,7 @@ import 'package:finance_planner/features/backup/domain/drive_models.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:googleapis/drive/v3.dart' as drive;
 import 'package:googleapis_auth/googleapis_auth.dart' show AuthClient;
+import 'package:shared_preferences/shared_preferences.dart';
 
 const AppLogger _log = AppLogger('google-drive');
 
@@ -36,21 +38,92 @@ Future<void> _ensureInitialised() =>
 class GoogleSignInService implements GoogleAuth, DriveAccess {
   const GoogleSignInService();
 
+  // On Android, every lightweight sign-in check can flash Google's "Signing
+  // in" sheet. So the signed-in user is kept for the life of the app and the
+  // check runs at most once, and only when Google is actually needed. What
+  // the profile and the Drive permission were last time is remembered, so
+  // opening the app shows them without asking Google anything.
+  static GoogleSignInAccount? _user;
+  static Future<GoogleSignInAccount?>? _pending;
+
+  static const String _knownKey = 'google_known_account';
+  static const String _allowedKey = 'google_drive_allowed';
+
   GoogleAccount _account(GoogleSignInAccount user) => GoogleAccount(
     email: user.email,
     displayName: user.displayName,
     photoUrl: user.photoUrl,
   );
 
-  Future<GoogleSignInAccount?> _signedIn() async {
+  Future<GoogleSignInAccount?> _signedIn() {
+    final user = _user;
+    if (user != null) return Future.value(user);
+    return _pending ??= _lightweight().whenComplete(() => _pending = null);
+  }
+
+  Future<GoogleSignInAccount?> _lightweight() async {
     await _ensureInitialised();
-    return GoogleSignIn.instance.attemptLightweightAuthentication();
+    final Future<GoogleSignInAccount?>? attempt = GoogleSignIn.instance
+        .attemptLightweightAuthentication();
+    final user = attempt == null ? null : await attempt;
+    _user = user;
+    return user;
+  }
+
+  Future<GoogleAccount?> _knownAccount() async {
+    try {
+      final raw = (await SharedPreferences.getInstance()).getString(_knownKey);
+      if (raw == null) return null;
+      final json = jsonDecode(raw);
+      return json is Map<String, Object?> ? GoogleAccount.fromJson(json) : null;
+    } on Object {
+      return null;
+    }
+  }
+
+  Future<void> _remember(GoogleAccount account) async {
+    try {
+      await (await SharedPreferences.getInstance()).setString(
+        _knownKey,
+        jsonEncode(account.toJson()),
+      );
+    } on Object catch (e) {
+      _log.error('remember', e);
+    }
+  }
+
+  Future<bool?> _knownAllowed() async {
+    try {
+      return (await SharedPreferences.getInstance()).getBool(_allowedKey);
+    } on Object {
+      return null;
+    }
+  }
+
+  Future<void> _rememberAllowed(bool allowed) async {
+    try {
+      await (await SharedPreferences.getInstance()).setBool(
+        _allowedKey,
+        allowed,
+      );
+    } on Object catch (e) {
+      _log.error('remember-allowed', e);
+    }
   }
 
   @override
   Future<GoogleAccount?> restore() async {
+    final current = _user;
+    if (current != null) return _account(current);
+    // An account seen before is shown without asking Google; a Drive request
+    // finds out later whether the sign-in still holds.
+    final known = await _knownAccount();
+    if (known != null) return known;
     final user = await _signedIn();
-    return user == null ? null : _account(user);
+    if (user == null) return null;
+    final account = _account(user);
+    await _remember(account);
+    return account;
   }
 
   @override
@@ -65,7 +138,10 @@ class GoogleSignInService implements GoogleAuth, DriveAccess {
       final user = await GoogleSignIn.instance.authenticate(
         scopeHint: driveScopes,
       );
-      return _account(user);
+      _user = user;
+      final account = _account(user);
+      await _remember(account);
+      return account;
     } on AccountException {
       rethrow;
     } on Object catch (e) {
@@ -79,12 +155,18 @@ class GoogleSignInService implements GoogleAuth, DriveAccess {
 
   @override
   Future<bool> hasDrivePermission() async {
+    if (_user == null) {
+      final remembered = await _knownAllowed();
+      if (remembered != null) return remembered;
+    }
     final user = await _signedIn();
     if (user == null) return false;
     final authorization = await user.authorizationClient.authorizationForScopes(
       driveScopes,
     );
-    return authorization != null;
+    final allowed = authorization != null;
+    await _rememberAllowed(allowed);
+    return allowed;
   }
 
   @override
@@ -95,6 +177,7 @@ class GoogleSignInService implements GoogleAuth, DriveAccess {
         throw const AccountException('Connect your Google account first.');
       }
       await user.authorizationClient.authorizeScopes(driveScopes);
+      await _rememberAllowed(true);
     } on AccountException {
       rethrow;
     } on Object catch (e) {
@@ -107,6 +190,15 @@ class GoogleSignInService implements GoogleAuth, DriveAccess {
 
   @override
   Future<void> signOut() async {
+    _user = null;
+    _pending = null;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_knownKey);
+      await prefs.remove(_allowedKey);
+    } on Object catch (e) {
+      _log.error('forget', e);
+    }
     await _ensureInitialised();
     await GoogleSignIn.instance.signOut();
   }
@@ -142,6 +234,7 @@ class GoogleSignInService implements GoogleAuth, DriveAccess {
       );
     }
     if (authorization == null) {
+      await _rememberAllowed(false);
       throw const DriveException(
         'Allow this app to use its Google Drive folder first.',
         kind: DriveErrorKind.permission,
