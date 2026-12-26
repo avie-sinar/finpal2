@@ -102,8 +102,13 @@ class _FiguresSheetState extends ConsumerState<FiguresSheet> {
         .read(planRepositoryProvider)
         .saveFigures(
           widget.view.month,
-          salaryMinor: values[0]!,
-          extraIncomeMinor: values[1]!,
+          // Figures that come from recurring income keep their stored value.
+          salaryMinor: widget.view.figures.salaryFromIncome
+              ? widget.view.figures.storedSalaryMinor
+              : values[0]!,
+          extraIncomeMinor: widget.view.figures.extraFromIncome
+              ? widget.view.figures.storedExtraMinor
+              : values[1]!,
           savingsTargetMinor: values[2]!,
           investmentTargetMinor: values[3]!,
         );
@@ -119,14 +124,24 @@ class _FiguresSheetState extends ConsumerState<FiguresSheet> {
     Navigator.of(context).pop(true);
   }
 
-  Widget _field(TextEditingController c, String label) => Padding(
+  Widget _field(
+    TextEditingController c,
+    String label, {
+    bool fromIncome = false,
+  }) => Padding(
     padding: const EdgeInsets.only(bottom: 12),
     child: TextField(
       controller: c,
+      enabled: !fromIncome,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
       onChanged: (_) => setState(() => _badFields.remove(c)),
       decoration: InputDecoration(
         labelText: '$label ($_currency)',
+        helperText: fromIncome
+            ? 'From Recurring income. Change it there, or skip a date to '
+                  'leave it out of this month.'
+            : null,
+        helperMaxLines: 3,
         errorText: _badFields.contains(c)
             ? 'Enter an amount like 500.00, or leave blank'
             : null,
@@ -142,8 +157,16 @@ class _FiguresSheetState extends ConsumerState<FiguresSheet> {
         style: Theme.of(context).textTheme.titleMedium,
       ),
       const SizedBox(height: 12),
-      _field(_salary, 'Salary'),
-      _field(_extra, 'Extra income'),
+      _field(
+        _salary,
+        'Salary',
+        fromIncome: widget.view.figures.salaryFromIncome,
+      ),
+      _field(
+        _extra,
+        'Extra income',
+        fromIncome: widget.view.figures.extraFromIncome,
+      ),
       _field(_savings, 'Savings target'),
       _field(_investment, 'Investment target'),
       if (_error != null)

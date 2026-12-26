@@ -9,6 +9,7 @@ import 'package:finance_planner/core/widgets/money_text.dart';
 import 'package:finance_planner/core/widgets/month_switcher.dart';
 import 'package:finance_planner/features/commitments/presentation/commitment_format.dart';
 import 'package:finance_planner/features/planner/data/plan_repository.dart';
+import 'package:finance_planner/features/planner/presentation/plan_outlook.dart';
 import 'package:finance_planner/features/planner/presentation/plan_sheets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -20,6 +21,7 @@ class PlannerScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final month = ref.watch(planMonthProvider);
+    final mode = ref.watch(plannerModeProvider);
     final view = ref.watch(planMonthViewProvider);
     final data = view.asData?.value;
     return Scaffold(
@@ -36,35 +38,76 @@ class PlannerScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
-          MonthSwitcher(
-            month: month,
-            onPrevious: ref.read(planMonthProvider.notifier).previous,
-            onNext: ref.read(planMonthProvider.notifier).next,
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: SizedBox(
+              width: double.infinity,
+              child: SegmentedButton<PlannerMode>(
+                segments: const [
+                  ButtonSegment(
+                    value: PlannerMode.month,
+                    label: Text('Month'),
+                    icon: Icon(Icons.calendar_view_month_outlined),
+                  ),
+                  ButtonSegment(
+                    value: PlannerMode.outlook,
+                    label: Text('Outlook'),
+                    icon: Icon(Icons.table_chart_outlined),
+                  ),
+                ],
+                selected: {mode},
+                showSelectedIcon: false,
+                onSelectionChanged: (s) =>
+                    ref.read(plannerModeProvider.notifier).show(s.first),
+              ),
+            ),
           ),
-          if (view.hasError)
-            const Padding(
-              padding: EdgeInsets.all(24),
-              child: Text('The plan could not be loaded.'),
-            )
-          else if (data == null)
-            const Padding(
-              padding: EdgeInsets.all(48),
-              child: Center(child: CircularProgressIndicator()),
-            )
-          else
-            ..._sections(context, ref, data),
+          if (mode == PlannerMode.outlook)
+            const PlanOutlookSection()
+          else ...[
+            MonthSwitcher(
+              month: month,
+              onPrevious: ref.read(planMonthProvider.notifier).previous,
+              onNext: ref.read(planMonthProvider.notifier).next,
+            ),
+            ..._monthBody(context, ref, view, data),
+          ],
         ],
       ),
     );
   }
 
+  List<Widget> _monthBody(
+    BuildContext context,
+    WidgetRef ref,
+    AsyncValue<PlanMonthView> view,
+    PlanMonthView? data,
+  ) {
+    return [
+      if (view.hasError)
+        const Padding(
+          padding: EdgeInsets.all(24),
+          child: Text('The plan could not be loaded.'),
+        )
+      else if (data == null)
+        const Padding(
+          padding: EdgeInsets.all(48),
+          child: Center(child: CircularProgressIndicator()),
+        )
+      else
+        ..._sections(context, ref, data),
+    ];
+  }
+
   List<Widget> _sections(BuildContext context, WidgetRef ref, PlanMonthView v) {
+    final carried = v.figures.carriedFrom;
     final empty =
-        v.figures.salaryMinor == 0 &&
-        v.figures.extraIncomeMinor == 0 &&
-        v.figures.savingsTargetMinor == 0 &&
-        v.figures.investmentTargetMinor == 0 &&
-        v.figures.items.isEmpty;
+        carried != null ||
+        (v.figures.salaryMinor == 0 &&
+            v.figures.extraIncomeMinor == 0 &&
+            v.figures.savingsTargetMinor == 0 &&
+            v.figures.investmentTargetMinor == 0 &&
+            v.figures.items.isEmpty);
     return [
       PlanSummaryCard(view: v),
       const SizedBox(height: 16),
@@ -78,7 +121,7 @@ class PlannerScreen extends ConsumerWidget {
               final result = await ref
                   .read(planRepositoryProvider)
                   .copyMonth(
-                    from: DateTime(v.month.year, v.month.month - 1),
+                    from: carried ?? DateTime(v.month.year, v.month.month - 1),
                     to: v.month,
                   );
               if (!context.mounted) return;
@@ -194,10 +237,25 @@ class _FiguresCard extends StatelessWidget {
       onTap: () => showFiguresSheet(context, view),
       child: Column(
         children: [
-          _row(context, 'Salary', MoneyText(_money(view, f.salaryMinor))),
+          if (f.carriedFrom case final from?)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Text(
+                'Carried over from ${formatMonthYear(from)}. '
+                'Tap to make it this month\'s own.',
+                style: Theme.of(
+                  context,
+                ).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+              ),
+            ),
           _row(
             context,
-            'Extra income',
+            f.salaryFromIncome ? 'Salary (recurring)' : 'Salary',
+            MoneyText(_money(view, f.salaryMinor)),
+          ),
+          _row(
+            context,
+            f.extraFromIncome ? 'Extra income (recurring)' : 'Extra income',
             MoneyText(_money(view, f.extraIncomeMinor)),
           ),
           _row(
@@ -230,10 +288,15 @@ class _CommitmentsCard extends StatelessWidget {
       children: [
         const SectionHeader(title: 'Commitments due'),
         if (view.commitments.isEmpty)
-          AppCard(
-            child: Text(
-              'Nothing left to pay this month.',
-              style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+          SizedBox(
+            width: double.infinity,
+            child: AppCard(
+              child: Text(
+                'Nothing left to pay this month.',
+                style: text.bodyMedium?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
             ),
           )
         else
@@ -284,11 +347,16 @@ class _ItemsCard extends StatelessWidget {
       children: [
         const SectionHeader(title: 'Planned expenses'),
         if (view.figures.items.isEmpty)
-          AppCard(
-            child: Text(
-              'Add what you expect to spend besides commitments, such as '
-              'groceries or fuel.',
-              style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+          SizedBox(
+            width: double.infinity,
+            child: AppCard(
+              child: Text(
+                'Add what you expect to spend besides commitments, such as '
+                'groceries or fuel.',
+                style: text.bodyMedium?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
             ),
           )
         else

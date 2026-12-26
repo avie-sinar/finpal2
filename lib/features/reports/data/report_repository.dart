@@ -21,7 +21,10 @@ class ReportRepository {
 
   /// Re-runs [load] whenever transactions or categories change.
   Stream<T> _watching<T>(Future<T> Function() load) => _db
-      .customSelect('SELECT 1', readsFrom: {_db.transactions, _db.categories})
+      .customSelect(
+        'SELECT 1 AS report_data',
+        readsFrom: {_db.transactions, _db.categories},
+      )
       .watch()
       .asyncMap((_) => load());
 

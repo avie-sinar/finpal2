@@ -31,6 +31,8 @@ AppDatabase openAtVersion1() => AppDatabase(
 );
 
 void main() {
+  migrationTo3();
+
   test('1 -> 2 adds original_file_id and keeps existing pages', () async {
     final db = openAtVersion1();
     addTearDown(db.close);
@@ -104,5 +106,104 @@ void main() {
       fks.map((r) => r.read<String>('from')),
       containsAll(['document_id', 'file_id', 'original_file_id']),
     );
+  });
+}
+
+/// A database that looks like schema 2 with the tables the 2 -> 3 step
+/// references, so drift runs the real upgrade path.
+AppDatabase openAtVersion2() => AppDatabase(
+  NativeDatabase.memory(
+    setup: (raw) {
+      raw.execute('PRAGMA foreign_keys = ON');
+      raw.execute('PRAGMA user_version = 2');
+      for (final table in [
+        'categories',
+        'recurrence_rules',
+        'accounts',
+        'transactions',
+      ]) {
+        raw.execute('CREATE TABLE $table (id TEXT NOT NULL PRIMARY KEY)');
+      }
+    },
+  ),
+);
+
+void migrationTo3() {
+  group('2 -> 3 recurring income', () {
+    test('creates both tables and their indexes', () async {
+      final db = openAtVersion2();
+      addTearDown(db.close);
+      final tables = await db
+          .customSelect(
+            "SELECT name FROM sqlite_master WHERE type = 'table' "
+            "AND name IN ('recurring_incomes', 'income_schedules')",
+          )
+          .get();
+      expect(tables, hasLength(2));
+      final indexes = await db
+          .customSelect(
+            "SELECT name FROM sqlite_master WHERE type = 'index' "
+            "AND name LIKE '%income_schedules%'",
+          )
+          .get();
+      expect(
+        indexes.map((r) => r.read<String>('name')),
+        containsAll([
+          'uq_income_schedules_due',
+          'uq_income_schedules_transaction',
+          'idx_income_schedules_due',
+        ]),
+      );
+    });
+
+    test('one live due date per day, and rows keep their parents', () async {
+      final db = openAtVersion2();
+      addTearDown(db.close);
+      await db.customStatement(
+        'INSERT INTO recurring_incomes (id, created_at, updated_at, name, '
+        'expected_amount_minor, frequency, start_date) '
+        "VALUES ('i1', 1, 1, 'Salary', 100, 'monthly', '2026-12-25')",
+      );
+      Future<void> due(String id) => db.customStatement(
+        'INSERT INTO income_schedules (id, created_at, updated_at, '
+        'income_id, due_date, expected_amount_minor) '
+        "VALUES ('$id', 1, 1, 'i1', '2026-12-25', 100)",
+      );
+      await due('s1');
+      await expectLater(due('s2'), throwsA(isA<Object>()));
+      await expectLater(
+        db.customStatement(
+          'INSERT INTO income_schedules (id, created_at, updated_at, '
+          'income_id, due_date, expected_amount_minor) '
+          "VALUES ('s3', 1, 1, 'missing', '2027-01-25', 100)",
+        ),
+        throwsA(isA<Object>()),
+      );
+    });
+
+    test('a new database has the same tables', () async {
+      final db = AppDatabase(
+        NativeDatabase.memory(
+          setup: (raw) => raw.execute('PRAGMA foreign_keys = ON'),
+        ),
+      );
+      addTearDown(db.close);
+      final columns = await db
+          .customSelect(
+            "SELECT name FROM pragma_table_info('income_schedules')",
+          )
+          .get();
+      expect(
+        columns.map((r) => r.read<String>('name')),
+        containsAll([
+          'income_id',
+          'due_date',
+          'skipped',
+          'received_on',
+          'received_amount_minor',
+          'transaction_id',
+        ]),
+      );
+    });
   });
 }

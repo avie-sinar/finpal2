@@ -1,5 +1,6 @@
 import 'package:finance_planner/core/dates/local_date.dart';
 import 'package:finance_planner/core/money/money.dart';
+import 'package:finance_planner/core/widgets/date_field.dart';
 import 'package:finance_planner/features/accounts/data/account_repository.dart';
 import 'package:finance_planner/features/accounts/domain/finance_account.dart';
 import 'package:finance_planner/features/commitments/data/commitment_providers.dart';
@@ -154,14 +155,8 @@ class _PaySheetState extends ConsumerState<PaySheet> {
               ),
             ),
             const SizedBox(height: 16),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.calendar_today_outlined),
-              title: Text(formatShortDate(_date)),
-              subtitle: const Text('Paid on'),
-              onTap: _pickDate,
-            ),
-            const SizedBox(height: 8),
+            DateField(label: 'Paid on', value: _date, onTap: _pickDate),
+            const SizedBox(height: 16),
             if (accounts.isEmpty)
               Text(
                 'No account in $_currency. Create one in More > Accounts.',

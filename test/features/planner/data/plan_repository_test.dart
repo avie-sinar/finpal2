@@ -4,6 +4,8 @@ import 'package:finance_planner/features/categories/domain/category.dart';
 import 'package:finance_planner/features/commitments/data/commitment_repository.dart';
 import 'package:finance_planner/features/commitments/domain/commitment_models.dart';
 import 'package:finance_planner/features/commitments/domain/recurrence.dart';
+import 'package:finance_planner/features/income/data/income_repository.dart';
+import 'package:finance_planner/features/income/domain/income_models.dart';
 import 'package:finance_planner/features/planner/data/plan_repository.dart';
 import 'package:finance_planner/features/transactions/domain/ledger_transaction.dart';
 import 'package:finance_planner/features/transactions/domain/transaction_input.dart';
@@ -253,6 +255,79 @@ void main() {
     expect(view.comparison.incomeVarianceMinor, 20000);
   });
 
+  group('carry-forward', () {
+    test(
+      'a later month with no plan shows the latest earlier figures',
+      () async {
+        await save(
+          salary: 500000,
+          extra: 20000,
+          savings: 40000,
+          investment: 10000,
+        );
+        expectOk(
+          await repo.addItem(december, name: 'Fuel', amountMinor: 20000),
+        );
+        final march = DateTime(2027, 3);
+        final f = (await repo.getMonth(march)).figures;
+        expect(f.salaryMinor, 500000);
+        expect(f.extraIncomeMinor, 20000);
+        expect(f.savingsTargetMinor, 40000);
+        expect(f.investmentTargetMinor, 10000);
+        expect(f.carriedFrom, december);
+        expect(f.items, isEmpty);
+      },
+    );
+
+    test('an earlier month does not borrow from a later one', () async {
+      await save(salary: 500000);
+      final view = await repo.getMonth(DateTime(2026, 11));
+      expect(view.figures.salaryMinor, 0);
+      expect(view.figures.carriedFrom, isNull);
+    });
+
+    test('editing the month gives it its own figures', () async {
+      await save(salary: 500000, savings: 40000);
+      final january = DateTime(2027);
+      expectOk(
+        await repo.saveFigures(
+          january,
+          salaryMinor: 600000,
+          extraIncomeMinor: 0,
+          savingsTargetMinor: 40000,
+          investmentTargetMinor: 0,
+        ),
+      );
+      final f = (await repo.getMonth(january)).figures;
+      expect(f.salaryMinor, 600000);
+      expect(f.carriedFrom, isNull);
+      // The next month now carries from January, not December.
+      final next = (await repo.getMonth(DateTime(2027, 2))).figures;
+      expect(next.salaryMinor, 600000);
+      expect(next.carriedFrom, january);
+    });
+
+    test('adding an item first keeps the carried figures', () async {
+      await save(salary: 500000);
+      final january = DateTime(2027);
+      expectOk(await repo.addItem(january, name: 'Fuel', amountMinor: 100));
+      final f = (await repo.getMonth(january)).figures;
+      expect(f.salaryMinor, 500000);
+      expect(f.carriedFrom, isNull);
+      expect(f.items, hasLength(1));
+    });
+
+    test('copyMonth still copies the items of the carried month', () async {
+      await save(salary: 500000);
+      expectOk(await repo.addItem(december, name: 'Fuel', amountMinor: 20000));
+      final march = DateTime(2027, 3);
+      expectOk(await repo.copyMonth(from: december, to: march));
+      final view = await repo.getMonth(march);
+      expect(view.figures.items.single.name, 'Fuel');
+      expect(view.figures.carriedFrom, isNull);
+    });
+  });
+
   group('copyMonth', () {
     test('copies figures and items into an empty month', () async {
       await save(salary: 500000, savings: 40000);
@@ -290,5 +365,231 @@ void main() {
 
   test('uses the same month key as budgets', () {
     expect(BudgetRepository.monthKey(december), '2026-12');
+  });
+
+  test(
+    'the watched month updates even while another screen is watching',
+    () async {
+      // Streams are shared by their SQL text; each one must keep its own tables.
+      final budgets = BudgetRepository(env.db, env.profiles);
+      final budgetSub = budgets.watchMonth(december).listen((_) {});
+      addTearDown(budgetSub.cancel);
+      final seen = <int>[];
+      final sub = repo
+          .watchMonth(december)
+          .listen((v) => seen.add(v.figures.items.length));
+      addTearDown(sub.cancel);
+      await pumpEventQueue();
+      expectOk(await repo.addItem(december, name: 'Rent', amountMinor: 100000));
+      await pumpEventQueue();
+      expect(seen.last, 1);
+    },
+  );
+
+  group('recurring income', () {
+    late IncomeRepository incomes;
+    late PlanRepository withIncome;
+
+    setUp(() {
+      incomes = IncomeRepository(env.db, env.profiles, env.transactions);
+      withIncome = PlanRepository(
+        env.db,
+        env.profiles,
+        commitments,
+        incomes: incomes,
+      );
+    });
+
+    Future<String> income(
+      String name, {
+      required int amount,
+      required bool salary,
+    }) async => expectOk(
+      await incomes.create(
+        IncomeInput(
+          name: name,
+          expectedAmountMinor: amount,
+          frequency: CommitmentFrequency.monthly,
+          rule: RecurrenceRule.forFrequency(CommitmentFrequency.monthly),
+          startDate: DateTime(2026, 12, 25),
+          accountId: await env.accountId('Cash'),
+          categoryId: await env.categoryId('Salary', CategoryKind.income),
+          isSalary: salary,
+        ),
+        today: today,
+      ),
+    );
+
+    test(
+      'expected income replaces the typed salary and extra income',
+      () async {
+        await income('Salary', amount: 500000, salary: true);
+        await income('Rental', amount: 120000, salary: false);
+        expectOk(
+          await withIncome.saveFigures(
+            december,
+            salaryMinor: 111,
+            extraIncomeMinor: 222,
+            savingsTargetMinor: 40000,
+            investmentTargetMinor: 0,
+          ),
+        );
+        final f = (await withIncome.getMonth(december)).figures;
+        expect(f.salaryMinor, 500000);
+        expect(f.extraIncomeMinor, 120000);
+        expect(f.salaryFromIncome, isTrue);
+        expect(f.extraFromIncome, isTrue);
+        expect(f.storedSalaryMinor, 111);
+        expect(f.storedExtraMinor, 222);
+        expect(f.savingsTargetMinor, 40000);
+      },
+    );
+
+    test('later months get the income too, without any plan', () async {
+      await income('Salary', amount: 500000, salary: true);
+      final f = (await withIncome.getMonth(DateTime(2027, 3))).figures;
+      expect(f.salaryMinor, 500000);
+      expect(f.salaryFromIncome, isTrue);
+      expect(f.extraFromIncome, isFalse);
+    });
+
+    test('typed figures are used when there is no recurring income', () async {
+      expectOk(
+        await withIncome.saveFigures(
+          december,
+          salaryMinor: 300000,
+          extraIncomeMinor: 0,
+          savingsTargetMinor: 0,
+          investmentTargetMinor: 0,
+        ),
+      );
+      final f = (await withIncome.getMonth(december)).figures;
+      expect(f.salaryMinor, 300000);
+      expect(f.salaryFromIncome, isFalse);
+    });
+
+    test('skipping the date leaves it out of that month only', () async {
+      final id = await income('Salary', amount: 500000, salary: true);
+      final dues = (await incomes.getDetail(id))!.dues;
+      expectOk(await incomes.skip(dues.first.id, skipped: true));
+      final dec = (await withIncome.getMonth(december)).figures;
+      expect(dec.salaryMinor, 0);
+      expect(dec.salaryFromIncome, isFalse);
+      final jan = (await withIncome.getMonth(DateTime(2027))).figures;
+      expect(jan.salaryMinor, 500000);
+    });
+
+    test('changing one date changes that month only', () async {
+      final id = await income('Salary', amount: 500000, salary: true);
+      final dues = (await incomes.getDetail(id))!.dues;
+      expectOk(await incomes.setDueAmount(dues.first.id, 650000));
+      expect((await withIncome.getMonth(december)).figures.salaryMinor, 650000);
+      expect(
+        (await withIncome.getMonth(DateTime(2027))).figures.salaryMinor,
+        500000,
+      );
+    });
+
+    test(
+      'copyMonth copies the stored figures, not the recurring ones',
+      () async {
+        await income('Salary', amount: 500000, salary: true);
+        expectOk(
+          await withIncome.saveFigures(
+            december,
+            salaryMinor: 111,
+            extraIncomeMinor: 0,
+            savingsTargetMinor: 0,
+            investmentTargetMinor: 0,
+          ),
+        );
+        final jan = DateTime(2027);
+        expectOk(await withIncome.copyMonth(from: december, to: jan));
+        final f = (await withIncome.getMonth(jan)).figures;
+        expect(f.storedSalaryMinor, 111);
+        expect(f.salaryMinor, 500000);
+      },
+    );
+
+    test('the month stream updates when a date is received', () async {
+      final id = await income('Salary', amount: 500000, salary: true);
+      final seen = <int>[];
+      final sub = withIncome
+          .watchMonth(december)
+          .listen((v) => seen.add(v.figures.salaryMinor));
+      addTearDown(sub.cancel);
+      await pumpEventQueue();
+      final due = (await incomes.getDetail(id))!.dues.first;
+      expectOk(
+        await incomes.markReceived(
+          ReceiptInput(
+            scheduleId: due.id,
+            amountMinor: 530000,
+            receivedOn: DateTime(2026, 12, 25),
+          ),
+        ),
+      );
+      await pumpEventQueue();
+      expect(seen.last, 530000);
+    });
+  });
+
+  group('outlook', () {
+    test('lists the asked number of months from the first one', () async {
+      final outlook = await repo.getOutlook(december, 6);
+      expect(outlook.rows, hasLength(6));
+      expect(outlook.rows.first.month, december);
+      expect(outlook.rows.last.month, DateTime(2027, 5));
+    });
+
+    test(
+      'carries figures forward and counts each month\'s commitments',
+      () async {
+        await save(salary: 500000, savings: 50000);
+        await commitment('Gym', amount: 15000);
+        final outlook = await repo.getOutlook(december, 3);
+        final rows = outlook.rows;
+        expect(rows[0].summary.incomeMinor, 500000);
+        expect(rows[1].summary.incomeMinor, 500000);
+        expect(rows[2].summary.targetsMinor, 50000);
+        for (final row in rows) {
+          expect(row.summary.commitmentsMinor, 15000);
+          expect(row.summary.leftMinor, 500000 - 15000 - 50000);
+        }
+      },
+    );
+
+    test(
+      'a month with its own plan is not replaced by the carried one',
+      () async {
+        await save(salary: 500000);
+        expectOk(
+          await repo.saveFigures(
+            DateTime(2027, 1),
+            salaryMinor: 300000,
+            extraIncomeMinor: 0,
+            savingsTargetMinor: 0,
+            investmentTargetMinor: 0,
+          ),
+        );
+        final rows = (await repo.getOutlook(december, 3)).rows;
+        expect(rows[1].summary.incomeMinor, 300000);
+        expect(rows[2].summary.incomeMinor, 300000);
+      },
+    );
+
+    test('the stream emits and follows a change', () async {
+      final stream = repo.watchOutlook(december, 3);
+      expect((await stream.first).rows.first.summary.incomeMinor, 0);
+      await save(salary: 400000);
+      expect(
+        (await repo.watchOutlook(december, 3).first)
+            .rows
+            .first
+            .summary
+            .incomeMinor,
+        400000,
+      );
+    });
   });
 }

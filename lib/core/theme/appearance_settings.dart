@@ -33,6 +33,8 @@ class AppearanceSettings {
     this.mode = ThemeModeSetting.system,
     this.presetId = 'ocean',
     this.customSeedValue,
+    this.darkPresetId,
+    this.customDarkSeedValue,
     this.incomeColorValue,
     this.expenseColorValue,
     this.transferColorValue,
@@ -62,6 +64,10 @@ class AppearanceSettings {
       ),
       presetId: presetId is String ? presetId : 'ocean',
       customSeedValue: colorOrNull('customSeedValue'),
+      darkPresetId: json['darkPresetId'] is String
+          ? json['darkPresetId']! as String
+          : null,
+      customDarkSeedValue: colorOrNull('customDarkSeedValue'),
       incomeColorValue: colorOrNull('incomeColorValue'),
       expenseColorValue: colorOrNull('expenseColorValue'),
       transferColorValue: colorOrNull('transferColorValue'),
@@ -104,6 +110,17 @@ class AppearanceSettings {
   /// ARGB value of a user-chosen seed colour; overrides the preset when set.
   final int? customSeedValue;
 
+  /// A separate colour theme for dark mode. When [darkPresetId] is null, dark
+  /// mode uses the same colour as light mode.
+  final String? darkPresetId;
+
+  /// ARGB value of a user-chosen seed colour for dark mode; overrides
+  /// [darkPresetId] when set.
+  final int? customDarkSeedValue;
+
+  /// Whether dark mode has its own colour theme.
+  bool get hasDarkColour => darkPresetId != null;
+
   /// Optional overrides for semantic colours (ARGB values).
   final int? incomeColorValue;
   final int? expenseColorValue;
@@ -124,6 +141,10 @@ class AppearanceSettings {
     String? presetId,
     int? customSeedValue,
     bool clearCustomSeed = false,
+    String? darkPresetId,
+    bool clearDarkColour = false,
+    int? customDarkSeedValue,
+    bool clearCustomDarkSeed = false,
     int? incomeColorValue,
     int? expenseColorValue,
     int? transferColorValue,
@@ -142,6 +163,12 @@ class AppearanceSettings {
       customSeedValue: clearCustomSeed
           ? null
           : (customSeedValue ?? this.customSeedValue),
+      darkPresetId: clearDarkColour
+          ? null
+          : (darkPresetId ?? this.darkPresetId),
+      customDarkSeedValue: (clearDarkColour || clearCustomDarkSeed)
+          ? null
+          : (customDarkSeedValue ?? this.customDarkSeedValue),
       incomeColorValue: clearSemanticColors
           ? null
           : (incomeColorValue ?? this.incomeColorValue),
@@ -169,6 +196,8 @@ class AppearanceSettings {
     'mode': mode.name,
     'presetId': presetId,
     'customSeedValue': customSeedValue,
+    'darkPresetId': darkPresetId,
+    'customDarkSeedValue': customDarkSeedValue,
     'incomeColorValue': incomeColorValue,
     'expenseColorValue': expenseColorValue,
     'transferColorValue': transferColorValue,
@@ -187,6 +216,8 @@ class AppearanceSettings {
       other.mode == mode &&
       other.presetId == presetId &&
       other.customSeedValue == customSeedValue &&
+      other.darkPresetId == darkPresetId &&
+      other.customDarkSeedValue == customDarkSeedValue &&
       other.incomeColorValue == incomeColorValue &&
       other.expenseColorValue == expenseColorValue &&
       other.transferColorValue == transferColorValue &&
@@ -203,6 +234,8 @@ class AppearanceSettings {
     mode,
     presetId,
     customSeedValue,
+    darkPresetId,
+    customDarkSeedValue,
     incomeColorValue,
     expenseColorValue,
     transferColorValue,

@@ -1,5 +1,6 @@
 import 'package:finance_planner/core/dates/local_date.dart';
 import 'package:finance_planner/core/money/money.dart';
+import 'package:finance_planner/core/widgets/date_field.dart';
 import 'package:finance_planner/core/widgets/field_errors.dart';
 import 'package:finance_planner/features/documents/data/document_providers.dart';
 import 'package:finance_planner/features/documents/domain/document_models.dart';
@@ -130,6 +131,10 @@ class _DocumentEditorSheetState extends ConsumerState<DocumentEditorSheet> {
     final amountFormatters = [
       FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
     ];
+    final scheme = Theme.of(context).colorScheme;
+    final label = Theme.of(
+      context,
+    ).textTheme.labelLarge?.copyWith(color: scheme.onSurfaceVariant);
     return Padding(
       padding: EdgeInsets.only(
         left: 16,
@@ -145,9 +150,12 @@ class _DocumentEditorSheetState extends ConsumerState<DocumentEditorSheet> {
               'Edit document',
               style: Theme.of(context).textTheme.titleLarge,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 16),
+            Text('Type', style: label),
+            const SizedBox(height: 8),
             Wrap(
               spacing: 8,
+              runSpacing: 8,
               children: [
                 for (final kind in DocumentKind.values)
                   ChoiceChip(
@@ -157,47 +165,56 @@ class _DocumentEditorSheetState extends ConsumerState<DocumentEditorSheet> {
                   ),
               ],
             ),
+            const SizedBox(height: 20),
+            Text('Details', style: label),
+            const SizedBox(height: 8),
             TextField(
               controller: _merchant,
               decoration: const InputDecoration(labelText: 'Merchant'),
               textCapitalization: TextCapitalization.words,
             ),
+            const SizedBox(height: 12),
             TextField(
               controller: _number,
               decoration: const InputDecoration(labelText: 'Document number'),
             ),
-            const SizedBox(height: 8),
-            OutlinedButton.icon(
-              onPressed: _pickDate,
-              icon: const Icon(Icons.event_outlined),
-              label: Text(_date == null ? 'Set date' : formatShortDate(_date!)),
+            const SizedBox(height: 12),
+            DateField(
+              label: 'Document date',
+              value: _date,
+              placeholder: 'Not set',
+              icon: Icons.event_outlined,
+              onTap: _pickDate,
+              onClear: () => setState(() => _date = null),
             ),
+            const SizedBox(height: 20),
+            Text('Amounts in $_currency', style: label),
+            const SizedBox(height: 8),
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                for (final entry in [
+                for (final (index, entry) in [
                   ('Subtotal', _subtotal),
                   ('Tax', _tax),
                   ('Total', _total),
-                ])
+                ].indexed) ...[
+                  if (index > 0) const SizedBox(width: 12),
                   Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: TextField(
-                        controller: entry.$2,
-                        decoration: InputDecoration(
-                          labelText: '${entry.$1} ($_currency)',
-                        ),
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
-                        ),
-                        inputFormatters: amountFormatters,
-                        onChanged: (_) => setState(() => _amountsError = null),
+                    child: TextField(
+                      controller: entry.$2,
+                      decoration: InputDecoration(labelText: entry.$1),
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
                       ),
+                      inputFormatters: amountFormatters,
+                      onChanged: (_) => setState(() => _amountsError = null),
                     ),
                   ),
+                ],
               ],
             ),
             FieldErrorText(_amountsError),
+            const SizedBox(height: 12),
             TextField(
               controller: _notes,
               decoration: const InputDecoration(labelText: 'Notes'),
@@ -211,9 +228,9 @@ class _DocumentEditorSheetState extends ConsumerState<DocumentEditorSheet> {
                   style: TextStyle(color: Theme.of(context).colorScheme.error),
                 ),
               ),
-            const SizedBox(height: 12),
-            Align(
-              alignment: Alignment.centerRight,
+            const SizedBox(height: 20),
+            SizedBox(
+              width: double.infinity,
               child: FilledButton(
                 onPressed: _busy ? null : _save,
                 child: const Text('Save'),

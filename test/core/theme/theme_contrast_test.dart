@@ -10,6 +10,11 @@ void main() {
   final settingsToCheck = <String, AppearanceSettings>{
     for (final preset in themePresets)
       preset.id: AppearanceSettings(presetId: preset.id),
+    for (final preset in themePresets)
+      'dark ${preset.id}': AppearanceSettings(
+        presetId: 'ocean',
+        darkPresetId: preset.id,
+      ),
     'custom yellow': const AppearanceSettings(customSeedValue: 0xFFFFEB3B),
     'custom black': const AppearanceSettings(customSeedValue: 0xFF000000),
     'custom white': const AppearanceSettings(customSeedValue: 0xFFFFFFFF),
@@ -85,5 +90,27 @@ void main() {
       AppTheme.colorScheme(settings, Brightness.dark),
       AppTheme.colorScheme(settings, Brightness.dark),
     );
+  });
+
+  test('dark mode uses its own colour only when one is set', () {
+    const shared = AppearanceSettings(presetId: 'forest');
+    expect(
+      AppTheme.seedFor(shared, Brightness.dark),
+      AppTheme.seedFor(shared, Brightness.light),
+    );
+    const split = AppearanceSettings(presetId: 'forest', darkPresetId: 'rose');
+    expect(AppTheme.seedFor(split), presetById('forest').seed);
+    expect(AppTheme.seedFor(split, Brightness.dark), presetById('rose').seed);
+    const custom = AppearanceSettings(
+      darkPresetId: 'rose',
+      customDarkSeedValue: 0xFF336699,
+    );
+    expect(AppTheme.seedFor(custom, Brightness.dark), const Color(0xFF336699));
+    expect(AppTheme.seedFor(custom), presetById('ocean').seed);
+  });
+
+  test('preset ids are unique', () {
+    final ids = [for (final p in themePresets) p.id];
+    expect(ids.toSet(), hasLength(ids.length));
   });
 }

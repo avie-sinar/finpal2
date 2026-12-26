@@ -8,6 +8,7 @@ import 'package:finance_planner/features/budgets/data/budget_repository.dart';
 import 'package:finance_planner/features/commitments/data/commitment_providers.dart';
 import 'package:finance_planner/features/commitments/data/commitment_repository.dart';
 import 'package:finance_planner/features/foundation/data/profile_repository.dart';
+import 'package:finance_planner/features/income/data/income_repository.dart';
 import 'package:finance_planner/features/planner/domain/plan_calculator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -40,20 +41,37 @@ class PlanMonthView {
   final PlanVsActual comparison;
 }
 
+/// The next few months side by side.
+class PlanOutlook {
+  const PlanOutlook({required this.currencyCode, required this.rows});
+
+  final String currencyCode;
+  final List<PlanOutlookRow> rows;
+}
+
 /// The planned figures of a month (`monthly_plans` and `planned_expenses`).
 /// Actuals are never stored; they come from transactions.
 class PlanRepository {
-  PlanRepository(this._db, this._profiles, this._commitments);
+  PlanRepository(
+    this._db,
+    this._profiles,
+    this._commitments, {
+    IncomeRepository? incomes,
+  }) : _incomes = incomes;
 
   final AppDatabase _db;
   final ProfileRepository _profiles;
   final CommitmentRepository _commitments;
 
+  /// When given, a month's expected recurring income replaces the typed
+  /// salary and extra income of that month.
+  final IncomeRepository? _incomes;
+
   // ---------------------------------------------------------------- reading
 
   Stream<PlanMonthView> watchMonth(DateTime month) => _db
       .customSelect(
-        'SELECT 1',
+        'SELECT 1 AS plan_month',
         readsFrom: {
           _db.monthlyPlans,
           _db.plannedExpenses,
@@ -61,10 +79,48 @@ class PlanRepository {
           _db.commitments,
           _db.commitmentSchedules,
           _db.commitmentPayments,
+          _db.recurringIncomes,
+          _db.incomeSchedules,
         },
       )
       .watch()
       .asyncMap((_) => getMonth(month));
+
+  /// [months] months starting at [from], each worked out the way the
+  /// Planner works out a single month. Actuals are not part of it.
+  Stream<PlanOutlook> watchOutlook(DateTime from, int months) => _db
+      .customSelect(
+        'SELECT 1 AS plan_outlook',
+        readsFrom: {
+          _db.monthlyPlans,
+          _db.plannedExpenses,
+          _db.commitments,
+          _db.commitmentSchedules,
+          _db.commitmentPayments,
+          _db.recurringIncomes,
+          _db.incomeSchedules,
+        },
+      )
+      .watch()
+      .asyncMap((_) => getOutlook(from, months));
+
+  Future<PlanOutlook> getOutlook(DateTime from, int months) async {
+    final first = firstOfMonth(from);
+    final currency = await _profiles.defaultCurrency();
+    final rows = <PlanOutlookRow>[];
+    for (var i = 0; i < months; i++) {
+      final month = DateTime(first.year, first.month + i);
+      final figures = await _figures(month);
+      final commitments = await _commitments.plannedForMonth(month);
+      rows.add(
+        PlanOutlookRow(
+          month: month,
+          summary: summarisePlan(figures: figures, commitments: commitments),
+        ),
+      );
+    }
+    return PlanOutlook(currencyCode: currency, rows: rows);
+  }
 
   Future<PlanMonthView> getMonth(DateTime month) async {
     final first = firstOfMonth(month);
@@ -92,7 +148,34 @@ class PlanRepository {
     );
   }
 
+  /// The figures shown for [month]: what is stored (or carried), with salary
+  /// and extra income taken from the month's recurring income when there is
+  /// any. Skipping or changing a due date there is how one month differs.
   Future<PlanFigures> _figures(DateTime month) async {
+    final stored = await _storedFigures(month);
+    final incomes = _incomes;
+    if (incomes == null) return stored;
+    final planned = await incomes.plannedForMonth(month);
+    final salaryAuto = planned.salaryMinor > 0;
+    final extraAuto = planned.extraMinor > 0;
+    if (!salaryAuto && !extraAuto) return stored;
+    return PlanFigures(
+      salaryMinor: salaryAuto ? planned.salaryMinor : stored.salaryMinor,
+      extraIncomeMinor: extraAuto
+          ? planned.extraMinor
+          : stored.extraIncomeMinor,
+      savingsTargetMinor: stored.savingsTargetMinor,
+      investmentTargetMinor: stored.investmentTargetMinor,
+      items: stored.items,
+      carriedFrom: stored.carriedFrom,
+      salaryFromIncome: salaryAuto,
+      extraFromIncome: extraAuto,
+      storedSalaryMinor: stored.salaryMinor,
+      storedExtraMinor: stored.extraIncomeMinor,
+    );
+  }
+
+  Future<PlanFigures> _storedFigures(DateTime month) async {
     final plan = await _db
         .customSelect(
           'SELECT id, salary_minor, extra_income_minor, savings_target_minor, '
@@ -101,7 +184,7 @@ class PlanRepository {
           variables: [Variable.withString(BudgetRepository.monthKey(month))],
         )
         .getSingleOrNull();
-    if (plan == null) return const PlanFigures();
+    if (plan == null) return _carriedFigures(month);
     final items = await _db
         .customSelect(
           'SELECT id, name, amount_minor, category_id FROM planned_expenses '
@@ -123,6 +206,34 @@ class PlanRepository {
             categoryId: row.readNullable<String>('category_id'),
           ),
       ],
+    );
+  }
+
+  /// A month with no plan starts from the latest earlier month that has
+  /// figures, so salary and targets do not have to be typed again each month.
+  /// Planned expenses are not carried. Nothing is written.
+  Future<PlanFigures> _carriedFigures(DateTime month) async {
+    final row = await _db
+        .customSelect(
+          'SELECT month, salary_minor, extra_income_minor, '
+          'savings_target_minor, investment_target_minor FROM monthly_plans '
+          'WHERE month < ? AND deleted_at IS NULL AND (salary_minor > 0 '
+          'OR extra_income_minor > 0 OR savings_target_minor > 0 '
+          'OR investment_target_minor > 0) ORDER BY month DESC LIMIT 1',
+          variables: [Variable.withString(BudgetRepository.monthKey(month))],
+        )
+        .getSingleOrNull();
+    if (row == null) return const PlanFigures();
+    final key = row.read<String>('month');
+    return PlanFigures(
+      salaryMinor: row.read<int>('salary_minor'),
+      extraIncomeMinor: row.read<int>('extra_income_minor'),
+      savingsTargetMinor: row.read<int>('savings_target_minor'),
+      investmentTargetMinor: row.read<int>('investment_target_minor'),
+      carriedFrom: DateTime(
+        int.parse(key.substring(0, 4)),
+        int.parse(key.substring(5, 7)),
+      ),
     );
   }
 
@@ -270,7 +381,7 @@ class PlanRepository {
     if (target != null) {
       return const Result.err(ConflictFailure('That month already has a plan'));
     }
-    final source = await _figures(firstOfMonth(from));
+    final source = await _storedFigures(firstOfMonth(from));
     final saved = await saveFigures(
       to,
       salaryMinor: source.salaryMinor,
@@ -311,9 +422,20 @@ class PlanRepository {
         .getSingleOrNull();
     if (row != null) return row.read<String>('id');
     final id = newId();
+    // The month keeps showing what it was carrying when it gets its own row.
+    final start = await _carriedFigures(month);
     await _db
         .into(_db.monthlyPlans)
-        .insert(MonthlyPlansCompanion.insert(id: Value(id), month: key));
+        .insert(
+          MonthlyPlansCompanion.insert(
+            id: Value(id),
+            month: key,
+            salaryMinor: Value(start.salaryMinor),
+            extraIncomeMinor: Value(start.extraIncomeMinor),
+            savingsTargetMinor: Value(start.savingsTargetMinor),
+            investmentTargetMinor: Value(start.investmentTargetMinor),
+          ),
+        );
     return id;
   }
 }
@@ -323,6 +445,7 @@ final planRepositoryProvider = Provider<PlanRepository>(
     ref.watch(appDatabaseProvider),
     ref.watch(profileRepositoryProvider),
     ref.watch(commitmentRepositoryProvider),
+    incomes: ref.watch(incomeRepositoryProvider),
   ),
 );
 
@@ -334,7 +457,42 @@ class PlanMonthNotifier extends Notifier<DateTime> {
   void previous() => state = DateTime(state.year, state.month - 1);
 
   void next() => state = DateTime(state.year, state.month + 1);
+
+  void jumpTo(DateTime month) => state = firstOfMonth(month);
 }
+
+/// Whether the Planner shows one month or the outlook table.
+enum PlannerMode { month, outlook }
+
+class PlannerModeNotifier extends Notifier<PlannerMode> {
+  @override
+  PlannerMode build() => PlannerMode.month;
+
+  void show(PlannerMode mode) => state = mode;
+}
+
+final plannerModeProvider = NotifierProvider<PlannerModeNotifier, PlannerMode>(
+  PlannerModeNotifier.new,
+);
+
+/// How many months the outlook covers: 3, 6 or 12.
+class OutlookMonthsNotifier extends Notifier<int> {
+  @override
+  int build() => 6;
+
+  void set(int months) => state = months;
+}
+
+final outlookMonthsProvider = NotifierProvider<OutlookMonthsNotifier, int>(
+  OutlookMonthsNotifier.new,
+);
+
+final planOutlookProvider = StreamProvider<PlanOutlook>((ref) {
+  final months = ref.watch(outlookMonthsProvider);
+  return ref
+      .watch(planRepositoryProvider)
+      .watchOutlook(firstOfMonth(DateTime.now()), months);
+});
 
 final planMonthProvider = NotifierProvider<PlanMonthNotifier, DateTime>(
   PlanMonthNotifier.new,

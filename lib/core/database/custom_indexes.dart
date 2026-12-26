@@ -10,6 +10,11 @@ const List<String> customIndexStatements = [
       'WHERE deleted_at IS NULL',
   'CREATE UNIQUE INDEX uq_commitment_payments_transaction '
       'ON commitment_payments (transaction_id) WHERE deleted_at IS NULL',
+  'CREATE UNIQUE INDEX uq_income_schedules_due '
+      'ON income_schedules (income_id, due_date) WHERE deleted_at IS NULL',
+  'CREATE UNIQUE INDEX uq_income_schedules_transaction '
+      'ON income_schedules (transaction_id) '
+      'WHERE transaction_id IS NOT NULL AND deleted_at IS NULL',
   'CREATE UNIQUE INDEX uq_budget_categories_pair '
       'ON budget_categories (budget_id, category_id) WHERE deleted_at IS NULL',
   'CREATE UNIQUE INDEX uq_monthly_plans_month '
@@ -32,5 +37,6 @@ const List<String> customIndexStatements = [
   'CREATE INDEX idx_documents_hash ON documents (content_hash)',
   'CREATE INDEX idx_commitment_schedules_due '
       'ON commitment_schedules (due_date)',
+  'CREATE INDEX idx_income_schedules_due ON income_schedules (due_date)',
   'CREATE INDEX idx_change_log_unsynced ON change_log (synced_at, created_at)',
 ];

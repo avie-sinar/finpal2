@@ -104,4 +104,25 @@ void main() {
       expect(result.incomeVarianceMinor, 0);
     });
   });
+
+  group('totalOutlook', () {
+    test('adds every column and keeps negative months negative', () {
+      PlanOutlookRow row(int month, int salary, int due) => PlanOutlookRow(
+        month: DateTime(2026, month),
+        summary: summarisePlan(
+          figures: PlanFigures(salaryMinor: salary, savingsTargetMinor: 1000),
+          commitments: [_due(due)],
+        ),
+      );
+      final total = totalOutlook([row(1, 10000, 2000), row(2, 3000, 5000)]);
+      expect(total.incomeMinor, 13000);
+      expect(total.commitmentsMinor, 7000);
+      expect(total.targetsMinor, 2000);
+      expect(total.leftMinor, (10000 - 2000 - 1000) + (3000 - 5000 - 1000));
+    });
+
+    test('is all zero for no rows', () {
+      expect(totalOutlook(const []).leftMinor, 0);
+    });
+  });
 }

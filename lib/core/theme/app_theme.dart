@@ -8,7 +8,18 @@ import 'package:material_ui/material_ui.dart';
 class AppTheme {
   const AppTheme._();
 
-  static Color seedFor(AppearanceSettings settings) {
+  /// The seed colour for [brightness]: dark mode uses its own colour when one
+  /// is set, otherwise the same colour as light mode.
+  static Color seedFor(
+    AppearanceSettings settings, [
+    Brightness brightness = Brightness.light,
+  ]) {
+    if (brightness == Brightness.dark && settings.hasDarkColour) {
+      final custom = settings.customDarkSeedValue;
+      return custom != null
+          ? Color(custom)
+          : presetById(settings.darkPresetId!).seed;
+    }
     final custom = settings.customSeedValue;
     return custom != null ? Color(custom) : presetById(settings.presetId).seed;
   }
@@ -26,7 +37,7 @@ class AppTheme {
     Brightness brightness,
   ) {
     return ColorScheme.fromSeed(
-      seedColor: seedFor(settings),
+      seedColor: seedFor(settings, brightness),
       brightness: brightness,
     );
   }

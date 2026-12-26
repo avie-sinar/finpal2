@@ -2,6 +2,7 @@ import 'package:finance_planner/core/dates/local_date.dart';
 import 'package:finance_planner/features/accounts/data/account_repository.dart';
 import 'package:finance_planner/features/categories/data/category_repository.dart';
 import 'package:finance_planner/features/categories/domain/category.dart';
+import 'package:finance_planner/features/categories/presentation/category_field.dart';
 import 'package:finance_planner/features/transactions/data/transaction_providers.dart';
 import 'package:finance_planner/features/transactions/domain/ledger_transaction.dart';
 import 'package:finance_planner/features/transactions/domain/transaction_filter.dart';
@@ -150,21 +151,10 @@ class _TransactionFilterSheetState
             ],
           ),
           const SizedBox(height: 16),
-          DropdownButtonFormField<String?>(
-            key: ValueKey('filter-category-${_draft.categoryId}'),
-            initialValue: _draft.categoryId,
-            decoration: const InputDecoration(labelText: 'Category'),
-            items: [
-              const DropdownMenuItem<String?>(
-                value: null,
-                child: Text('Any category'),
-              ),
-              for (final category in categories)
-                DropdownMenuItem<String?>(
-                  value: category.id,
-                  child: Text(category.name),
-                ),
-            ],
+          CategoryField(
+            categories: categories,
+            value: _draft.categoryId,
+            emptyLabel: 'Any category',
             onChanged: (value) => setState(() {
               _draft = value == null
                   ? _draft.copyWith(clearCategory: true)

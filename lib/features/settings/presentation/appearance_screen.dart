@@ -6,6 +6,7 @@ import 'package:finance_planner/core/theme/appearance_settings.dart';
 import 'package:finance_planner/core/theme/contrast.dart';
 import 'package:finance_planner/core/theme/theme_presets.dart';
 import 'package:finance_planner/core/widgets/app_card.dart';
+import 'package:finance_planner/core/widgets/colour_picker.dart';
 import 'package:finance_planner/core/widgets/feedback.dart';
 import 'package:finance_planner/core/widgets/menu_group.dart';
 import 'package:finance_planner/core/widgets/money_text.dart';
@@ -24,6 +25,50 @@ class _AppearanceScreenState extends ConsumerState<AppearanceScreen> {
   late AppearanceSettings _draft;
   late final TextEditingController _hexController;
   String? _hexError;
+
+  /// Which mode's colour theme the Colour theme card is editing; only
+  /// meaningful while dark mode has its own colour.
+  bool _editingDark = false;
+
+  bool get _dark => _editingDark && _draft.hasDarkColour;
+  String get _presetId => _dark ? _draft.darkPresetId! : _draft.presetId;
+  int? get _customSeed =>
+      _dark ? _draft.customDarkSeedValue : _draft.customSeedValue;
+  String get _hexText => _customSeed == null ? '' : toHexColor(_customSeed!);
+
+  AppearanceSettings _withPreset(String id) => _dark
+      ? _draft.copyWith(darkPresetId: id, clearCustomDarkSeed: true)
+      : _draft.copyWith(presetId: id, clearCustomSeed: true);
+
+  AppearanceSettings _withCustom(int value) => _dark
+      ? _draft.copyWith(customDarkSeedValue: value)
+      : _draft.copyWith(customSeedValue: value);
+
+  AppearanceSettings _withoutCustom() => _dark
+      ? _draft.copyWith(clearCustomDarkSeed: true)
+      : _draft.copyWith(clearCustomSeed: true);
+
+  void _setSeparateDark(bool on) {
+    setState(() {
+      _hexError = null;
+      _editingDark = on;
+      _draft = on
+          ? _draft.copyWith(
+              darkPresetId: _draft.presetId,
+              customDarkSeedValue: _draft.customSeedValue,
+            )
+          : _draft.copyWith(clearDarkColour: true);
+      _hexController.text = _hexText;
+    });
+  }
+
+  void _editMode({required bool dark}) {
+    setState(() {
+      _hexError = null;
+      _editingDark = dark;
+      _hexController.text = _hexText;
+    });
+  }
 
   @override
   void initState() {
@@ -56,7 +101,7 @@ class _AppearanceScreenState extends ConsumerState<AppearanceScreen> {
   void _onHexChanged(String value) {
     if (value.trim().isEmpty) {
       setState(() => _hexError = null);
-      _update(_draft.copyWith(clearCustomSeed: true));
+      _update(_withoutCustom());
       return;
     }
     final parsed = parseHexColor(value);
@@ -65,10 +110,28 @@ class _AppearanceScreenState extends ConsumerState<AppearanceScreen> {
       return;
     }
     setState(() => _hexError = null);
-    _update(_draft.copyWith(customSeedValue: parsed));
+    _update(_withCustom(parsed));
+  }
+
+  Future<void> _pickColour() async {
+    final current = _customSeed ?? presetById(_presetId).seed.toARGB32();
+    final picked = await showColourPicker(
+      context,
+      initial: current,
+      title: _dark ? 'Custom dark accent colour' : 'Custom accent colour',
+    );
+    if (picked == null || !mounted) return;
+    _hexController.text = toHexColor(picked);
+    setState(() => _hexError = null);
+    _update(_withCustom(picked));
   }
 
   Brightness _previewBrightness(BuildContext context) {
+    // While light and dark have their own colours, preview the one being
+    // edited, whatever the mode setting says.
+    if (_draft.hasDarkColour) {
+      return _editingDark ? Brightness.dark : Brightness.light;
+    }
     return switch (_draft.mode) {
       ThemeModeSetting.light => Brightness.light,
       ThemeModeSetting.dark => Brightness.dark,
@@ -88,6 +151,7 @@ class _AppearanceScreenState extends ConsumerState<AppearanceScreen> {
               _hexController.clear();
               setState(() {
                 _hexError = null;
+                _editingDark = false;
                 _draft = const AppearanceSettings();
               });
             },
@@ -140,6 +204,39 @@ class _AppearanceScreenState extends ConsumerState<AppearanceScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Different colour for dark mode'),
+                  subtitle: const Text(
+                    'Pick one colour theme for light and another for dark',
+                  ),
+                  value: _draft.hasDarkColour,
+                  onChanged: _setSeparateDark,
+                ),
+                if (_draft.hasDarkColour) ...[
+                  const SizedBox(height: 4),
+                  SizedBox(
+                    width: double.infinity,
+                    child: SegmentedButton<bool>(
+                      segments: const [
+                        ButtonSegment(
+                          value: false,
+                          label: Text('Light colour'),
+                          icon: Icon(Icons.light_mode_outlined),
+                        ),
+                        ButtonSegment(
+                          value: true,
+                          label: Text('Dark colour'),
+                          icon: Icon(Icons.dark_mode_outlined),
+                        ),
+                      ],
+                      selected: {_editingDark},
+                      showSelectedIcon: false,
+                      onSelectionChanged: (s) => _editMode(dark: s.first),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 12),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
@@ -148,18 +245,11 @@ class _AppearanceScreenState extends ConsumerState<AppearanceScreen> {
                       ChoiceChip(
                         avatar: CircleAvatar(backgroundColor: preset.seed),
                         label: Text(preset.name),
-                        selected:
-                            _draft.customSeedValue == null &&
-                            _draft.presetId == preset.id,
+                        selected: _customSeed == null && _presetId == preset.id,
                         onSelected: (_) {
                           _hexController.clear();
                           setState(() => _hexError = null);
-                          _update(
-                            _draft.copyWith(
-                              presetId: preset.id,
-                              clearCustomSeed: true,
-                            ),
-                          );
+                          _update(_withPreset(preset.id));
                         },
                       ),
                   ],
@@ -168,11 +258,27 @@ class _AppearanceScreenState extends ConsumerState<AppearanceScreen> {
                 TextField(
                   controller: _hexController,
                   decoration: InputDecoration(
-                    labelText: 'Custom accent colour (optional)',
+                    labelText: _dark
+                        ? 'Custom dark accent colour (optional)'
+                        : 'Custom accent colour (optional)',
                     hintText: '#1B8A5A',
                     errorText: _hexError,
+                    suffixIcon: IconButton(
+                      icon: const Icon(Icons.colorize_outlined),
+                      tooltip: 'Pick a colour',
+                      onPressed: _pickColour,
+                    ),
                   ),
                   onChanged: _onHexChanged,
+                ),
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: _pickColour,
+                    icon: const Icon(Icons.palette_outlined),
+                    label: const Text('Pick a colour'),
+                  ),
                 ),
               ],
             ),

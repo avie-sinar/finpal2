@@ -26,13 +26,33 @@ class PlanFigures {
     this.savingsTargetMinor = 0,
     this.investmentTargetMinor = 0,
     this.items = const [],
-  });
+    this.carriedFrom,
+    this.salaryFromIncome = false,
+    this.extraFromIncome = false,
+    int? storedSalaryMinor,
+    int? storedExtraMinor,
+  }) : storedSalaryMinor = storedSalaryMinor ?? salaryMinor,
+       storedExtraMinor = storedExtraMinor ?? extraIncomeMinor;
 
   final int salaryMinor;
   final int extraIncomeMinor;
   final int savingsTargetMinor;
   final int investmentTargetMinor;
   final List<PlannedItem> items;
+
+  /// Set when the month has no plan of its own yet and the four figures are
+  /// those of this earlier month. Nothing is stored until the month is edited.
+  final DateTime? carriedFrom;
+
+  /// True when [salaryMinor] / [extraIncomeMinor] are the month's expected
+  /// recurring income instead of a typed figure.
+  final bool salaryFromIncome;
+  final bool extraFromIncome;
+
+  /// What is stored for the month, whatever recurring income says. Saving the
+  /// figures keeps these, so a recurring income never overwrites them.
+  final int storedSalaryMinor;
+  final int storedExtraMinor;
 }
 
 /// A commitment's unpaid due date falling in the month.
@@ -142,5 +162,40 @@ PlanVsActual comparePlan({
   return PlanVsActual(
     incomeVarianceMinor: actualIncomeMinor - summary.incomeMinor,
     spendingVarianceMinor: plannedSpending - actualSpentMinor,
+  );
+}
+
+/// One month of the outlook: its summary as the Planner would show it.
+class PlanOutlookRow {
+  const PlanOutlookRow({required this.month, required this.summary});
+
+  final DateTime month;
+  final PlanSummary summary;
+}
+
+/// The sum of [rows], for the total line under the outlook table.
+PlanSummary totalOutlook(List<PlanOutlookRow> rows) {
+  var income = 0;
+  var commitments = 0;
+  var planned = 0;
+  var targets = 0;
+  var left = 0;
+  var excluded = 0;
+  for (final row in rows) {
+    final s = row.summary;
+    income += s.incomeMinor;
+    commitments += s.commitmentsMinor;
+    planned += s.plannedMinor;
+    targets += s.targetsMinor;
+    left += s.leftMinor;
+    excluded += s.excludedCommitments;
+  }
+  return PlanSummary(
+    incomeMinor: income,
+    commitmentsMinor: commitments,
+    plannedMinor: planned,
+    targetsMinor: targets,
+    leftMinor: left,
+    excludedCommitments: excluded,
   );
 }

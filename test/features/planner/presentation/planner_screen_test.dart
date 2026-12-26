@@ -145,4 +145,52 @@ void main() {
     expect(find.text('Salary (MYR)'), findsOneWidget);
     expect(find.widgetWithText(TextField, '5000.00'), findsOneWidget);
   });
+
+  testWidgets('the Outlook tab shows the months, a total and opens one', (
+    tester,
+  ) async {
+    PlanOutlookRow row(DateTime month, int salary, int target) =>
+        PlanOutlookRow(
+          month: month,
+          summary: summarisePlan(
+            figures: PlanFigures(
+              salaryMinor: salary,
+              savingsTargetMinor: target,
+            ),
+            commitments: const [],
+          ),
+        );
+    final outlook = PlanOutlook(
+      currencyCode: 'MYR',
+      rows: [
+        row(DateTime(2026, 12), 500000, 0),
+        row(DateTime(2027, 1), 100000, 150000),
+      ],
+    );
+    tester.view.physicalSize = const Size(800, 3200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          planMonthViewProvider.overrideWith((ref) => Stream.value(_view())),
+          planOutlookProvider.overrideWith((ref) => Stream.value(outlook)),
+        ],
+        child: MaterialApp(theme: _theme, home: const PlannerScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Outlook'));
+    await tester.pumpAndSettle();
+    expect(find.text('Dec 26'), findsOneWidget);
+    expect(find.text('Jan 27'), findsOneWidget);
+    expect(find.text('Total'), findsOneWidget);
+    expect(find.text('5,000.00'), findsWidgets);
+    expect(find.text('-500.00'), findsWidgets);
+
+    await tester.tap(find.text('Jan 27'));
+    await tester.pumpAndSettle();
+    expect(find.text('Left to spend'), findsOneWidget);
+  });
 }
