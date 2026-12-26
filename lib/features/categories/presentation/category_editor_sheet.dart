@@ -114,10 +114,10 @@ class _CategoryEditorSheetState extends ConsumerState<CategoryEditorSheet> {
     if (!mounted) return;
     result.when(
       ok: (_) => Navigator.of(context).pop(),
-      err: (failure) => setState(() {
-        _busy = false;
-        _error = failure.message;
-      }),
+      err: (failure) {
+        setState(() => _busy = false);
+        showMessage(context, failure.message, kind: MessageKind.error);
+      },
     );
   }
 

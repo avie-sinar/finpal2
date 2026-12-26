@@ -49,7 +49,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
       err: (failure) {
         // The row was swiped away but not deleted; reload the list.
         ref.invalidate(transactionListProvider);
-        showMessage(context, failure.message);
+        showMessage(context, failure.message, kind: MessageKind.error);
       },
     );
   }

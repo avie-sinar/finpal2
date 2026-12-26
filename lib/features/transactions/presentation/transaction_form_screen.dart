@@ -452,7 +452,8 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
           onAction: () => repository.restore(id),
         );
       },
-      err: (failure) => setState(() => _error = failure.message),
+      err: (failure) =>
+          showMessage(context, failure.message, kind: MessageKind.error),
     );
   }
 

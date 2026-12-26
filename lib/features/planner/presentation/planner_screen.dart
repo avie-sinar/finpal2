@@ -126,7 +126,9 @@ class PlannerScreen extends ConsumerWidget {
                   );
               if (!context.mounted) return;
               final text = failureText(result);
-              if (text != null) showMessage(context, text);
+              if (text != null) {
+                showMessage(context, text, kind: MessageKind.error);
+              }
             },
           ),
         ),

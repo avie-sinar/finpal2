@@ -55,8 +55,11 @@ class _IncomeDetailScreenState extends ConsumerState<IncomeDetailScreen> {
           onAction: () => repository.restore(widget.incomeId),
         );
       },
-      err: (failure) =>
-          showMessage(context, 'Could not delete: ${failure.message}'),
+      err: (failure) => showMessage(
+        context,
+        'Could not delete: ${failure.message}',
+        kind: MessageKind.error,
+      ),
     );
   }
 
@@ -71,7 +74,7 @@ class _IncomeDetailScreenState extends ConsumerState<IncomeDetailScreen> {
   void _report(Result<Object?> result) {
     if (!mounted) return;
     final text = failureText(result);
-    if (text != null) showMessage(context, text);
+    if (text != null) showMessage(context, text, kind: MessageKind.error);
   }
 
   Future<void> _openRow(

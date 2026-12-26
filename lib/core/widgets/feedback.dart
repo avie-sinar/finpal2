@@ -104,6 +104,7 @@ class MessageSender {
         SnackBar(
           // A message with an action stays on screen unless told otherwise.
           persist: false,
+          dismissDirection: DismissDirection.horizontal,
           content: Row(
             children: [
               Icon(icon, size: 20, color: color),
@@ -256,37 +257,42 @@ class _MessageCard extends StatelessWidget {
           child: child,
         ),
       ),
-      child: Material(
-        color: scheme.inverseSurface,
-        elevation: 6,
-        shadowColor: scheme.shadow,
-        borderRadius: BorderRadius.circular(16),
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(16, 4, label == null ? 16 : 4, 4),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 44),
-            child: Row(
-              children: [
-                Icon(icon, size: 20, color: color),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    message.text,
-                    style: TextStyle(color: scheme.onInverseSurface),
-                  ),
-                ),
-                if (label != null)
-                  TextButton(
-                    style: TextButton.styleFrom(
-                      foregroundColor: scheme.inversePrimary,
+      child: Dismissible(
+        key: ValueKey(message),
+        direction: DismissDirection.horizontal,
+        onDismissed: (_) => onClose(),
+        child: Material(
+          color: scheme.inverseSurface,
+          elevation: 6,
+          shadowColor: scheme.shadow,
+          borderRadius: BorderRadius.circular(16),
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(16, 4, label == null ? 16 : 4, 4),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 44),
+              child: Row(
+                children: [
+                  Icon(icon, size: 20, color: color),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      message.text,
+                      style: TextStyle(color: scheme.onInverseSurface),
                     ),
-                    onPressed: () {
-                      onClose();
-                      message.onAction?.call();
-                    },
-                    child: Text(label),
                   ),
-              ],
+                  if (label != null)
+                    TextButton(
+                      style: TextButton.styleFrom(
+                        foregroundColor: scheme.inversePrimary,
+                      ),
+                      onPressed: () {
+                        onClose();
+                        message.onAction?.call();
+                      },
+                      child: Text(label),
+                    ),
+                ],
+              ),
             ),
           ),
         ),

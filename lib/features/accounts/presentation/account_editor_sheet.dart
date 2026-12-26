@@ -113,7 +113,8 @@ class _AccountEditorSheetState extends ConsumerState<AccountEditorSheet> {
     if (!mounted) return;
     result.when(
       ok: (_) => Navigator.of(context).pop(),
-      err: (failure) => setState(() => _error = failure.message),
+      err: (failure) =>
+          showMessage(context, failure.message, kind: MessageKind.error),
     );
   }
 
@@ -125,7 +126,8 @@ class _AccountEditorSheetState extends ConsumerState<AccountEditorSheet> {
     if (!mounted) return;
     result.when(
       ok: (_) => Navigator.of(context).pop(),
-      err: (failure) => setState(() => _error = failure.message),
+      err: (failure) =>
+          showMessage(context, failure.message, kind: MessageKind.error),
     );
   }
 

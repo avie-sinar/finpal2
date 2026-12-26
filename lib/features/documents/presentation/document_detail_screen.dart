@@ -42,7 +42,11 @@ class DocumentDetailScreen extends ConsumerWidget {
           onAction: () => repository.restore(documentId),
         );
       },
-      err: (failure) => showMessage(context, 'Could not delete the document.'),
+      err: (failure) => showMessage(
+        context,
+        'Could not delete the document.',
+        kind: MessageKind.error,
+      ),
     );
   }
 
@@ -70,7 +74,11 @@ class DocumentDetailScreen extends ConsumerWidget {
       }
     } on Object {
       if (context.mounted) {
-        showMessage(context, 'Could not share the document.');
+        showMessage(
+          context,
+          'Could not share the document.',
+          kind: MessageKind.error,
+        );
       }
     } finally {
       await exporter.cleanUp(files);

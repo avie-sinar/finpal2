@@ -59,8 +59,11 @@ class _CommitmentDetailScreenState
           onAction: () => repository.restore(widget.commitmentId),
         );
       },
-      err: (failure) =>
-          showMessage(context, 'Could not delete: ${failure.message}'),
+      err: (failure) => showMessage(
+        context,
+        'Could not delete: ${failure.message}',
+        kind: MessageKind.error,
+      ),
     );
   }
 
@@ -70,7 +73,7 @@ class _CommitmentDetailScreenState
         .setActive(widget.commitmentId, active: active);
     if (!mounted) return;
     final text = failureText(result);
-    if (text != null) showMessage(context, text);
+    if (text != null) showMessage(context, text, kind: MessageKind.error);
   }
 
   Future<void> _openRow(
@@ -178,7 +181,7 @@ class _CommitmentDetailScreenState
   void _report(Result<Object?> result) {
     if (!mounted) return;
     final text = failureText(result);
-    if (text != null) showMessage(context, text);
+    if (text != null) showMessage(context, text, kind: MessageKind.error);
   }
 
   Future<void> _undo(BuildContext sheetContext, PaymentItem payment) async {

@@ -61,7 +61,11 @@ class _ScanReceiptScreenState extends ConsumerState<ScanReceiptScreen> {
       }
     } on Object {
       if (mounted) {
-        showMessage(context, 'The image could not be read. Please try again.');
+        showMessage(
+          context,
+          'The image could not be read. Please try again.',
+          kind: MessageKind.error,
+        );
       }
     } finally {
       if (mounted) setState(() => _busy = false);

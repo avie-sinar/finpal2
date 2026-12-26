@@ -87,7 +87,7 @@ class BackupScreen extends ConsumerWidget {
     if (!context.mounted) return;
     switch (result) {
       case Err(:final failure):
-        showMessage(context, failure.message);
+        showMessage(context, failure.message, kind: MessageKind.error);
       case Ok(:final value):
         try {
           await ref.read(fileSharerProvider).shareFiles([
@@ -120,7 +120,7 @@ class BackupScreen extends ConsumerWidget {
     if (!context.mounted) return;
     switch (result) {
       case Err(:final failure):
-        showMessage(context, failure.message);
+        showMessage(context, failure.message, kind: MessageKind.error);
       case Ok(:final value):
         await _confirmAndSchedule(context, ref, value);
     }
@@ -178,7 +178,7 @@ class BackupScreen extends ConsumerWidget {
     ref.invalidate(backupStatusProvider);
     if (!context.mounted) return;
     if (result case Err(:final failure)) {
-      showMessage(context, failure.message);
+      showMessage(context, failure.message, kind: MessageKind.error);
       return;
     }
     await _restartDialog(context, ref);

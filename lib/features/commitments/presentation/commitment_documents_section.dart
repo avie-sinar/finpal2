@@ -43,7 +43,7 @@ class CommitmentDocumentsSection extends ConsumerWidget {
         .linkCommitment(picked.id, commitmentId);
     if (!context.mounted) return;
     final text = failureText(result);
-    if (text != null) showMessage(context, text);
+    if (text != null) showMessage(context, text, kind: MessageKind.error);
   }
 
   @override

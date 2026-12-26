@@ -109,7 +109,11 @@ class _CloudBackupSectionState extends ConsumerState<CloudBackupSection> {
     }
     if (!mounted) return;
     if (prep.kind == RestorePrepKind.failed) {
-      showMessage(context, prep.message ?? 'The backup could not be read.');
+      showMessage(
+        context,
+        prep.message ?? 'The backup could not be read.',
+        kind: MessageKind.error,
+      );
       return;
     }
     final confirmed = await showDialog<bool>(
