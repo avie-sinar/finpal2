@@ -3,6 +3,9 @@ import 'package:finance_planner/core/dates/local_date.dart';
 import 'package:finance_planner/core/widgets/feedback.dart';
 import 'package:finance_planner/core/widgets/list_widgets.dart';
 import 'package:finance_planner/core/widgets/menu_group.dart';
+import 'package:finance_planner/core/widgets/selection.dart';
+import 'package:finance_planner/features/documents/data/document_exporter.dart';
+import 'package:finance_planner/features/reports/data/report_exporter.dart';
 import 'package:finance_planner/features/transactions/data/transaction_providers.dart';
 import 'package:finance_planner/features/transactions/data/transaction_repository.dart';
 import 'package:finance_planner/features/transactions/domain/ledger_transaction.dart';
@@ -22,6 +25,99 @@ class TransactionsScreen extends ConsumerStatefulWidget {
 class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
   final TextEditingController _search = TextEditingController();
   bool _searching = false;
+  final Set<String> _selected = {};
+
+  bool get _selecting => _selected.isNotEmpty;
+
+  List<LedgerTransaction> get _items =>
+      ref.read(transactionListProvider).asData?.value ??
+      const <LedgerTransaction>[];
+
+  void _toggle(String id) => setState(() {
+    if (!_selected.remove(id)) _selected.add(id);
+  });
+
+  void _start(String id) => setState(() => _selected.add(id));
+
+  void _clearSelection() => setState(_selected.clear);
+
+  void _toggleAll() {
+    final ids = [for (final tx in _items) tx.id];
+    setState(() {
+      if (ids.every(_selected.contains)) {
+        _selected.clear();
+      } else {
+        _selected.addAll(ids);
+      }
+    });
+  }
+
+  Future<void> _deleteSelected() async {
+    final ids = _selected.toList();
+    final confirmed = await confirmAction(
+      context,
+      title: ids.length == 1
+          ? 'Delete 1 transaction?'
+          : 'Delete ${ids.length} transactions?',
+      message:
+          'They will be removed from your accounts and reports. You can '
+          'undo this right after.',
+      confirmLabel: 'Delete',
+    );
+    if (!confirmed || !mounted) return;
+    final repository = ref.read(transactionRepositoryProvider);
+    final deleted = <String>[];
+    String? problem;
+    for (final id in ids) {
+      final result = await repository.softDelete(id);
+      result.when(
+        ok: (_) => deleted.add(id),
+        err: (f) => problem ??= f.message,
+      );
+    }
+    if (!mounted) return;
+    _clearSelection();
+    if (deleted.isEmpty) {
+      showMessage(
+        context,
+        problem ?? 'Nothing was deleted.',
+        kind: MessageKind.error,
+      );
+      return;
+    }
+    final failed = ids.length - deleted.length;
+    showMessage(
+      context,
+      failed == 0
+          ? (deleted.length == 1
+                ? 'Transaction deleted'
+                : '${deleted.length} transactions deleted')
+          : '${deleted.length} deleted. $failed could not be deleted: '
+                '$problem',
+      kind: failed == 0 ? MessageKind.info : MessageKind.error,
+      actionLabel: 'Undo',
+      onAction: () =>
+          Future.wait([for (final id in deleted) repository.restore(id)]),
+    );
+  }
+
+  Future<void> _exportSelected() async {
+    final ids = _selected.toList();
+    final say = MessageSender.of(context);
+    final exporter = ref.read(reportExporterProvider);
+    final sharer = ref.read(fileSharerProvider);
+    ExportedFile? made;
+    try {
+      made = await exporter.exportTransactionsCsvFor(ids);
+      await sharer.shareFiles([
+        made.file,
+      ], subject: 'Finance Planner transactions');
+    } on Object {
+      say.show('The file could not be created.', kind: MessageKind.error);
+    } finally {
+      if (made != null) await exporter.cleanUp([made.file]);
+    }
+  }
 
   @override
   void dispose() {
@@ -59,92 +155,123 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     final filter = ref.watch(transactionFilterProvider);
     final transactions = ref.watch(transactionListProvider);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: _searching
-            ? TextField(
-                controller: _search,
-                autofocus: true,
-                decoration: const InputDecoration(
-                  hintText: 'Search text or amount (e.g. >=50)',
-                  filled: false,
-                  border: InputBorder.none,
-                ),
-                onChanged: ref
-                    .read(transactionFilterProvider.notifier)
-                    .setQuery,
+    final ids = [
+      for (final tx in transactions.asData?.value ?? const []) tx.id,
+    ];
+    return PopScope(
+      canPop: !_selecting,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _clearSelection();
+      },
+      child: Scaffold(
+        appBar: _selecting
+            ? selectionAppBar(
+                count: _selected.length,
+                allSelected: ids.isNotEmpty && ids.every(_selected.contains),
+                onClose: _clearSelection,
+                onToggleAll: _toggleAll,
+                actions: [
+                  IconButton(
+                    tooltip: 'Export to CSV',
+                    icon: const Icon(Icons.ios_share),
+                    onPressed: _exportSelected,
+                  ),
+                  IconButton(
+                    tooltip: 'Delete',
+                    icon: const Icon(Icons.delete_outline),
+                    onPressed: _deleteSelected,
+                  ),
+                ],
               )
-            : const Text('Transactions'),
-        actions: [
-          if (_searching)
-            IconButton(
-              tooltip: 'Close search',
-              icon: const Icon(Icons.close),
-              onPressed: _stopSearching,
-            )
-          else
-            IconButton(
-              tooltip: 'Search',
-              icon: const Icon(Icons.search),
-              onPressed: () => setState(() => _searching = true),
-            ),
-          IconButton(
-            tooltip: 'Filter',
-            icon: Badge(
-              isLabelVisible: filter.isFiltered,
-              child: const Icon(Icons.filter_list),
-            ),
-            onPressed: () => showModalBottomSheet<void>(
-              useRootNavigator: true,
-              context: context,
-              isScrollControlled: true,
-              showDragHandle: true,
-              builder: (_) => const TransactionFilterSheet(),
-            ),
-          ),
-        ],
-      ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-            child: Row(
-              children: [
-                _InfoChip(
-                  icon: Icons.calendar_month_outlined,
-                  label: describePeriod(filter),
-                ),
-                if (filter.scopeLabel != null) ...[
-                  const SizedBox(width: 8),
-                  Flexible(
-                    child: _InfoChip(
-                      icon: Icons.filter_alt_outlined,
-                      label: 'Showing ${filter.scopeLabel}',
-                      onClear: () => ref
-                          .read(transactionFilterProvider.notifier)
-                          .set(filter.copyWith(clearScope: true)),
+            : AppBar(
+                title: _searching
+                    ? TextField(
+                        controller: _search,
+                        autofocus: true,
+                        decoration: const InputDecoration(
+                          hintText: 'Search text or amount (e.g. >=50)',
+                          filled: false,
+                          border: InputBorder.none,
+                        ),
+                        onChanged: ref
+                            .read(transactionFilterProvider.notifier)
+                            .setQuery,
+                      )
+                    : const Text('Transactions'),
+                actions: [
+                  if (_searching)
+                    IconButton(
+                      tooltip: 'Close search',
+                      icon: const Icon(Icons.close),
+                      onPressed: _stopSearching,
+                    )
+                  else
+                    IconButton(
+                      tooltip: 'Search',
+                      icon: const Icon(Icons.search),
+                      onPressed: () => setState(() => _searching = true),
+                    ),
+                  IconButton(
+                    tooltip: 'Filter',
+                    icon: Badge(
+                      isLabelVisible: filter.isFiltered,
+                      child: const Icon(Icons.filter_list),
+                    ),
+                    onPressed: () => showModalBottomSheet<void>(
+                      useRootNavigator: true,
+                      context: context,
+                      isScrollControlled: true,
+                      showDragHandle: true,
+                      builder: (_) => const TransactionFilterSheet(),
                     ),
                   ),
                 ],
-              ],
-            ),
-          ),
-          Expanded(
-            child: transactions.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (error, stack) => const Center(
-                child: Text('Transactions could not be loaded.'),
               ),
-              data: (items) => items.isEmpty
-                  ? _EmptyState(filtered: filter.isFiltered)
-                  : _TransactionList(
-                      items: items,
-                      limit: filter.limit,
-                      onDelete: _delete,
+        body: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+              child: Row(
+                children: [
+                  _InfoChip(
+                    icon: Icons.calendar_month_outlined,
+                    label: describePeriod(filter),
+                  ),
+                  if (filter.scopeLabel != null) ...[
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: _InfoChip(
+                        icon: Icons.filter_alt_outlined,
+                        label: 'Showing ${filter.scopeLabel}',
+                        onClear: () => ref
+                            .read(transactionFilterProvider.notifier)
+                            .set(filter.copyWith(clearScope: true)),
+                      ),
                     ),
+                  ],
+                ],
+              ),
             ),
-          ),
-        ],
+            Expanded(
+              child: transactions.when(
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (error, stack) => const Center(
+                  child: Text('Transactions could not be loaded.'),
+                ),
+                data: (items) => items.isEmpty
+                    ? _EmptyState(filtered: filter.isFiltered)
+                    : _TransactionList(
+                        items: items,
+                        limit: filter.limit,
+                        onDelete: _delete,
+                        selected: _selected,
+                        onToggle: _toggle,
+                        onStart: _start,
+                      ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -225,16 +352,23 @@ class _TransactionList extends ConsumerWidget {
     required this.items,
     required this.limit,
     required this.onDelete,
+    required this.selected,
+    required this.onToggle,
+    required this.onStart,
   });
 
   final List<LedgerTransaction> items;
   final int limit;
   final Future<void> Function(LedgerTransaction tx) onDelete;
+  final Set<String> selected;
+  final void Function(String id) onToggle;
+  final void Function(String id) onStart;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final today = DateTime.now();
     final scheme = Theme.of(context).colorScheme;
+    final selecting = selected.isNotEmpty;
 
     // Group the (already date-ordered) rows into one card per day.
     final days = <DateTime, List<LedgerTransaction>>{};
@@ -256,22 +390,33 @@ class _TransactionList extends ConsumerWidget {
             dividerIndent: RowTile.dividerIndent,
             children: [
               for (final tx in entry.value)
-                Dismissible(
-                  key: ValueKey(tx.id),
-                  direction: DismissDirection.endToStart,
-                  background: Container(
-                    color: scheme.errorContainer,
-                    alignment: Alignment.centerRight,
-                    padding: const EdgeInsets.only(right: 24),
-                    child: Icon(
-                      Icons.delete_outline,
-                      color: scheme.onErrorContainer,
+                SelectionRow(
+                  key: ValueKey('select-${tx.id}'),
+                  selected: selected.contains(tx.id),
+                  selecting: selecting,
+                  onLongPress: () =>
+                      selecting ? onToggle(tx.id) : onStart(tx.id),
+                  child: Dismissible(
+                    key: ValueKey(tx.id),
+                    direction: selecting
+                        ? DismissDirection.none
+                        : DismissDirection.endToStart,
+                    background: Container(
+                      color: scheme.errorContainer,
+                      alignment: Alignment.centerRight,
+                      padding: const EdgeInsets.only(right: 24),
+                      child: Icon(
+                        Icons.delete_outline,
+                        color: scheme.onErrorContainer,
+                      ),
                     ),
-                  ),
-                  onDismissed: (_) => onDelete(tx),
-                  child: TransactionTile(
-                    transaction: tx,
-                    onTap: () => context.push(AppRoutes.editTransaction(tx.id)),
+                    onDismissed: (_) => onDelete(tx),
+                    child: TransactionTile(
+                      transaction: tx,
+                      onTap: () => selecting
+                          ? onToggle(tx.id)
+                          : context.push(AppRoutes.editTransaction(tx.id)),
+                    ),
                   ),
                 ),
             ],

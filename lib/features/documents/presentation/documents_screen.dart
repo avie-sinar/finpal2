@@ -1,11 +1,18 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:finance_planner/app/router/app_router.dart';
 import 'package:finance_planner/core/dates/local_date.dart';
 import 'package:finance_planner/core/money/money.dart';
+import 'package:finance_planner/core/widgets/feedback.dart';
 import 'package:finance_planner/core/widgets/list_widgets.dart';
 import 'package:finance_planner/core/widgets/menu_group.dart';
 import 'package:finance_planner/core/widgets/money_text.dart';
+import 'package:finance_planner/core/widgets/selection.dart';
+import 'package:finance_planner/features/documents/data/document_exporter.dart';
 import 'package:finance_planner/features/documents/data/document_providers.dart';
 import 'package:finance_planner/features/documents/domain/document_models.dart';
+import 'package:finance_planner/features/reports/data/report_exporter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -27,6 +34,156 @@ class DocumentsScreen extends ConsumerStatefulWidget {
 
 class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
   final TextEditingController _search = TextEditingController();
+  final Set<String> _selected = {};
+  bool _busy = false;
+
+  bool get _selecting => _selected.isNotEmpty;
+
+  List<LedgerDocument> get _shown =>
+      ref.read(documentListProvider).asData?.value ?? const <LedgerDocument>[];
+
+  void _toggle(String id) => setState(() {
+    if (!_selected.remove(id)) _selected.add(id);
+  });
+
+  void _start(String id) => setState(() => _selected.add(id));
+
+  void _clearSelection() => setState(_selected.clear);
+
+  void _toggleAll() {
+    final ids = [for (final d in _shown) d.id];
+    setState(() {
+      if (ids.every(_selected.contains)) {
+        _selected.clear();
+      } else {
+        _selected.addAll(ids);
+      }
+    });
+  }
+
+  Future<void> _deleteSelected() async {
+    final ids = _selected.toList();
+    final confirmed = await confirmAction(
+      context,
+      title: ids.length == 1
+          ? 'Delete 1 document?'
+          : 'Delete ${ids.length} documents?',
+      message:
+          'The transactions they are attached to are kept. You can undo '
+          'this right after.',
+      confirmLabel: 'Delete',
+    );
+    if (!confirmed || !mounted) return;
+    final repository = ref.read(documentRepositoryProvider);
+    final done = <String>[];
+    String? problem;
+    for (final id in ids) {
+      final result = await repository.delete(id);
+      result.when(ok: (_) => done.add(id), err: (f) => problem ??= f.message);
+    }
+    if (!mounted) return;
+    _clearSelection();
+    if (done.isEmpty) {
+      showMessage(
+        context,
+        problem ?? 'Nothing was deleted.',
+        kind: MessageKind.error,
+      );
+      return;
+    }
+    final failed = ids.length - done.length;
+    showMessage(
+      context,
+      failed == 0
+          ? (done.length == 1
+                ? 'Document deleted'
+                : '${done.length} documents deleted')
+          : '${done.length} deleted. $failed could not be deleted: $problem',
+      kind: failed == 0 ? MessageKind.info : MessageKind.error,
+      actionLabel: 'Undo',
+      onAction: () =>
+          Future.wait([for (final id in done) repository.restore(id)]),
+    );
+  }
+
+  /// Shares one PDF per document, or all the page images, in one go. Copies
+  /// are made in a temporary folder; the app's own files are never handed out.
+  Future<void> _exportFiles({required bool asPdf}) async {
+    if (_busy) return;
+    final ids = _selected.toList();
+    setState(() => _busy = true);
+    final say = MessageSender.of(context);
+    final repository = ref.read(documentRepositoryProvider);
+    final sharer = ref.read(fileSharerProvider);
+    DocumentExporter? exporter;
+    final files = <File>[];
+    var skipped = 0;
+    try {
+      final maker = await ref.read(documentExporterProvider.future);
+      exporter = maker;
+      say.show('Preparing the files…');
+      for (final id in ids) {
+        final detail = await repository.get(id);
+        if (detail == null) {
+          skipped++;
+          continue;
+        }
+        try {
+          if (asPdf) {
+            files.add(await maker.exportPdf(detail));
+          } else {
+            files.addAll(await maker.exportImages(detail));
+          }
+        } on FormatException {
+          skipped++;
+        }
+      }
+      if (files.isEmpty) {
+        say.show(
+          asPdf
+              ? 'These pages cannot be put in a PDF. Share the images '
+                    'instead.'
+              : 'There was nothing to export.',
+          kind: MessageKind.error,
+        );
+      } else {
+        await sharer.shareFiles(files);
+        if (skipped > 0) {
+          say.show(
+            skipped == 1
+                ? '1 document could not be included.'
+                : '$skipped documents could not be included.',
+            kind: MessageKind.error,
+          );
+        }
+      }
+    } on Object {
+      say.show('The files could not be created.', kind: MessageKind.error);
+    } finally {
+      if (exporter != null && files.isNotEmpty) await exporter.cleanUp(files);
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _exportCsv() async {
+    final say = MessageSender.of(context);
+    final exporter = ref.read(reportExporterProvider);
+    final sharer = ref.read(fileSharerProvider);
+    ExportedFile? made;
+    try {
+      made = await exporter.exportDocumentsCsv([
+        for (final d in _shown)
+          if (_selected.contains(d.id)) d,
+      ]);
+      await sharer.shareFiles([
+        made.file,
+      ], subject: 'Finance Planner documents');
+    } on Object {
+      say.show('The file could not be created.', kind: MessageKind.error);
+    } finally {
+      if (made != null) await exporter.cleanUp([made.file]);
+    }
+  }
 
   @override
   void dispose() {
@@ -40,110 +197,176 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
     final notifier = ref.read(documentFilterProvider.notifier);
     final documents = ref.watch(documentListProvider);
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Documents')),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.push(AppRoutes.scanReceipt),
-        icon: const Icon(Icons.document_scanner_outlined),
-        label: const Text('Add receipt'),
-      ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: TextField(
-              controller: _search,
-              decoration: InputDecoration(
-                filled: true,
-                fillColor: Theme.of(context).colorScheme.surfaceContainerHigh,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(28),
-                  borderSide: BorderSide.none,
-                ),
-                prefixIcon: const Icon(Icons.search),
-                hintText: 'Search merchant, notes or amount (e.g. <20)',
-                suffixIcon: filter.query.isEmpty
-                    ? null
-                    : IconButton(
-                        icon: const Icon(Icons.clear),
-                        tooltip: 'Clear search',
-                        onPressed: () {
-                          _search.clear();
-                          notifier.setQuery('');
-                        },
+    final shownIds = [
+      for (final d in documents.asData?.value ?? const <LedgerDocument>[]) d.id,
+    ];
+    return PopScope(
+      canPop: !_selecting,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _clearSelection();
+      },
+      child: Scaffold(
+        appBar: _selecting
+            ? selectionAppBar(
+                count: _selected.length,
+                allSelected:
+                    shownIds.isNotEmpty && shownIds.every(_selected.contains),
+                onClose: _clearSelection,
+                onToggleAll: _toggleAll,
+                actions: [
+                  IconButton(
+                    tooltip: 'Delete',
+                    icon: const Icon(Icons.delete_outline),
+                    onPressed: _deleteSelected,
+                  ),
+                  PopupMenuButton<String>(
+                    tooltip: 'Export',
+                    icon: const Icon(Icons.ios_share),
+                    onSelected: (value) {
+                      switch (value) {
+                        case 'pdf':
+                          unawaited(_exportFiles(asPdf: true));
+                        case 'images':
+                          unawaited(_exportFiles(asPdf: false));
+                        case 'csv':
+                          unawaited(_exportCsv());
+                      }
+                    },
+                    itemBuilder: (_) => const [
+                      PopupMenuItem(value: 'pdf', child: Text('Export to PDF')),
+                      PopupMenuItem(
+                        value: 'images',
+                        child: Text('Export as images'),
                       ),
-              ),
-              textInputAction: TextInputAction.search,
-              onChanged: notifier.setQuery,
-            ),
-          ),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: Row(
-              children: [
-                ChoiceChip(
-                  label: const Text('All'),
-                  selected: filter.kind == null,
-                  onSelected: (_) => notifier.setKind(null),
-                ),
-                for (final kind in DocumentKind.values) ...[
-                  const SizedBox(width: 8),
-                  ChoiceChip(
-                    label: Text(kind.label),
-                    selected: filter.kind == kind,
-                    onSelected: (_) => notifier.setKind(kind),
+                      PopupMenuItem(value: 'csv', child: Text('Export to CSV')),
+                    ],
                   ),
                 ],
-              ],
+              )
+            : AppBar(title: const Text('Documents')),
+        floatingActionButton: _selecting
+            ? null
+            : FloatingActionButton.extended(
+                onPressed: () => context.push(AppRoutes.scanReceipt),
+                icon: const Icon(Icons.document_scanner_outlined),
+                label: const Text('Add receipt'),
+              ),
+        body: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: TextField(
+                controller: _search,
+                decoration: InputDecoration(
+                  filled: true,
+                  fillColor: Theme.of(context).colorScheme.surfaceContainerHigh,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(28),
+                    borderSide: BorderSide.none,
+                  ),
+                  prefixIcon: const Icon(Icons.search),
+                  hintText: 'Search merchant, notes or amount (e.g. <20)',
+                  suffixIcon: filter.query.isEmpty
+                      ? null
+                      : IconButton(
+                          icon: const Icon(Icons.clear),
+                          tooltip: 'Clear search',
+                          onPressed: () {
+                            _search.clear();
+                            notifier.setQuery('');
+                          },
+                        ),
+                ),
+                textInputAction: TextInputAction.search,
+                onChanged: notifier.setQuery,
+              ),
             ),
-          ),
-          Expanded(
-            child: documents.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (error, stack) =>
-                  const Center(child: Text('Documents could not be loaded.')),
-              data: (items) {
-                if (items.isEmpty) {
-                  final filtered =
-                      filter.query.isNotEmpty || filter.kind != null;
-                  return EmptyState(
-                    icon: Icons.receipt_long_outlined,
-                    title: filtered
-                        ? 'No documents match.'
-                        : 'No documents yet',
-                    message: filtered
-                        ? null
-                        : 'Tap "Add receipt" to scan or import one.',
-                  );
-                }
-                return ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
-                  children: [
-                    MenuGroup(
-                      dividerIndent: RowTile.dividerIndent,
-                      children: [for (final doc in items) _DocumentTile(doc)],
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: Row(
+                children: [
+                  ChoiceChip(
+                    label: const Text('All'),
+                    selected: filter.kind == null,
+                    onSelected: (_) => notifier.setKind(null),
+                  ),
+                  for (final kind in DocumentKind.values) ...[
+                    const SizedBox(width: 8),
+                    ChoiceChip(
+                      label: Text(kind.label),
+                      selected: filter.kind == kind,
+                      onSelected: (_) => notifier.setKind(kind),
                     ),
-                    if (items.length >= filter.limit)
-                      TextButton(
-                        onPressed: notifier.loadMore,
-                        child: const Text('Load more'),
-                      ),
                   ],
-                );
-              },
+                ],
+              ),
             ),
-          ),
-        ],
+            Expanded(
+              child: documents.when(
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (error, stack) =>
+                    const Center(child: Text('Documents could not be loaded.')),
+                data: (items) {
+                  if (items.isEmpty) {
+                    final filtered =
+                        filter.query.isNotEmpty || filter.kind != null;
+                    return EmptyState(
+                      icon: Icons.receipt_long_outlined,
+                      title: filtered
+                          ? 'No documents match.'
+                          : 'No documents yet',
+                      message: filtered
+                          ? null
+                          : 'Tap "Add receipt" to scan or import one.',
+                    );
+                  }
+                  return ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
+                    children: [
+                      MenuGroup(
+                        dividerIndent: RowTile.dividerIndent,
+                        children: [
+                          for (final doc in items)
+                            SelectionRow(
+                              key: ValueKey('select-${doc.id}'),
+                              selected: _selected.contains(doc.id),
+                              selecting: _selecting,
+                              onLongPress: () =>
+                                  _selecting ? _toggle(doc.id) : _start(doc.id),
+                              child: _DocumentTile(
+                                doc,
+                                onTap: _selecting
+                                    ? () => _toggle(doc.id)
+                                    : null,
+                              ),
+                            ),
+                        ],
+                      ),
+                      if (items.length >= filter.limit)
+                        TextButton(
+                          onPressed: notifier.loadMore,
+                          child: const Text('Load more'),
+                        ),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 }
 
 class _DocumentTile extends StatelessWidget {
-  const _DocumentTile(this.doc);
+  const _DocumentTile(this.doc, {this.onTap});
 
   final LedgerDocument doc;
+
+  /// Replaces opening the document (while rows are being selected).
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -175,7 +398,7 @@ class _DocumentTile extends StatelessWidget {
             Icon(Icons.link, size: 16, color: scheme.onSurfaceVariant),
         ],
       ),
-      onTap: () => context.push(AppRoutes.document(doc.id)),
+      onTap: onTap ?? () => context.push(AppRoutes.document(doc.id)),
     );
   }
 }

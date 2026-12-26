@@ -2,10 +2,13 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:finance_planner/core/dates/local_date.dart';
+import 'package:finance_planner/features/commitments/domain/commitment_models.dart';
+import 'package:finance_planner/features/documents/domain/document_models.dart';
 import 'package:finance_planner/features/reports/data/pdf_fonts.dart';
 import 'package:finance_planner/features/reports/data/report_repository.dart';
 import 'package:finance_planner/features/reports/data/summary_pdf.dart';
 import 'package:finance_planner/features/reports/domain/csv_export.dart';
+import 'package:finance_planner/features/reports/domain/list_csv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -58,6 +61,35 @@ class ReportExporter {
       ...utf8.encode(buildTransactionsCsv(rows)),
     ], flush: true);
     return ExportedFile(file: file, rowCount: rows.length);
+  }
+
+  /// A CSV of the transactions with these ids (the ones picked in the list).
+  Future<ExportedFile> exportTransactionsCsvFor(List<String> ids) async {
+    final rows = await _repository.exportRowsForIds(ids);
+    return _writeCsv(
+      'Transactions selected.csv',
+      buildTransactionsCsv(rows),
+      rows.length,
+    );
+  }
+
+  /// A CSV of the commitments picked in the list.
+  Future<ExportedFile> exportCommitmentsCsv(List<LedgerCommitment> items) =>
+      _writeCsv('Commitments.csv', buildCommitmentsCsv(items), items.length);
+
+  /// A CSV of the details of the documents picked in the library.
+  Future<ExportedFile> exportDocumentsCsv(List<LedgerDocument> items) =>
+      _writeCsv('Documents.csv', buildDocumentsCsv(items), items.length);
+
+  Future<ExportedFile> _writeCsv(String name, String text, int rows) async {
+    final file = await _newFile(name);
+    await file.writeAsBytes([
+      0xEF,
+      0xBB,
+      0xBF,
+      ...utf8.encode(text),
+    ], flush: true);
+    return ExportedFile(file: file, rowCount: rows);
   }
 
   /// The PDF summary of [month].

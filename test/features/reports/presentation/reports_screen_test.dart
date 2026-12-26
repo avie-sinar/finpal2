@@ -106,6 +106,10 @@ class _FakeExporter implements ReportExporter {
 
   @override
   Future<void> cleanUp(List<File> files) async => cleaned.addAll(files);
+
+  // The selection exports are not used by the reports screen.
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
 
 class _FakeSharer implements FileSharer {

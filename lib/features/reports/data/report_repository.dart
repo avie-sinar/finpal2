@@ -174,6 +174,52 @@ class ReportRepository {
           ],
         )
         .get();
+    return _csvRows(rows, currency);
+  }
+
+  /// The given transactions (by id) for the CSV, oldest first. Ids that no
+  /// longer exist are left out.
+  Future<List<CsvTransactionRow>> exportRowsForIds(List<String> ids) async {
+    final currency = await _profiles.defaultCurrency();
+    final found = <QueryRow>[];
+    // SQLite limits how many values one query may carry.
+    for (var i = 0; i < ids.length; i += 400) {
+      final chunk = ids.sublist(i, i + 400 > ids.length ? ids.length : i + 400);
+      final marks = List.filled(chunk.length, '?').join(',');
+      found.addAll(
+        await _db
+            .customSelect(
+              'SELECT t.occurred_on, t.created_at, t.id, t.title, t.tx_type, '
+              't.amount_minor, t.currency_code, t.base_amount_minor, t.notes, '
+              'c.name AS category_name, p.name AS parent_name, '
+              'a.name AS account_name, ta.name AS to_account_name '
+              'FROM transactions t '
+              'LEFT JOIN categories c ON c.id = t.category_id '
+              'LEFT JOIN categories p ON p.id = c.parent_id '
+              'LEFT JOIN accounts a ON a.id = t.account_id '
+              'LEFT JOIN accounts ta ON ta.id = t.to_account_id '
+              'WHERE t.deleted_at IS NULL AND t.id IN ($marks)',
+              variables: [for (final id in chunk) Variable.withString(id)],
+            )
+            .get(),
+      );
+    }
+    found.sort((x, y) {
+      final byDate = x
+          .read<String>('occurred_on')
+          .compareTo(y.read<String>('occurred_on'));
+      if (byDate != 0) return byDate;
+      final byCreated = x
+          .read<int>('created_at')
+          .compareTo(y.read<int>('created_at'));
+      return byCreated != 0
+          ? byCreated
+          : x.read<String>('id').compareTo(y.read<String>('id'));
+    });
+    return _csvRows(found, currency);
+  }
+
+  List<CsvTransactionRow> _csvRows(List<QueryRow> rows, String currency) {
     return [
       for (final row in rows)
         CsvTransactionRow(
