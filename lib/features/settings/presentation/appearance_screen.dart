@@ -6,6 +6,7 @@ import 'package:finance_planner/core/theme/appearance_settings.dart';
 import 'package:finance_planner/core/theme/contrast.dart';
 import 'package:finance_planner/core/theme/theme_presets.dart';
 import 'package:finance_planner/core/widgets/app_card.dart';
+import 'package:finance_planner/core/widgets/colour_picker.dart';
 import 'package:finance_planner/core/widgets/feedback.dart';
 import 'package:finance_planner/core/widgets/menu_group.dart';
 import 'package:finance_planner/core/widgets/money_text.dart';
@@ -66,6 +67,20 @@ class _AppearanceScreenState extends ConsumerState<AppearanceScreen> {
     }
     setState(() => _hexError = null);
     _update(_draft.copyWith(customSeedValue: parsed));
+  }
+
+  Future<void> _pickColour() async {
+    final current =
+        _draft.customSeedValue ?? presetById(_draft.presetId).seed.toARGB32();
+    final picked = await showColourPicker(
+      context,
+      initial: current,
+      title: 'Custom accent colour',
+    );
+    if (picked == null || !mounted) return;
+    _hexController.text = toHexColor(picked);
+    setState(() => _hexError = null);
+    _update(_draft.copyWith(customSeedValue: picked));
   }
 
   Brightness _previewBrightness(BuildContext context) {
@@ -171,8 +186,22 @@ class _AppearanceScreenState extends ConsumerState<AppearanceScreen> {
                     labelText: 'Custom accent colour (optional)',
                     hintText: '#1B8A5A',
                     errorText: _hexError,
+                    suffixIcon: IconButton(
+                      icon: const Icon(Icons.colorize_outlined),
+                      tooltip: 'Pick a colour',
+                      onPressed: _pickColour,
+                    ),
                   ),
                   onChanged: _onHexChanged,
+                ),
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: _pickColour,
+                    icon: const Icon(Icons.palette_outlined),
+                    label: const Text('Pick a colour'),
+                  ),
                 ),
               ],
             ),
