@@ -5,10 +5,12 @@ import 'package:finance_planner/core/money/money.dart';
 import 'package:finance_planner/core/widgets/date_field.dart';
 import 'package:finance_planner/core/widgets/field_errors.dart';
 import 'package:finance_planner/core/widgets/form_section.dart';
+import 'package:finance_planner/core/widgets/payment_method_field.dart';
 import 'package:finance_planner/features/accounts/data/account_repository.dart';
 import 'package:finance_planner/features/accounts/domain/finance_account.dart';
 import 'package:finance_planner/features/categories/data/category_repository.dart';
 import 'package:finance_planner/features/categories/domain/category.dart';
+import 'package:finance_planner/features/categories/presentation/category_field.dart';
 import 'package:finance_planner/features/commitments/data/commitment_providers.dart';
 import 'package:finance_planner/features/commitments/domain/commitment_models.dart';
 import 'package:finance_planner/features/commitments/domain/recurrence.dart';
@@ -19,15 +21,6 @@ import 'package:finance_planner/features/reminders/domain/reminder_models.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-
-const List<String> _paymentMethods = [
-  'Cash',
-  'Debit card',
-  'Credit card',
-  'Bank transfer',
-  'E-wallet',
-  'Other',
-];
 
 enum _EndMode { never, onDate, afterCount }
 
@@ -556,24 +549,11 @@ class _CommitmentFormScreenState extends ConsumerState<CommitmentFormScreen> {
                     }),
                   ),
                 const SizedBox(height: 16),
-                DropdownButtonFormField<String?>(
-                  key: ValueKey('category-$validCategory'),
-                  initialValue: validCategory,
-                  decoration: InputDecoration(
-                    labelText: 'Category',
-                    errorText: _fieldErrors['category'],
-                  ),
-                  items: [
-                    const DropdownMenuItem<String?>(
-                      value: null,
-                      child: Text('No category'),
-                    ),
-                    for (final category in categoryOptions)
-                      DropdownMenuItem<String?>(
-                        value: category.id,
-                        child: Text(category.name),
-                      ),
-                  ],
+                CategoryField(
+                  categories: categoryOptions,
+                  value: validCategory,
+                  emptyLabel: 'No category',
+                  errorText: _fieldErrors['category'],
                   onChanged: (value) => setState(() {
                     _categoryId = value;
                     _fieldErrors.remove('category');
@@ -588,23 +568,8 @@ class _CommitmentFormScreenState extends ConsumerState<CommitmentFormScreen> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                DropdownButtonFormField<String?>(
-                  key: ValueKey('method-$_paymentMethod'),
-                  initialValue: _paymentMethod,
-                  decoration: const InputDecoration(
-                    labelText: 'Payment method',
-                  ),
-                  items: [
-                    const DropdownMenuItem<String?>(
-                      value: null,
-                      child: Text('Not set'),
-                    ),
-                    for (final method in _paymentMethods)
-                      DropdownMenuItem<String?>(
-                        value: method,
-                        child: Text(method),
-                      ),
-                  ],
+                PaymentMethodField(
+                  value: _paymentMethod,
                   onChanged: (value) => setState(() => _paymentMethod = value),
                 ),
                 const SizedBox(height: 16),

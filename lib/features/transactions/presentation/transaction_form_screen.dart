@@ -9,10 +9,12 @@ import 'package:finance_planner/core/widgets/feedback.dart';
 import 'package:finance_planner/core/widgets/field_errors.dart';
 import 'package:finance_planner/core/widgets/form_section.dart';
 import 'package:finance_planner/core/widgets/money_text.dart';
+import 'package:finance_planner/core/widgets/payment_method_field.dart';
 import 'package:finance_planner/features/accounts/data/account_repository.dart';
 import 'package:finance_planner/features/accounts/domain/finance_account.dart';
 import 'package:finance_planner/features/categories/data/category_repository.dart';
 import 'package:finance_planner/features/categories/domain/category.dart';
+import 'package:finance_planner/features/categories/presentation/category_field.dart';
 import 'package:finance_planner/features/foundation/data/profile_repository.dart';
 import 'package:finance_planner/features/transactions/data/transaction_repository.dart';
 import 'package:finance_planner/features/transactions/domain/ledger_transaction.dart';
@@ -20,15 +22,6 @@ import 'package:finance_planner/features/transactions/domain/transaction_input.d
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-
-const List<String> _paymentMethods = [
-  'Cash',
-  'Debit card',
-  'Credit card',
-  'Bank transfer',
-  'E-wallet',
-  'Other',
-];
 
 /// One editable item line.
 class _ItemDraft {
@@ -697,24 +690,11 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
                 DateField(label: 'Date', value: _date, onTap: _pickDate),
                 if (_type != TxType.transfer) ...[
                   const SizedBox(height: 16),
-                  DropdownButtonFormField<String?>(
-                    key: ValueKey('category-$_type-$validCategory'),
-                    initialValue: validCategory,
-                    decoration: InputDecoration(
-                      labelText: 'Category',
-                      errorText: _fieldErrors['category'],
-                    ),
-                    items: [
-                      const DropdownMenuItem<String?>(
-                        value: null,
-                        child: Text('No category'),
-                      ),
-                      for (final option in categoryOptions)
-                        DropdownMenuItem<String?>(
-                          value: option.category.id,
-                          child: Text(option.label),
-                        ),
-                    ],
+                  CategoryField(
+                    categories: [for (final o in categoryOptions) o.category],
+                    value: validCategory,
+                    emptyLabel: 'No category',
+                    errorText: _fieldErrors['category'],
                     onChanged: (value) => setState(() {
                       _categoryId = value;
                       _fieldErrors.remove('category');
@@ -722,23 +702,8 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
                   ),
                 ],
                 const SizedBox(height: 16),
-                DropdownButtonFormField<String?>(
-                  key: ValueKey('payment-$_paymentMethod'),
-                  initialValue: _paymentMethod,
-                  decoration: const InputDecoration(
-                    labelText: 'Payment method',
-                  ),
-                  items: [
-                    const DropdownMenuItem<String?>(
-                      value: null,
-                      child: Text('Not set'),
-                    ),
-                    for (final method in _paymentMethods)
-                      DropdownMenuItem<String?>(
-                        value: method,
-                        child: Text(method),
-                      ),
-                  ],
+                PaymentMethodField(
+                  value: _paymentMethod,
                   onChanged: (value) => setState(() => _paymentMethod = value),
                 ),
                 const SizedBox(height: 16),
@@ -1000,28 +965,15 @@ class _ItemEditor extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 12),
-            DropdownButtonFormField<String?>(
-              key: ValueKey('item-cat-$number-${draft.categoryId}'),
-              initialValue:
+            CategoryField(
+              label: 'Category (optional)',
+              categories: [for (final o in categoryOptions) o.category],
+              value:
                   categoryOptions.any((o) => o.category.id == draft.categoryId)
                   ? draft.categoryId
                   : null,
-              isExpanded: true,
-              decoration: const InputDecoration(
-                labelText: 'Category (optional)',
-                helperText: 'Leave empty to use the transaction category',
-              ),
-              items: [
-                const DropdownMenuItem<String?>(
-                  value: null,
-                  child: Text('Same as transaction'),
-                ),
-                for (final option in categoryOptions)
-                  DropdownMenuItem<String?>(
-                    value: option.category.id,
-                    child: Text(option.label),
-                  ),
-              ],
+              emptyLabel: 'Same as transaction',
+              helperText: 'Leave empty to use the transaction category',
               onChanged: (value) {
                 draft.categoryId = value;
                 onChanged();

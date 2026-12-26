@@ -341,7 +341,7 @@ void main() {
       final env = await _pump(tester, session: _session());
       await tester.tap(find.text('No category'));
       await tester.pumpAndSettle();
-      expect(find.text('Groceries > Snacks'), findsOneWidget);
+      expect(find.text('Snacks'), findsOneWidget);
       expect(find.text('Salary'), findsNothing);
       await tester.tap(find.text('Groceries').last);
       await tester.pumpAndSettle();

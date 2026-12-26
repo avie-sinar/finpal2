@@ -9,10 +9,12 @@ import 'package:finance_planner/core/widgets/app_card.dart';
 import 'package:finance_planner/core/widgets/date_field.dart';
 import 'package:finance_planner/core/widgets/feedback.dart';
 import 'package:finance_planner/core/widgets/field_errors.dart';
+import 'package:finance_planner/core/widgets/payment_method_field.dart';
 import 'package:finance_planner/features/accounts/data/account_repository.dart';
 import 'package:finance_planner/features/accounts/domain/finance_account.dart';
 import 'package:finance_planner/features/categories/data/category_repository.dart';
 import 'package:finance_planner/features/categories/domain/category.dart';
+import 'package:finance_planner/features/categories/presentation/category_field.dart';
 import 'package:finance_planner/features/documents/data/document_providers.dart';
 import 'package:finance_planner/features/documents/data/file_store.dart';
 import 'package:finance_planner/features/documents/data/scan_providers.dart';
@@ -24,15 +26,6 @@ import 'package:finance_planner/features/transactions/data/transaction_repositor
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-
-const List<String> _paymentMethods = [
-  'Cash',
-  'Debit card',
-  'Credit card',
-  'Bank transfer',
-  'E-wallet',
-  'Other',
-];
 
 class _ItemRow {
   _ItemRow(DraftItem item)
@@ -549,6 +542,7 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
       for (final c in categories)
         if (c.kind != CategoryKind.income)
           (
+            category: c,
             id: c.id,
             label: c.parentId == null
                 ? c.name
@@ -686,21 +680,11 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
                 field: DraftField.total,
               ),
               const SizedBox(height: 16),
-              DropdownButtonFormField<String?>(
-                key: ValueKey('payment-$_payment'),
-                initialValue: _payment,
-                decoration: _decoration(
-                  'Payment method',
-                  field: DraftField.paymentMethod,
-                ),
-                items: [
-                  const DropdownMenuItem<String?>(
-                    value: null,
-                    child: Text('Not set'),
-                  ),
-                  for (final m in _paymentMethods)
-                    DropdownMenuItem<String?>(value: m, child: Text(m)),
-                ],
+              PaymentMethodField(
+                value: _payment,
+                helperText: _session.check.contains(DraftField.paymentMethod)
+                    ? 'Please check'
+                    : null,
                 onChanged: (v) => setState(() => _payment = v),
               ),
               const SizedBox(height: 24),
@@ -777,21 +761,10 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
                     }),
                   ),
                 const SizedBox(height: 16),
-                DropdownButtonFormField<String?>(
-                  key: ValueKey('category-$validCategory'),
-                  initialValue: validCategory,
-                  decoration: const InputDecoration(labelText: 'Category'),
-                  items: [
-                    const DropdownMenuItem<String?>(
-                      value: null,
-                      child: Text('No category'),
-                    ),
-                    for (final o in categoryOptions)
-                      DropdownMenuItem<String?>(
-                        value: o.id,
-                        child: Text(o.label),
-                      ),
-                  ],
+                CategoryField(
+                  categories: [for (final o in categoryOptions) o.category],
+                  value: validCategory,
+                  emptyLabel: 'No category',
                   onChanged: (v) => setState(() => _categoryId = v),
                 ),
                 if (foreign) ...[

@@ -3,6 +3,7 @@ import 'package:finance_planner/core/widgets/category_icons.dart';
 import 'package:finance_planner/core/widgets/feedback.dart';
 import 'package:finance_planner/features/categories/data/category_repository.dart';
 import 'package:finance_planner/features/categories/domain/category.dart';
+import 'package:finance_planner/features/categories/presentation/category_field.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -165,24 +166,12 @@ class _CategoryEditorSheetState extends ConsumerState<CategoryEditorSheet> {
             ),
             if (!hasChildren && parents.isNotEmpty) ...[
               const SizedBox(height: 8),
-              DropdownButtonFormField<String?>(
-                key: ValueKey('parent-$_parentId'),
-                initialValue: _parentId,
-                decoration: InputDecoration(
-                  labelText: 'Inside',
-                  errorText: _parentError,
-                ),
-                items: [
-                  const DropdownMenuItem<String?>(
-                    value: null,
-                    child: Text('Nothing (top level)'),
-                  ),
-                  for (final parent in parents)
-                    DropdownMenuItem<String?>(
-                      value: parent.id,
-                      child: Text(parent.name),
-                    ),
-                ],
+              CategoryField(
+                label: 'Inside',
+                categories: parents,
+                value: _parentId,
+                emptyLabel: 'Nothing (top level)',
+                errorText: _parentError,
                 onChanged: (value) => setState(() {
                   _parentId = value;
                   _parentError = null;

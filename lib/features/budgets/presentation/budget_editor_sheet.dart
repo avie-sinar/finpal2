@@ -1,9 +1,9 @@
 import 'package:finance_planner/core/money/money.dart';
 import 'package:finance_planner/core/money/money_input.dart';
-import 'package:finance_planner/core/widgets/category_icons.dart';
 import 'package:finance_planner/features/budgets/data/budget_repository.dart';
 import 'package:finance_planner/features/categories/data/category_repository.dart';
 import 'package:finance_planner/features/categories/domain/category.dart';
+import 'package:finance_planner/features/categories/presentation/category_field.dart';
 import 'package:finance_planner/features/commitments/presentation/commitment_format.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -149,35 +149,10 @@ class _BudgetEditorSheetState extends ConsumerState<BudgetEditorSheet> {
               ),
               const SizedBox(height: 12),
               if (!editing)
-                DropdownButtonFormField<String>(
-                  initialValue: _categoryId,
-                  isExpanded: true,
-                  decoration: InputDecoration(
-                    labelText: 'Category',
-                    errorText: _categoryError,
-                  ),
-                  items: [
-                    for (final c in choices)
-                      DropdownMenuItem(
-                        value: c.id,
-                        child: Row(
-                          children: [
-                            CategoryAvatar(
-                              colorValue: c.colorValue,
-                              iconKey: c.iconKey,
-                              size: 24,
-                            ),
-                            const SizedBox(width: 8),
-                            Flexible(
-                              child: Text(
-                                c.name,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                  ],
+                CategoryField(
+                  categories: choices,
+                  value: _categoryId,
+                  errorText: _categoryError,
                   onChanged: (value) => setState(() {
                     _categoryId = value;
                     _categoryError = null;

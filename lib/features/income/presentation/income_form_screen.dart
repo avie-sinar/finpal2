@@ -7,6 +7,7 @@ import 'package:finance_planner/features/accounts/data/account_repository.dart';
 import 'package:finance_planner/features/accounts/domain/finance_account.dart';
 import 'package:finance_planner/features/categories/data/category_repository.dart';
 import 'package:finance_planner/features/categories/domain/category.dart';
+import 'package:finance_planner/features/categories/presentation/category_field.dart';
 import 'package:finance_planner/features/commitments/domain/recurrence.dart';
 import 'package:finance_planner/features/commitments/presentation/commitment_format.dart';
 import 'package:finance_planner/features/foundation/data/profile_repository.dart';
@@ -420,24 +421,11 @@ class _IncomeFormScreenState extends ConsumerState<IncomeFormScreen> {
                     }),
                   ),
                 const SizedBox(height: 16),
-                DropdownButtonFormField<String?>(
-                  key: ValueKey('category-$validCategory'),
-                  initialValue: validCategory,
-                  decoration: InputDecoration(
-                    labelText: 'Category',
-                    errorText: _fieldErrors['category'],
-                  ),
-                  items: [
-                    const DropdownMenuItem<String?>(
-                      value: null,
-                      child: Text('No category'),
-                    ),
-                    for (final category in categoryOptions)
-                      DropdownMenuItem<String?>(
-                        value: category.id,
-                        child: Text(category.name),
-                      ),
-                  ],
+                CategoryField(
+                  categories: categoryOptions,
+                  value: validCategory,
+                  emptyLabel: 'No category',
+                  errorText: _fieldErrors['category'],
                   onChanged: (value) => setState(() {
                     _categoryId = value;
                     _fieldErrors.remove('category');
