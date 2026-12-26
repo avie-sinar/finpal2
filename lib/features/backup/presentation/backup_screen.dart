@@ -10,6 +10,7 @@ import 'package:finance_planner/features/backup/data/backup_providers.dart';
 import 'package:finance_planner/features/backup/data/restore_swap.dart';
 import 'package:finance_planner/features/backup/domain/backup_models.dart';
 import 'package:finance_planner/features/backup/presentation/backup_password_dialog.dart';
+import 'package:finance_planner/features/backup/presentation/restart_to_finish_dialog.dart';
 import 'package:finance_planner/features/documents/data/document_exporter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -142,13 +143,25 @@ class BackupScreen extends ConsumerWidget {
           'the app. The current data is kept, so you can go back.',
       confirmLabel: 'Restore',
     );
-    if (confirmed) {
-      await service.scheduleRestore();
-    } else {
+    if (!confirmed) {
       await service.cancelRestore();
+      ref.invalidate(backupStatusProvider);
+      return;
     }
+    await service.scheduleRestore();
     ref.invalidate(backupStatusProvider);
+    if (!context.mounted) return;
+    await _restartDialog(context, ref);
   }
+
+  Future<void> _restartDialog(BuildContext context, WidgetRef ref) =>
+      showRestartToFinishDialog(
+        context,
+        onCancel: () async {
+          await ref.read(backupServiceProvider).cancelRestore();
+          ref.invalidate(backupStatusProvider);
+        },
+      );
 
   Future<void> _undo(BuildContext context, WidgetRef ref) async {
     final confirmed = await confirmAction(
@@ -164,7 +177,11 @@ class BackupScreen extends ConsumerWidget {
     final result = await ref.read(backupServiceProvider).scheduleUndo();
     ref.invalidate(backupStatusProvider);
     if (!context.mounted) return;
-    if (result case Err(:final failure)) showMessage(context, failure.message);
+    if (result case Err(:final failure)) {
+      showMessage(context, failure.message);
+      return;
+    }
+    await _restartDialog(context, ref);
   }
 
   Future<void> _cancelPending(BuildContext context, WidgetRef ref) async {

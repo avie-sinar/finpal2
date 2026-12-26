@@ -12,6 +12,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 const AppLogger _log = AppLogger('drive-sync');
 
+/// Shown when a restore is ready and waits for the app to be reopened.
+const String restartNeededMessage =
+    'The restore is ready. Close the app and open it again to finish.';
+
 final restoreApplierProvider = Provider<RestoreApplier>(LiveRestoreApplier.new);
 
 /// Runs Drive backups and restores and tracks where they stand.
@@ -240,23 +244,42 @@ class DriveSyncController extends Notifier<DriveSyncState> {
       restore: DriveRestoreStatus.restoring,
       clearRestoreMessage: true,
     );
-    final scheduled = await ref.read(backupServiceProvider).scheduleUndo();
-    if (scheduled case Err(:final failure)) {
-      _fail(failure.message);
-      return;
+    try {
+      final scheduled = await ref.read(backupServiceProvider).scheduleUndo();
+      if (scheduled case Err(:final failure)) {
+        _fail(failure.message);
+        return;
+      }
+      await _finish();
+    } on Object catch (e) {
+      _log.error('undo', e);
+      await _read();
+      _fail('Going back could not be done. Your data was not changed.');
     }
-    await _finish();
   }
 
   Future<void> _finish() async {
     final outcome = await ref.read(restoreApplierProvider).apply();
     _download = null;
-    await _drive.discardDownload();
+    try {
+      await _drive.discardDownload();
+    } on Object catch (e) {
+      _log.error('discard-download', e);
+    }
     if (outcome?.status == RestoreStatus.applied) {
       await _read();
       state = state.copyWith(
         restore: DriveRestoreStatus.successful,
         restoreMessage: 'Your data was restored.',
+      );
+    } else if (outcome == null &&
+        (await ref.read(backupServiceProvider).status()).restorePending) {
+      // The data could not be swapped while the app was open. The restore is
+      // kept and happens when the app is opened again.
+      await _read();
+      state = state.copyWith(
+        restore: DriveRestoreStatus.idle,
+        restoreMessage: restartNeededMessage,
       );
     } else {
       await _read();

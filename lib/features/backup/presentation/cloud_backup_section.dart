@@ -10,6 +10,7 @@ import 'package:finance_planner/features/backup/domain/drive_sync_state.dart';
 import 'package:finance_planner/features/backup/presentation/backup_password_dialog.dart';
 import 'package:finance_planner/features/backup/presentation/backup_screen.dart'
     show formatBackupSize, formatBackupTime;
+import 'package:finance_planner/features/backup/presentation/restart_to_finish_dialog.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -122,10 +123,23 @@ class _CloudBackupSectionState extends ConsumerState<CloudBackupSection> {
       return;
     }
     await _controller.applyRestore();
+    await _afterRestoreStep();
+  }
+
+  /// Shows what came of a restore or "go back" step. When the data is waiting
+  /// for the app to be reopened, says so and offers to close the app.
+  Future<void> _afterRestoreStep() async {
     if (!mounted) return;
     final message = ref.read(driveSyncProvider).restoreMessage;
-    if (message != null) showMessage(context, message);
     _controller.clearRestoreResult();
+    if (message == restartNeededMessage) {
+      await showRestartToFinishDialog(
+        context,
+        onCancel: _controller.cancelRestore,
+      );
+      return;
+    }
+    if (message != null) showMessage(context, message);
   }
 
   Future<void> _undo() async {
@@ -151,10 +165,7 @@ class _CloudBackupSectionState extends ConsumerState<CloudBackupSection> {
     );
     if (ok != true || !mounted) return;
     await _controller.undoRestore();
-    if (!mounted) return;
-    final message = ref.read(driveSyncProvider).restoreMessage;
-    if (message != null) showMessage(context, message);
-    _controller.clearRestoreResult();
+    await _afterRestoreStep();
   }
 
   @override
