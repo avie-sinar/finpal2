@@ -115,15 +115,11 @@ class GoogleSignInService implements GoogleAuth, DriveAccess {
   Future<GoogleAccount?> restore() async {
     final current = _user;
     if (current != null) return _account(current);
-    // An account seen before is shown without asking Google; a Drive request
-    // finds out later whether the sign-in still holds.
-    final known = await _knownAccount();
-    if (known != null) return known;
-    final user = await _signedIn();
-    if (user == null) return null;
-    final account = _account(user);
-    await _remember(account);
-    return account;
+    // Only an account this app has signed in before is restored, and it is
+    // shown without asking Google. When nobody is remembered (never signed in,
+    // or signed out) Google is not asked, so no sign-in sheet appears.
+    // A Drive request finds out later whether the sign-in still holds.
+    return _knownAccount();
   }
 
   @override
