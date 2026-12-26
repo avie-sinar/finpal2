@@ -8,6 +8,7 @@ class PickerOption<T> {
     required this.label,
     this.sheetLabel,
     this.icon,
+    this.iconText,
     this.color,
     this.indent = false,
   });
@@ -20,6 +21,10 @@ class PickerOption<T> {
   /// What the list shows, when it should differ from [label].
   final String? sheetLabel;
   final IconData? icon;
+
+  /// Short text shown in the round badge instead of [icon] (a currency
+  /// symbol, say).
+  final String? iconText;
   final Color? color;
 
   /// Shown slightly inset, for a choice that sits inside the one above it.
@@ -28,9 +33,16 @@ class PickerOption<T> {
 
 /// Round coloured icon used for picker options.
 class PickerIcon extends StatelessWidget {
-  const PickerIcon({this.icon, this.color, this.size = 40, super.key});
+  const PickerIcon({
+    this.icon,
+    this.text,
+    this.color,
+    this.size = 40,
+    super.key,
+  });
 
   final IconData? icon;
+  final String? text;
   final Color? color;
   final double size;
 
@@ -44,11 +56,18 @@ class PickerIcon extends StatelessWidget {
         color: tint.withValues(alpha: 0.16),
         shape: BoxShape.circle,
       ),
-      child: Icon(
-        icon ?? Icons.circle_outlined,
-        color: tint,
-        size: size * 0.55,
-      ),
+      alignment: Alignment.center,
+      child: text == null
+          ? Icon(icon ?? Icons.circle_outlined, color: tint, size: size * 0.55)
+          : Text(
+              text!,
+              maxLines: 1,
+              style: TextStyle(
+                color: tint,
+                fontWeight: FontWeight.w700,
+                fontSize: size * (text!.length > 2 ? 0.3 : 0.4),
+              ),
+            ),
     );
   }
 }
@@ -145,6 +164,7 @@ class PickerField<T> extends StatelessWidget {
       muted = false;
       leading = PickerIcon(
         icon: selected.icon,
+        text: selected.iconText,
         color: selected.color,
         size: 28,
       );
@@ -237,11 +257,12 @@ class _PickerSheetState<T> extends State<_PickerSheet<T>> {
       required bool selected,
       required VoidCallback onTap,
       IconData? icon,
+      String? iconText,
       Color? color,
       bool indent = false,
     }) => ListTile(
       contentPadding: EdgeInsets.only(left: indent ? 32 : 16, right: 16),
-      leading: PickerIcon(icon: icon, color: color, size: 36),
+      leading: PickerIcon(icon: icon, text: iconText, color: color, size: 36),
       title: Text(label),
       trailing: selected
           ? Icon(Icons.check_circle, color: scheme.primary)
@@ -297,6 +318,7 @@ class _PickerSheetState<T> extends State<_PickerSheet<T>> {
                         label: option.sheetLabel ?? option.label,
                         selected: option.value == widget.selected,
                         icon: option.icon,
+                        iconText: option.iconText,
                         color: option.color,
                         indent: option.indent && query.isEmpty,
                         onTap: () => _choose(option.value),

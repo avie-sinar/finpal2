@@ -3,6 +3,7 @@ import 'package:finance_planner/core/money/currencies.dart';
 import 'package:finance_planner/core/money/exchange_rate.dart';
 import 'package:finance_planner/core/money/money.dart';
 import 'package:finance_planner/core/widgets/app_card.dart';
+import 'package:finance_planner/core/widgets/currency_field.dart';
 import 'package:finance_planner/core/widgets/feedback.dart';
 import 'package:finance_planner/features/foundation/data/currency_change_service.dart';
 import 'package:finance_planner/features/foundation/data/profile_repository.dart';
@@ -167,26 +168,15 @@ class _DefaultCurrencyScreenState extends ConsumerState<DefaultCurrencyScreen> {
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  key: ValueKey('target-$old'),
-                  initialValue: target,
-                  decoration: const InputDecoration(
-                    labelText: 'New default currency',
-                  ),
-                  items: [
-                    for (final info in supportedCurrencies)
-                      if (info.code != old)
-                        DropdownMenuItem(
-                          value: info.code,
-                          child: Text('${info.code}  ${info.name}'),
-                        ),
-                  ],
-                  onChanged: _busy
-                      ? null
-                      : (value) => setState(() {
-                          _target = value;
-                          _error = null;
-                        }),
+                CurrencyField(
+                  label: 'New default currency',
+                  value: target,
+                  exclude: old,
+                  onChanged: (value) => setState(() {
+                    if (_busy) return;
+                    _target = value;
+                    _error = null;
+                  }),
                 ),
                 const SizedBox(height: 12),
                 TextField(

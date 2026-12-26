@@ -1,3 +1,4 @@
+import 'package:finance_planner/core/money/currencies.dart';
 import 'package:finance_planner/core/money/money.dart';
 
 /// How currency symbols are placed relative to the number.
@@ -15,20 +16,6 @@ class MoneyFormatter {
   final String decimalSeparator;
   final CurrencySymbolStyle symbolStyle;
 
-  static const Map<String, String> _symbols = {
-    'MYR': 'RM',
-    'SGD': r'S$',
-    'USD': r'US$',
-    'EUR': '€',
-    'GBP': '£',
-    'JPY': '¥',
-    'AUD': r'A$',
-    'THB': '฿',
-    'IDR': 'Rp',
-    'CNY': 'CN¥',
-    'KRW': '₩',
-  };
-
   String format(Money money) {
     final exponent = currencyExponent(money.currencyCode);
     final absolute = money.minorUnits.abs();
@@ -39,7 +26,7 @@ class MoneyFormatter {
     final number = exponent == 0 ? whole : '$whole$decimalSeparator$fraction';
     final prefix = switch (symbolStyle) {
       CurrencySymbolStyle.symbol =>
-        _symbols[money.currencyCode] ?? money.currencyCode,
+        currencySymbols[money.currencyCode] ?? money.currencyCode,
       CurrencySymbolStyle.code => money.currencyCode,
       CurrencySymbolStyle.none => '',
     };

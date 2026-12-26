@@ -2,17 +2,15 @@ import 'package:finance_planner/core/money/money_math.dart';
 
 /// Number of decimal places for each supported currency's minor unit.
 const Map<String, int> _currencyExponents = {
-  'MYR': 2,
-  'SGD': 2,
-  'USD': 2,
-  'EUR': 2,
-  'GBP': 2,
-  'AUD': 2,
-  'THB': 2,
-  'IDR': 2,
-  'CNY': 2,
+  // No minor unit.
   'JPY': 0,
   'KRW': 0,
+  'VND': 0,
+  // Three decimal places.
+  'KWD': 3,
+  'BHD': 3,
+  'OMR': 3,
+  // Every other supported currency uses two (see the default below).
 };
 
 /// Decimal places used by [currencyCode]; defaults to 2 for unknown codes.

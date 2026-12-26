@@ -1,6 +1,6 @@
 import 'package:finance_planner/core/errors/result.dart';
-import 'package:finance_planner/core/money/currencies.dart';
 import 'package:finance_planner/core/money/money.dart';
+import 'package:finance_planner/core/widgets/currency_field.dart';
 import 'package:finance_planner/core/widgets/feedback.dart';
 import 'package:finance_planner/features/accounts/data/account_repository.dart';
 import 'package:finance_planner/features/accounts/domain/finance_account.dart';
@@ -177,20 +177,9 @@ class _AccountEditorSheetState extends ConsumerState<AccountEditorSheet> {
               },
             ),
             const SizedBox(height: 16),
-            DropdownButtonFormField<String>(
-              key: ValueKey('currency-$currency'),
-              initialValue: currency,
-              decoration: const InputDecoration(
-                labelText: 'Currency',
-                helperText: 'Fixed once the account has transactions',
-              ),
-              items: [
-                for (final info in supportedCurrencies)
-                  DropdownMenuItem(
-                    value: info.code,
-                    child: Text('${info.code}  ${info.name}'),
-                  ),
-              ],
+            CurrencyField(
+              value: currency,
+              helperText: 'Fixed once the account has transactions',
               onChanged: (value) => setState(() => _currency = value),
             ),
             const SizedBox(height: 16),
