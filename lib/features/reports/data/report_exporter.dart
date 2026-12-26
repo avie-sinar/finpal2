@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:finance_planner/core/dates/local_date.dart';
 import 'package:finance_planner/features/commitments/domain/commitment_models.dart';
 import 'package:finance_planner/features/documents/domain/document_models.dart';
+import 'package:finance_planner/features/income/domain/income_models.dart';
 import 'package:finance_planner/features/reports/data/pdf_fonts.dart';
 import 'package:finance_planner/features/reports/data/report_repository.dart';
 import 'package:finance_planner/features/reports/data/summary_pdf.dart';
@@ -76,6 +77,10 @@ class ReportExporter {
   /// A CSV of the commitments picked in the list.
   Future<ExportedFile> exportCommitmentsCsv(List<LedgerCommitment> items) =>
       _writeCsv('Commitments.csv', buildCommitmentsCsv(items), items.length);
+
+  /// A CSV of the recurring incomes picked in the list.
+  Future<ExportedFile> exportIncomesCsv(List<IncomeItem> items) =>
+      _writeCsv('Recurring income.csv', buildIncomesCsv(items), items.length);
 
   /// A CSV of the details of the documents picked in the library.
   Future<ExportedFile> exportDocumentsCsv(List<LedgerDocument> items) =>

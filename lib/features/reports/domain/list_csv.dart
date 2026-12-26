@@ -2,6 +2,7 @@ import 'package:finance_planner/core/dates/local_date.dart';
 import 'package:finance_planner/core/money/money.dart';
 import 'package:finance_planner/features/commitments/domain/commitment_models.dart';
 import 'package:finance_planner/features/documents/domain/document_models.dart';
+import 'package:finance_planner/features/income/domain/income_models.dart';
 import 'package:finance_planner/features/reports/domain/csv_export.dart';
 
 String _amount(int? minor, String currencyCode) => minor == null
@@ -89,6 +90,46 @@ String buildDocumentsCsv(List<LedgerDocument> items) {
         csvRaw('${d.pageCount}'),
         csvRaw('${d.linkedTransactionCount}'),
         csvText(d.notes),
+      ]),
+    );
+  }
+  return '${lines.join('\r\n')}\r\n';
+}
+
+/// A CSV of the given recurring incomes (what is set up, not what was
+/// received).
+String buildIncomesCsv(List<IncomeItem> items) {
+  final lines = <String>[
+    _line(
+      [
+        'Name',
+        'Type',
+        'Amount',
+        'Currency',
+        'Repeats',
+        'Starts',
+        'Ends',
+        'Next due',
+        'Status',
+        'Account',
+        'Notes',
+      ].map(csvRaw).toList(),
+    ),
+  ];
+  for (final i in items) {
+    lines.add(
+      _line([
+        csvText(i.name),
+        csvRaw(i.isSalary ? 'Salary' : 'Income'),
+        csvRaw(_amount(i.expectedAmountMinor, i.currencyCode)),
+        csvRaw(i.currencyCode),
+        csvText(i.frequency.label),
+        csvRaw(_date(i.startDate)),
+        csvRaw(_date(i.endDate)),
+        csvRaw(_date(i.nextDue)),
+        csvRaw(i.isActive ? 'Active' : 'Paused'),
+        csvText(i.accountName),
+        csvText(i.note),
       ]),
     );
   }

@@ -1,6 +1,7 @@
 import 'package:finance_planner/features/commitments/domain/commitment_models.dart';
 import 'package:finance_planner/features/commitments/domain/recurrence.dart';
 import 'package:finance_planner/features/documents/domain/document_models.dart';
+import 'package:finance_planner/features/income/domain/income_models.dart';
 import 'package:finance_planner/features/reports/domain/list_csv.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -47,5 +48,34 @@ void main() {
     expect(lines, hasLength(2));
     expect(lines.first, startsWith('Merchant,Type,Document number'));
     expect(lines[1], 'Shop,Receipt,,2026-03-04,,,19.99,MYR,2,1,');
+  });
+
+  test('recurring income CSV has a header and one line each', () {
+    final csv = buildIncomesCsv([
+      IncomeItem(
+        id: 'i1',
+        name: 'Salary',
+        expectedAmountMinor: 450000,
+        currencyCode: 'MYR',
+        frequency: CommitmentFrequency.monthly,
+        rule: const RecurrenceRule(unit: RecurrenceUnit.monthly),
+        startDate: DateTime(2026, 1, 25),
+        endDate: null,
+        accountId: 'a1',
+        accountName: 'Bank',
+        categoryId: null,
+        note: null,
+        isSalary: true,
+        isActive: true,
+        nextDue: DateTime(2027, 1, 25),
+      ),
+    ]);
+    final lines = csv.trimRight().split('\r\n');
+    expect(lines, hasLength(2));
+    expect(lines.first, startsWith('Name,Type,Amount'));
+    expect(
+      lines[1],
+      'Salary,Salary,4500.00,MYR,Monthly,2026-01-25,,2027-01-25,Active,Bank,',
+    );
   });
 }
