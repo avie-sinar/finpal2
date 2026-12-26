@@ -1,18 +1,23 @@
 import 'package:finance_planner/app/router/app_router.dart';
+import 'package:finance_planner/core/money/currencies.dart';
 import 'package:finance_planner/core/widgets/menu_group.dart';
+import 'package:finance_planner/features/foundation/data/profile_repository.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-class SettingsScreen extends StatelessWidget {
+class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final currency =
+        ref.watch(defaultCurrencyProvider).value ?? fallbackDefaultCurrency;
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-        children: const [
-          MenuGroup(
+        children: [
+          const MenuGroup(
             children: [
               MenuTile(
                 icon: Icons.palette_outlined,
@@ -30,8 +35,20 @@ class SettingsScreen extends StatelessWidget {
               ),
             ],
           ),
-          SizedBox(height: 16),
+          const SizedBox(height: 16),
           MenuGroup(
+            children: [
+              MenuTile(
+                icon: Icons.currency_exchange_outlined,
+                color: const Color(0xFF0EA5E9),
+                title: 'Default currency',
+                subtitle: '$currency · ${currencyName(currency)}',
+                route: AppRoutes.defaultCurrency,
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          const MenuGroup(
             children: [
               MenuTile(
                 icon: Icons.backup_outlined,
@@ -49,8 +66,8 @@ class SettingsScreen extends StatelessWidget {
               ),
             ],
           ),
-          SizedBox(height: 16),
-          MenuGroup(
+          const SizedBox(height: 16),
+          const MenuGroup(
             children: [
               MenuTile(
                 icon: Icons.privacy_tip_outlined,

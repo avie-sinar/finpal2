@@ -23,6 +23,7 @@ import 'package:finance_planner/features/reminders/presentation/reminder_setting
 import 'package:finance_planner/features/reports/presentation/reports_screen.dart';
 import 'package:finance_planner/features/settings/presentation/about_screen.dart';
 import 'package:finance_planner/features/settings/presentation/appearance_screen.dart';
+import 'package:finance_planner/features/settings/presentation/default_currency_screen.dart';
 import 'package:finance_planner/features/settings/presentation/settings_screen.dart';
 import 'package:finance_planner/features/transactions/presentation/transaction_form_screen.dart';
 import 'package:finance_planner/features/transactions/presentation/transactions_screen.dart';
@@ -49,6 +50,7 @@ abstract final class AppRoutes {
   static const accounts = '/more/accounts';
   static const settings = '/more/settings';
   static const appearance = '/more/settings/appearance';
+  static const defaultCurrency = '/more/settings/currency';
   static const reminders = '/more/settings/reminders';
   static const backup = '/more/settings/backup';
   static const driveSync = '/more/drive-sync';
@@ -163,6 +165,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                       GoRoute(
                         path: 'appearance',
                         builder: (context, state) => const AppearanceScreen(),
+                      ),
+                      GoRoute(
+                        path: 'currency',
+                        builder: (context, state) =>
+                            const DefaultCurrencyScreen(),
                       ),
                       GoRoute(
                         path: 'reminders',
