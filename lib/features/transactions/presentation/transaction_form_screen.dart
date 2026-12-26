@@ -3,6 +3,7 @@ import 'package:finance_planner/core/money/exchange_rate.dart';
 import 'package:finance_planner/core/money/money.dart';
 import 'package:finance_planner/core/money/money_math.dart';
 import 'package:finance_planner/core/money/quantity.dart';
+import 'package:finance_planner/core/widgets/app_card.dart';
 import 'package:finance_planner/core/widgets/date_field.dart';
 import 'package:finance_planner/core/widgets/feedback.dart';
 import 'package:finance_planner/core/widgets/field_errors.dart';
@@ -787,9 +788,9 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
                           _items.removeAt(i).dispose();
                         }),
                       ),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: TextButton.icon(
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
                         onPressed: () =>
                             setState(() => _items.add(_ItemDraft())),
                         icon: const Icon(Icons.add),
@@ -918,90 +919,87 @@ class _ItemEditor extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const decimal = TextInputType.numberWithOptions(decimal: true);
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    Widget field(String name, TextEditingController controller, String label) =>
+        TextField(
+          key: errors.keyFor('item$number.$name'),
+          controller: controller,
+          keyboardType: decimal,
+          onChanged: (_) {
+            errors.remove('item$number.$name');
+            onChanged();
+          },
+          decoration: InputDecoration(
+            labelText: label,
+            errorText: errors['item$number.$name'],
+            errorMaxLines: 3,
+          ),
+        );
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: AppCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                Text(
-                  'Item $number',
-                  style: Theme.of(context).textTheme.titleSmall,
+                CircleAvatar(
+                  radius: 13,
+                  backgroundColor: scheme.primaryContainer,
+                  child: Text(
+                    '$number',
+                    style: text.labelMedium?.copyWith(
+                      color: scheme.onPrimaryContainer,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ),
-                const Spacer(),
+                const SizedBox(width: 10),
+                Expanded(child: Text('Item $number', style: text.titleSmall)),
                 IconButton(
                   tooltip: 'Remove item $number',
-                  icon: const Icon(Icons.close),
+                  icon: const Icon(Icons.delete_outline),
+                  visualDensity: VisualDensity.compact,
+                  color: scheme.onSurfaceVariant,
                   onPressed: onRemove,
                 ),
               ],
             ),
+            const SizedBox(height: 12),
             TextField(
               controller: draft.name,
               textCapitalization: TextCapitalization.sentences,
               decoration: const InputDecoration(labelText: 'Name'),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 12),
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
-                  child: TextField(
-                    key: errors.keyFor('item$number.quantity'),
-                    controller: draft.quantity,
-                    keyboardType: decimal,
-                    onChanged: (_) {
-                      errors.remove('item$number.quantity');
-                      onChanged();
-                    },
-                    decoration: InputDecoration(
-                      labelText: 'Qty',
-                      errorText: errors['item$number.quantity'],
-                      errorMaxLines: 3,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
                   flex: 2,
-                  child: TextField(
-                    key: errors.keyFor('item$number.price'),
-                    controller: draft.price,
-                    keyboardType: decimal,
-                    onChanged: (_) {
-                      errors.remove('item$number.price');
-                      onChanged();
-                    },
-                    decoration: InputDecoration(
-                      errorText: errors['item$number.price'],
-                      errorMaxLines: 3,
-                      labelText: 'Unit price ($currency)',
-                    ),
-                  ),
+                  child: field('quantity', draft.quantity, 'Qty'),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  flex: 3,
+                  child: field('price', draft.price, 'Unit price'),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  flex: 3,
+                  child: field('discount', draft.discount, 'Discount'),
                 ),
               ],
             ),
-            const SizedBox(height: 8),
-            TextField(
-              key: errors.keyFor('item$number.discount'),
-              controller: draft.discount,
-              keyboardType: decimal,
-              onChanged: (_) {
-                errors.remove('item$number.discount');
-                onChanged();
-              },
-              decoration: InputDecoration(
-                errorText: errors['item$number.discount'],
-                labelText: 'Discount ($currency)',
+            Padding(
+              padding: const EdgeInsets.only(top: 6, left: 4),
+              child: Text(
+                'Price and discount in $currency',
+                style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 12),
             DropdownButtonFormField<String?>(
               key: ValueKey('item-cat-$number-${draft.categoryId}'),
               initialValue:
