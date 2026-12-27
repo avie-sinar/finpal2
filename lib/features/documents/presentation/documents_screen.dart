@@ -12,6 +12,8 @@ import 'package:finance_planner/core/widgets/selection.dart';
 import 'package:finance_planner/features/documents/data/document_exporter.dart';
 import 'package:finance_planner/features/documents/data/document_providers.dart';
 import 'package:finance_planner/features/documents/domain/document_models.dart';
+import 'package:finance_planner/features/documents/presentation/document_flag_widgets.dart';
+import 'package:finance_planner/features/documents/presentation/document_labels_editor.dart';
 import 'package:finance_planner/features/reports/data/report_exporter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -196,6 +198,8 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
     final filter = ref.watch(documentFilterProvider);
     final notifier = ref.read(documentFilterProvider.notifier);
     final documents = ref.watch(documentListProvider);
+    final ownLabels =
+        ref.watch(documentLabelsProvider).asData?.value ?? const <UserLabel>[];
 
     final shownIds = [
       for (final d in documents.asData?.value ?? const <LedgerDocument>[]) d.id,
@@ -243,7 +247,16 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
                   ),
                 ],
               )
-            : AppBar(title: const Text('Documents')),
+            : AppBar(
+                title: const Text('Documents'),
+                actions: [
+                  IconButton(
+                    tooltip: 'Your labels',
+                    icon: const Icon(Icons.label_outline),
+                    onPressed: () => showManageLabelsSheet(context),
+                  ),
+                ],
+              ),
         floatingActionButton: _selecting
             ? null
             : FloatingActionButton.extended(
@@ -302,6 +315,45 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
                 ],
               ),
             ),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Row(
+                children: [
+                  for (final flag in DocumentFlag.values) ...[
+                    FilterChip(
+                      avatar: Icon(
+                        documentFlagIcon(flag),
+                        size: 18,
+                        color: documentFlagColor(flag),
+                      ),
+                      label: Text(flag.label),
+                      selected: filter.flags.contains(flag),
+                      onSelected: (_) => notifier.toggleFlag(flag),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+                  for (final label in ownLabels) ...[
+                    FilterChip(
+                      avatar: const Icon(
+                        Icons.label_outline,
+                        size: 18,
+                        color: Color(0xFF0EA5E9),
+                      ),
+                      label: Text(label.name),
+                      selected: filter.labelIds.contains(label.id),
+                      onSelected: (_) => notifier.toggleLabel(label.id),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+                  if (filter.flags.isNotEmpty || filter.labelIds.isNotEmpty)
+                    TextButton(
+                      onPressed: notifier.clearFlags,
+                      child: const Text('Clear'),
+                    ),
+                ],
+              ),
+            ),
             Expanded(
               child: documents.when(
                 loading: () => const Center(child: CircularProgressIndicator()),
@@ -309,8 +361,7 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
                     const Center(child: Text('Documents could not be loaded.')),
                 data: (items) {
                   if (items.isEmpty) {
-                    final filtered =
-                        filter.query.isNotEmpty || filter.kind != null;
+                    final filtered = filter.isFiltered;
                     return EmptyState(
                       icon: Icons.receipt_long_outlined,
                       title: filtered
@@ -383,6 +434,29 @@ class _DocumentTile extends StatelessWidget {
       ),
       title: doc.merchant ?? 'Unnamed ${doc.kind.label.toLowerCase()}',
       subtitle: '$date · ${doc.kind.label} · $pages',
+      footer: doc.labels.isEmpty
+          ? null
+          : Wrap(
+              spacing: 4,
+              runSpacing: 2,
+              children: [
+                for (final label in doc.labels)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 1,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF0EA5E9).withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      label.name,
+                      style: Theme.of(context).textTheme.labelSmall,
+                    ),
+                  ),
+              ],
+            ),
       trailing: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.end,
@@ -394,8 +468,21 @@ class _DocumentTile extends StatelessWidget {
                 context,
               ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
             ),
-          if (doc.linkedTransactionCount > 0)
-            Icon(Icons.link, size: 16, color: scheme.onSurfaceVariant),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              DocumentFlagIcons(doc.flags),
+              if (doc.linkedTransactionCount > 0)
+                Padding(
+                  padding: const EdgeInsets.only(left: 4),
+                  child: Icon(
+                    Icons.link,
+                    size: 16,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+            ],
+          ),
         ],
       ),
       onTap: onTap ?? () => context.push(AppRoutes.document(doc.id)),

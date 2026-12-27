@@ -560,4 +560,137 @@ void main() {
     expect(detail.document.contentHash, original.sha256);
     expect(store.resolve(pages[0].relativePath).existsSync(), isTrue);
   });
+
+  group('flags', () {
+    DocumentInput flagged(String merchant, Set<DocumentFlag> flags) =>
+        DocumentInput(
+          kind: DocumentKind.receipt,
+          merchant: merchant,
+          documentDate: DateTime(2026, 12, 17),
+          totalMinor: 100,
+          flags: flags,
+        );
+
+    test('are saved, listed and changed', () async {
+      final doc = await create(
+        flagged('Shop', {DocumentFlag.warranty, DocumentFlag.tax}),
+      );
+      expect(doc.flags, {DocumentFlag.warranty, DocumentFlag.tax});
+
+      expectOk(await repo.setFlags(doc.id, {DocumentFlag.favourite}));
+      final detail = (await repo.get(doc.id))!;
+      expect(detail.document.flags, {DocumentFlag.favourite});
+    });
+
+    test('a filter needs every chosen flag', () async {
+      await create(flagged('A', {DocumentFlag.warranty}));
+      await create(
+        flagged('B', {DocumentFlag.warranty, DocumentFlag.returnPolicy}),
+      );
+      await create(flagged('C', const {}));
+
+      final warranty = await repo
+          .watch(const DocumentFilter(flags: {DocumentFlag.warranty}))
+          .first;
+      expect(warranty.map((d) => d.merchant), unorderedEquals(['A', 'B']));
+
+      final both = await repo
+          .watch(
+            const DocumentFilter(
+              flags: {DocumentFlag.warranty, DocumentFlag.returnPolicy},
+            ),
+          )
+          .first;
+      expect(both.map((d) => d.merchant), ['B']);
+    });
+
+    test('masks round-trip and ignore unknown bits', () {
+      final all = DocumentFlag.values.toSet();
+      expect(flagsFromMask(flagsToMask(all)), all);
+      expect(flagsFromMask(1 << 20), isEmpty);
+      expect(
+        {for (final f in DocumentFlag.values) f.bit}.length,
+        DocumentFlag.values.length,
+      );
+    });
+  });
+
+  group('own labels', () {
+    DocumentInput withLabels(String merchant, Set<String> labelIds) =>
+        DocumentInput(
+          kind: DocumentKind.receipt,
+          merchant: merchant,
+          documentDate: DateTime(2026, 12, 17),
+          totalMinor: 100,
+          labelIds: labelIds,
+        );
+
+    Future<String> label(String name) async =>
+        expectOk(await repo.createLabel(name)).id;
+
+    test('a name is trimmed, required and unique ignoring case', () async {
+      final a = expectOk(await repo.createLabel('  Gadgets  '));
+      expect(a.name, 'Gadgets');
+      expect((await repo.createLabel('gadgets')).isOk, isFalse);
+      expect((await repo.createLabel('   ')).isOk, isFalse);
+      expect((await repo.createLabel('x' * 41)).isOk, isFalse);
+    });
+
+    test('are saved with a document and read back by name', () async {
+      final b = await label('Business');
+      final g = await label('Gadgets');
+      final doc = await create(withLabels('Shop', {g, b}));
+      expect(doc.labels.map((l) => l.name), ['Business', 'Gadgets']);
+
+      expectOk(await repo.update(doc.id, withLabels('Shop', {b})));
+      expect((await repo.labelIdsOf(doc.id)), {b});
+      expect((await repo.get(doc.id))!.document.labels.single.name, 'Business');
+    });
+
+    test('a filter needs every chosen label', () async {
+      final b = await label('Business');
+      final g = await label('Gadgets');
+      await create(withLabels('A', {b}));
+      await create(withLabels('B', {b, g}));
+      await create(withLabels('C', const {}));
+      final both = await repo.watch(DocumentFilter(labelIds: {b, g})).first;
+      expect(both.map((d) => d.merchant), ['B']);
+      final one = await repo.watch(DocumentFilter(labelIds: {b})).first;
+      expect(one.map((d) => d.merchant), unorderedEquals(['A', 'B']));
+    });
+
+    test('searching a label word finds own and built-in labels', () async {
+      final g = await label('Gadgets');
+      await create(withLabels('A', {g}));
+      await create(
+        DocumentInput(
+          kind: DocumentKind.receipt,
+          merchant: 'B',
+          documentDate: DateTime(2026, 12, 17),
+          totalMinor: 100,
+          flags: {DocumentFlag.warranty},
+        ),
+      );
+      await create(withLabels('C', const {}));
+      final own = await repo.watch(const DocumentFilter(query: 'gadg')).first;
+      expect(own.map((d) => d.merchant), ['A']);
+      final built = await repo
+          .watch(const DocumentFilter(query: 'warrant'))
+          .first;
+      expect(built.map((d) => d.merchant), ['B']);
+    });
+
+    test('renaming changes it everywhere; deleting takes it off', () async {
+      final g = await label('Gadgets');
+      final doc = await create(withLabels('A', {g}));
+      expectOk(await repo.renameLabel(g, 'Tech'));
+      expect((await repo.get(doc.id))!.document.labels.single.name, 'Tech');
+
+      expectOk(await repo.deleteLabel(g));
+      expect((await repo.get(doc.id))!.document.labels, isEmpty);
+      expect(await repo.watchLabels().first, isEmpty);
+      // The name can be used again.
+      expect((await repo.createLabel('Tech')).isOk, isTrue);
+    });
+  });
 }

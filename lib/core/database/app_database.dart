@@ -24,6 +24,8 @@ part 'app_database.g.dart';
     TransactionItems,
     Documents,
     DocumentPages,
+    DocumentLabels,
+    DocumentLabelLinks,
     TransactionDocuments,
     RecurrenceRules,
     Commitments,
@@ -47,7 +49,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   /// Current schema version. Bump together with a [migrationSteps] entry.
-  static const int currentSchemaVersion = 3;
+  static const int currentSchemaVersion = 5;
 
   @override
   int get schemaVersion => currentSchemaVersion;

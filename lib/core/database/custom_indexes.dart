@@ -22,6 +22,11 @@ const List<String> customIndexStatements = [
   'CREATE UNIQUE INDEX uq_transaction_documents_pair '
       'ON transaction_documents (transaction_id, document_id) '
       'WHERE deleted_at IS NULL',
+  'CREATE UNIQUE INDEX uq_document_labels_name '
+      'ON document_labels (name COLLATE NOCASE) WHERE deleted_at IS NULL',
+  'CREATE UNIQUE INDEX uq_document_label_links_pair '
+      'ON document_label_links (document_id, label_id) '
+      'WHERE deleted_at IS NULL',
   'CREATE UNIQUE INDEX uq_application_preferences_key '
       'ON application_preferences ("key") WHERE deleted_at IS NULL',
   'CREATE UNIQUE INDEX uq_notification_settings_kind '

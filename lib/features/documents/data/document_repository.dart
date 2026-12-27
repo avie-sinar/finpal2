@@ -22,7 +22,12 @@ class DocumentRepository {
   static const String _selectDocument =
       'SELECT d.id, d.kind, d.merchant, d.document_number, d.document_date, '
       'd.currency_code, d.subtotal_minor, d.tax_minor, d.total_minor, '
-      'd.ocr_status, d.ocr_confidence, d.content_hash, d.notes, d.created_at, '
+      'd.ocr_status, d.ocr_confidence, d.content_hash, d.notes, d.flags, d.created_at, '
+      '(SELECT GROUP_CONCAT(l.id || char(31) || l.name, char(30)) '
+      '  FROM document_label_links k '
+      '  JOIN document_labels l ON l.id = k.label_id '
+      '  WHERE k.document_id = d.id AND k.deleted_at IS NULL '
+      '  AND l.deleted_at IS NULL) AS label_data, '
       '(SELECT COUNT(*) FROM document_pages p '
       '  WHERE p.document_id = d.id AND p.deleted_at IS NULL) AS page_count, '
       '(SELECT COUNT(*) FROM transaction_documents td '
@@ -34,6 +39,8 @@ class DocumentRepository {
   Set<ResultSetImplementation<dynamic, dynamic>> get _readsFrom => {
     _db.documents,
     _db.documentPages,
+    _db.documentLabels,
+    _db.documentLabelLinks,
     _db.transactionDocuments,
     _db.transactions,
   };
@@ -50,13 +57,29 @@ class DocumentRepository {
     if (text.isNotEmpty) {
       final amount = AmountQuery.parse(text);
       final pattern = '%${escapeLike(text)}%';
-      const textClause =
+      // A word like "warranty" also finds documents carrying that label,
+      // built-in or the user's own.
+      final lowered = text.toLowerCase();
+      final flagMask = lowered.length < 3
+          ? 0
+          : flagsToMask([
+              for (final flag in DocumentFlag.values)
+                if (flag.label.toLowerCase().contains(lowered)) flag,
+            ]);
+      final textClause =
           "(d.merchant LIKE ? ESCAPE '\\' "
           " OR d.document_number LIKE ? ESCAPE '\\' "
-          " OR d.notes LIKE ? ESCAPE '\\')";
+          " OR d.notes LIKE ? ESCAPE '\\'"
+          "${flagMask == 0 ? '' : ' OR (d.flags & ?) != 0'}"
+          ' OR EXISTS (SELECT 1 FROM document_label_links k '
+          '   JOIN document_labels l ON l.id = k.label_id '
+          '   WHERE k.document_id = d.id AND k.deleted_at IS NULL '
+          "   AND l.deleted_at IS NULL AND l.name LIKE ? ESCAPE '\\'))";
       void addText() => vars.addAll([
         Variable.withString(pattern),
         Variable.withString(pattern),
+        Variable.withString(pattern),
+        if (flagMask != 0) Variable.withInt(flagMask),
         Variable.withString(pattern),
       ]);
       if (amount == null) {
@@ -84,6 +107,21 @@ class DocumentRepository {
     if (filter.to != null) {
       where.write(' AND d.document_date <= ?');
       vars.add(Variable.withString(formatIsoDate(filter.to!)));
+    }
+    if (filter.flags.isNotEmpty) {
+      final mask = flagsToMask(filter.flags);
+      where.write(' AND (d.flags & ?) = ?');
+      vars
+        ..add(Variable.withInt(mask))
+        ..add(Variable.withInt(mask));
+    }
+    for (final labelId in filter.labelIds) {
+      where.write(
+        ' AND EXISTS (SELECT 1 FROM document_label_links k '
+        'WHERE k.document_id = d.id AND k.label_id = ? '
+        'AND k.deleted_at IS NULL)',
+      );
+      vars.add(Variable.withString(labelId));
     }
     if (filter.unlinkedOnly) {
       where.write(
@@ -291,6 +329,7 @@ class DocumentRepository {
                 ),
               );
         }
+        await _replaceLabels(id, input.labelIds);
         if (transactionId != null) {
           await _db
               .into(_db.transactionDocuments)
@@ -367,6 +406,7 @@ class DocumentRepository {
       ocrConfidence: Value(input.ocrConfidence),
       contentHash: Value(contentHash),
       notes: Value(_clean(input.notes)),
+      flags: Value(flagsToMask(input.flags)),
     );
   }
 
@@ -385,6 +425,7 @@ class DocumentRepository {
         NotFoundFailure('That document no longer exists'),
       );
     }
+    await _db.transaction(() => _replaceLabels(id, input.labelIds));
     await (_db.update(_db.documents)..where((t) => t.id.equals(id))).write(
       DocumentsCompanion(
         kind: Value(input.kind.name),
@@ -402,11 +443,216 @@ class DocumentRepository {
         ocrStatus: Value(input.ocrStatus.name),
         ocrConfidence: Value(input.ocrConfidence),
         notes: Value(_clean(input.notes)),
+        flags: Value(flagsToMask(input.flags)),
         updatedAt: Value(nowUtcMillis()),
         rev: Value(existing.rev + 1),
       ),
     );
     return Result.ok((await _find(id))!);
+  }
+
+  // --------------------------------------------------------------------
+  // The user's own labels
+  // --------------------------------------------------------------------
+
+  Stream<List<UserLabel>> watchLabels() {
+    return _db
+        .customSelect(
+          'SELECT l.id, l.name, '
+          '(SELECT COUNT(*) FROM document_label_links k '
+          '  JOIN documents d ON d.id = k.document_id '
+          '  WHERE k.label_id = l.id AND k.deleted_at IS NULL '
+          '  AND d.deleted_at IS NULL) AS doc_count '
+          'FROM document_labels l WHERE l.deleted_at IS NULL '
+          'ORDER BY l.name COLLATE NOCASE',
+          readsFrom: {
+            _db.documentLabels,
+            _db.documentLabelLinks,
+            _db.documents,
+          },
+        )
+        .watch()
+        .map(
+          (rows) => [
+            for (final r in rows)
+              UserLabel(
+                id: r.read<String>('id'),
+                name: r.read<String>('name'),
+                documentCount: r.read<int>('doc_count'),
+              ),
+          ],
+        );
+  }
+
+  /// Trims and checks a label name; returns the clean name or a failure.
+  static ({String? name, Failure? failure}) _cleanLabel(String raw) {
+    final name = raw.replaceAll(RegExp(r'[\x00-\x1f]'), ' ').trim();
+    if (name.isEmpty) {
+      return (name: null, failure: const ValidationFailure('Enter a name'));
+    }
+    if (name.length > UserLabel.maxNameLength) {
+      return (
+        name: null,
+        failure: ValidationFailure(
+          'Use at most ${UserLabel.maxNameLength} characters',
+        ),
+      );
+    }
+    return (name: name, failure: null);
+  }
+
+  Future<bool> _labelNameTaken(String name, {String? exceptId}) async {
+    final rows = await _db
+        .customSelect(
+          'SELECT id FROM document_labels WHERE deleted_at IS NULL '
+          'AND name = ? COLLATE NOCASE',
+          variables: [Variable.withString(name)],
+        )
+        .get();
+    return rows.any((r) => r.read<String>('id') != exceptId);
+  }
+
+  Future<Result<UserLabel>> createLabel(String raw) async {
+    final clean = _cleanLabel(raw);
+    if (clean.failure != null) return Result.err(clean.failure!);
+    final name = clean.name!;
+    if (await _labelNameTaken(name)) {
+      return const Result.err(ConflictFailure('That label already exists'));
+    }
+    final id = newId();
+    await _db
+        .into(_db.documentLabels)
+        .insert(DocumentLabelsCompanion.insert(id: Value(id), name: name));
+    return Result.ok(UserLabel(id: id, name: name));
+  }
+
+  Future<Result<void>> renameLabel(String id, String raw) async {
+    final clean = _cleanLabel(raw);
+    if (clean.failure != null) return Result.err(clean.failure!);
+    final name = clean.name!;
+    final existing = await (_db.select(
+      _db.documentLabels,
+    )..where((t) => t.id.equals(id) & t.deletedAt.isNull())).getSingleOrNull();
+    if (existing == null) {
+      return const Result.err(NotFoundFailure('That label no longer exists'));
+    }
+    if (await _labelNameTaken(name, exceptId: id)) {
+      return const Result.err(ConflictFailure('That label already exists'));
+    }
+    await (_db.update(_db.documentLabels)..where((t) => t.id.equals(id))).write(
+      DocumentLabelsCompanion(
+        name: Value(name),
+        updatedAt: Value(nowUtcMillis()),
+        rev: Value(existing.rev + 1),
+      ),
+    );
+    return const Result.ok(null);
+  }
+
+  /// Removes a label from the list and from every document. The documents
+  /// themselves are untouched.
+  Future<Result<void>> deleteLabel(String id) async {
+    final now = nowUtcMillis();
+    await _db.transaction(() async {
+      await _db.customUpdate(
+        'UPDATE document_label_links SET deleted_at = ?, updated_at = ?, '
+        'rev = rev + 1 WHERE label_id = ? AND deleted_at IS NULL',
+        variables: [
+          Variable.withInt(now),
+          Variable.withInt(now),
+          Variable.withString(id),
+        ],
+        updates: {_db.documentLabelLinks},
+      );
+      await _db.customUpdate(
+        'UPDATE document_labels SET deleted_at = ?, updated_at = ?, '
+        'rev = rev + 1 WHERE id = ? AND deleted_at IS NULL',
+        variables: [
+          Variable.withInt(now),
+          Variable.withInt(now),
+          Variable.withString(id),
+        ],
+        updates: {_db.documentLabels},
+      );
+    });
+    return const Result.ok(null);
+  }
+
+  /// Makes [labelIds] exactly the labels of [documentId]. Run inside a
+  /// transaction. Unknown or deleted labels are ignored.
+  Future<void> _replaceLabels(String documentId, Set<String> labelIds) async {
+    final links =
+        await (_db.select(_db.documentLabelLinks)..where(
+              (t) => t.documentId.equals(documentId) & t.deletedAt.isNull(),
+            ))
+            .get();
+    final now = nowUtcMillis();
+    final present = <String>{};
+    for (final link in links) {
+      if (labelIds.contains(link.labelId)) {
+        present.add(link.labelId);
+      } else {
+        await (_db.update(
+          _db.documentLabelLinks,
+        )..where((t) => t.id.equals(link.id))).write(
+          DocumentLabelLinksCompanion(
+            deletedAt: Value(now),
+            updatedAt: Value(now),
+            rev: Value(link.rev + 1),
+          ),
+        );
+      }
+    }
+    for (final labelId in labelIds) {
+      if (present.contains(labelId)) continue;
+      final exists =
+          await (_db.select(_db.documentLabels)
+                ..where((t) => t.id.equals(labelId) & t.deletedAt.isNull()))
+              .getSingleOrNull();
+      if (exists == null) continue;
+      await _db
+          .into(_db.documentLabelLinks)
+          .insert(
+            DocumentLabelLinksCompanion.insert(
+              documentId: documentId,
+              labelId: labelId,
+            ),
+          );
+    }
+  }
+
+  /// The ids of the own labels a document has.
+  Future<Set<String>> labelIdsOf(String documentId) async {
+    final rows = await _db
+        .customSelect(
+          'SELECT k.label_id FROM document_label_links k '
+          'JOIN document_labels l ON l.id = k.label_id '
+          'WHERE k.document_id = ? AND k.deleted_at IS NULL '
+          'AND l.deleted_at IS NULL',
+          variables: [Variable.withString(documentId)],
+        )
+        .get();
+    return {for (final r in rows) r.read<String>('label_id')};
+  }
+
+  /// Changes only the flags of a document (the favourite star, say).
+  Future<Result<void>> setFlags(String id, Set<DocumentFlag> flags) async {
+    final existing = await (_db.select(
+      _db.documents,
+    )..where((t) => t.id.equals(id) & t.deletedAt.isNull())).getSingleOrNull();
+    if (existing == null) {
+      return const Result.err(
+        NotFoundFailure('That document no longer exists'),
+      );
+    }
+    await (_db.update(_db.documents)..where((t) => t.id.equals(id))).write(
+      DocumentsCompanion(
+        flags: Value(flagsToMask(flags)),
+        updatedAt: Value(nowUtcMillis()),
+        rev: Value(existing.rev + 1),
+      ),
+    );
+    return const Result.ok(null);
   }
 
   /// Soft-deletes a document with its pages and links. The transactions it
@@ -789,6 +1035,20 @@ class DocumentRepository {
     return null;
   }
 
+  static List<UserLabel> _parseLabels(String? data) {
+    if (data == null || data.isEmpty) return const <UserLabel>[];
+    final labels = <UserLabel>[];
+    for (final part in data.split('\u001e')) {
+      final cut = part.indexOf('\u001f');
+      if (cut <= 0) continue;
+      labels.add(
+        UserLabel(id: part.substring(0, cut), name: part.substring(cut + 1)),
+      );
+    }
+    labels.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    return labels;
+  }
+
   static LedgerDocument _documentFromRow(QueryRow r) => LedgerDocument(
     id: r.read<String>('id'),
     kind: DocumentKind.fromName(r.read<String>('kind')),
@@ -803,6 +1063,8 @@ class DocumentRepository {
     ocrConfidence: r.readNullable<int>('ocr_confidence'),
     contentHash: r.readNullable<String>('content_hash'),
     notes: r.readNullable<String>('notes'),
+    flags: flagsFromMask(r.read<int>('flags')),
+    labels: _parseLabels(r.readNullable<String>('label_data')),
     pageCount: r.read<int>('page_count'),
     linkedTransactionCount: r.read<int>('linked_count'),
     createdAt: r.read<int>('created_at'),

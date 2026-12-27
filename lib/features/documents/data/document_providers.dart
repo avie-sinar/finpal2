@@ -35,6 +35,24 @@ class DocumentFilterNotifier extends Notifier<DocumentFilter> {
       ? state.copyWith(clearKind: true)
       : state.copyWith(kind: kind);
 
+  void toggleFlag(DocumentFlag flag) {
+    final next = {...state.flags};
+    if (!next.remove(flag)) next.add(flag);
+    state = state.copyWith(flags: next);
+  }
+
+  void toggleLabel(String labelId) {
+    final next = {...state.labelIds};
+    if (!next.remove(labelId)) next.add(labelId);
+    state = state.copyWith(labelIds: next);
+  }
+
+  /// Clears the built-in and the own label filters.
+  void clearFlags() => state = state.copyWith(
+    flags: const <DocumentFlag>{},
+    labelIds: const <String>{},
+  );
+
   void loadMore() =>
       state = state.copyWith(limit: state.limit + DocumentFilter.defaultLimit);
 }
@@ -48,6 +66,11 @@ final documentListProvider = StreamProvider<List<LedgerDocument>>((ref) {
   final filter = ref.watch(documentFilterProvider);
   return ref.watch(documentRepositoryProvider).watch(filter);
 });
+
+/// The user's own labels, with how many documents use each.
+final documentLabelsProvider = StreamProvider<List<UserLabel>>(
+  (ref) => ref.watch(documentRepositoryProvider).watchLabels(),
+);
 
 final documentDetailProvider = StreamProvider.family<DocumentDetail?, String>((
   ref,

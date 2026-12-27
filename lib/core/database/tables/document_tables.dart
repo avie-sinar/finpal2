@@ -29,6 +29,32 @@ class Documents extends Table with SyncColumns {
   TextColumn get contentHash => text().nullable()();
   TextColumn get notes => text().nullable()();
 
+  /// Bit set of `DocumentFlag`s (tax, warranty, favourite, ...). One column
+  /// so a new flag never needs a schema change.
+  IntColumn get flags => integer()
+      .withDefault(const Constant(0))
+      .check(flags.isBiggerOrEqualValue(0))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// A label the user made themselves, to put on documents next to the
+/// built-in ones.
+class DocumentLabels extends Table with SyncColumns {
+  TextColumn get name => text().check(name.length.isBetweenValues(1, 40))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Which labels a document has.
+class DocumentLabelLinks extends Table with SyncColumns {
+  TextColumn get documentId =>
+      text().references(Documents, #id, onDelete: KeyAction.cascade)();
+  TextColumn get labelId =>
+      text().references(DocumentLabels, #id, onDelete: KeyAction.cascade)();
+
   @override
   Set<Column> get primaryKey => {id};
 }

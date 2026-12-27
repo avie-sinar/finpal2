@@ -12,6 +12,7 @@ import 'package:finance_planner/features/documents/data/document_exporter.dart';
 import 'package:finance_planner/features/documents/data/document_providers.dart';
 import 'package:finance_planner/features/documents/domain/document_models.dart';
 import 'package:finance_planner/features/documents/presentation/document_editor_sheet.dart';
+import 'package:finance_planner/features/documents/presentation/document_flag_widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -119,6 +120,23 @@ class DocumentDetailScreen extends ConsumerWidget {
                 ],
               ),
               IconButton(
+                icon: Icon(
+                  doc.flags.contains(DocumentFlag.favourite)
+                      ? Icons.star
+                      : Icons.star_outline,
+                ),
+                color: doc.flags.contains(DocumentFlag.favourite)
+                    ? documentFlagColor(DocumentFlag.favourite)
+                    : null,
+                tooltip: 'Favourite',
+                onPressed: () =>
+                    ref.read(documentRepositoryProvider).setFlags(doc.id, {
+                      ...doc.flags.difference({DocumentFlag.favourite}),
+                      if (!doc.flags.contains(DocumentFlag.favourite))
+                        DocumentFlag.favourite,
+                    }),
+              ),
+              IconButton(
                 icon: const Icon(Icons.edit_outlined),
                 tooltip: 'Edit',
                 onPressed: () => showModalBottomSheet<void>(
@@ -154,6 +172,16 @@ class DocumentDetailScreen extends ConsumerWidget {
                   _money('Subtotal', doc.subtotalMinor, doc.currencyCode),
                   _money('Tax', doc.taxMinor, doc.currencyCode),
                   _money('Total', doc.totalMinor, doc.currencyCode),
+                  InfoRow(
+                    label: 'Labels',
+                    value: doc.flags.isEmpty && doc.labels.isEmpty
+                        ? null
+                        : [
+                            for (final flag in DocumentFlag.values)
+                              if (doc.flags.contains(flag)) flag.label,
+                            for (final label in doc.labels) label.name,
+                          ].join(', '),
+                  ),
                   InfoRow(label: 'Text recognition', value: _ocrLabel(doc)),
                   InfoRow(label: 'Notes', value: doc.notes),
                 ],

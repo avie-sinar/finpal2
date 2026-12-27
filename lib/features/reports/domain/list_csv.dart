@@ -72,6 +72,7 @@ String buildDocumentsCsv(List<LedgerDocument> items) {
         'Currency',
         'Pages',
         'Linked transactions',
+        'Flags',
         'Notes',
       ].map(csvRaw).toList(),
     ),
@@ -89,6 +90,13 @@ String buildDocumentsCsv(List<LedgerDocument> items) {
         csvRaw(d.currencyCode),
         csvRaw('${d.pageCount}'),
         csvRaw('${d.linkedTransactionCount}'),
+        csvText(
+          [
+            for (final flag in DocumentFlag.values)
+              if (d.flags.contains(flag)) flag.label,
+            for (final label in d.labels) label.name,
+          ].join('; '),
+        ),
         csvText(d.notes),
       ]),
     );

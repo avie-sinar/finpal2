@@ -65,12 +65,16 @@ class RowTile extends StatelessWidget {
     this.trailing,
     this.onTap,
     this.leftPadding = 16,
+    this.footer,
     super.key,
   });
 
   final Widget leading;
   final String title;
   final String? subtitle;
+
+  /// Shown under the subtitle (small chips, say).
+  final Widget? footer;
   final Color? subtitleColor;
   final Widget? trailing;
   final VoidCallback? onTap;
@@ -114,6 +118,7 @@ class RowTile extends StatelessWidget {
                       ),
                     ),
                   ],
+                  if (footer != null) ...[const SizedBox(height: 4), footer!],
                 ],
               ),
             ),

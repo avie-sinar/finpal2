@@ -19,6 +19,49 @@ enum DocumentKind {
   );
 }
 
+/// A label the user puts on a document so it can be found later. The [bit]
+/// is what is stored, so it must never change or be reused.
+enum DocumentFlag {
+  tax(1, 'Tax', 'Needed for tax (deductible, relief or proof)'),
+  returnPolicy(2, 'Return policy', 'Shows a return or refund policy'),
+  warranty(4, 'Warranty', 'Has a warranty or guarantee'),
+  split(8, 'Split', 'A bill shared with other people'),
+  statement(16, 'Statement', 'A statement, not a single purchase'),
+  favourite(32, 'Favourite', 'Keep it handy'),
+  reimbursable(64, 'Reimbursable', 'To claim back from someone');
+
+  const DocumentFlag(this.bit, this.label, this.hint);
+  final int bit;
+  final String label;
+  final String hint;
+}
+
+/// Packs flags into the stored number.
+int flagsToMask(Iterable<DocumentFlag> flags) =>
+    flags.fold(0, (mask, flag) => mask | flag.bit);
+
+/// Unpacks the stored number; unknown bits are ignored.
+Set<DocumentFlag> flagsFromMask(int mask) => {
+  for (final flag in DocumentFlag.values)
+    if (mask & flag.bit != 0) flag,
+};
+
+/// A label the user made. [documentCount] is how many documents have it.
+class UserLabel {
+  const UserLabel({
+    required this.id,
+    required this.name,
+    this.documentCount = 0,
+  });
+
+  final String id;
+  final String name;
+  final int documentCount;
+
+  /// Longest name allowed.
+  static const int maxNameLength = 40;
+}
+
 enum OcrStatus {
   none,
   pending,
@@ -51,6 +94,8 @@ class LedgerDocument {
     this.ocrConfidence,
     this.contentHash,
     this.notes,
+    this.flags = const <DocumentFlag>{},
+    this.labels = const <UserLabel>[],
   });
 
   final String id;
@@ -70,6 +115,10 @@ class LedgerDocument {
   final int? ocrConfidence;
   final String? contentHash;
   final String? notes;
+  final Set<DocumentFlag> flags;
+
+  /// The user's own labels, by name.
+  final List<UserLabel> labels;
   final int pageCount;
   final int linkedTransactionCount;
 
@@ -152,6 +201,8 @@ class DocumentInput {
     this.ocrStatus = OcrStatus.none,
     this.ocrConfidence,
     this.notes,
+    this.flags = const <DocumentFlag>{},
+    this.labelIds = const <String>{},
   });
 
   final DocumentKind kind;
@@ -165,6 +216,8 @@ class DocumentInput {
   final OcrStatus ocrStatus;
   final int? ocrConfidence;
   final String? notes;
+  final Set<DocumentFlag> flags;
+  final Set<String> labelIds;
 }
 
 /// Search and filters for the library list.
@@ -175,6 +228,8 @@ class DocumentFilter {
     this.from,
     this.to,
     this.unlinkedOnly = false,
+    this.flags = const <DocumentFlag>{},
+    this.labelIds = const <String>{},
     this.limit = defaultLimit,
   });
 
@@ -189,7 +244,22 @@ class DocumentFilter {
 
   /// Only documents not attached to any transaction.
   final bool unlinkedOnly;
+
+  /// Only documents that carry every one of these flags.
+  final Set<DocumentFlag> flags;
+
+  /// Only documents that carry every one of these own labels.
+  final Set<String> labelIds;
   final int limit;
+
+  bool get isFiltered =>
+      query.trim().isNotEmpty ||
+      kind != null ||
+      from != null ||
+      to != null ||
+      unlinkedOnly ||
+      flags.isNotEmpty ||
+      labelIds.isNotEmpty;
 
   DocumentFilter copyWith({
     String? query,
@@ -199,6 +269,8 @@ class DocumentFilter {
     DateTime? to,
     bool clearDates = false,
     bool? unlinkedOnly,
+    Set<DocumentFlag>? flags,
+    Set<String>? labelIds,
     int? limit,
   }) => DocumentFilter(
     query: query ?? this.query,
@@ -206,6 +278,8 @@ class DocumentFilter {
     from: clearDates ? null : (from ?? this.from),
     to: clearDates ? null : (to ?? this.to),
     unlinkedOnly: unlinkedOnly ?? this.unlinkedOnly,
+    flags: flags ?? this.flags,
+    labelIds: labelIds ?? this.labelIds,
     limit: limit ?? this.limit,
   );
 }

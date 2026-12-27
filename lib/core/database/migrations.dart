@@ -72,6 +72,43 @@ final Map<int, MigrationStep> migrationSteps = <int, MigrationStep>{
       'CREATE INDEX idx_income_schedules_due ON income_schedules (due_date)',
     );
   },
+  // 3 -> 4: documents can be flagged (tax, warranty, favourite, ...).
+  3: (m, db) => db.customStatement(
+    'ALTER TABLE documents ADD COLUMN flags INTEGER NOT NULL DEFAULT 0 '
+    'CHECK (flags >= 0)',
+  ),
+  // 4 -> 5: labels the user makes themselves, and which documents have them.
+  4: (m, db) async {
+    await db.customStatement(
+      'CREATE TABLE document_labels ('
+      'id TEXT NOT NULL, '
+      'created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, '
+      'deleted_at INTEGER NULL, rev INTEGER NOT NULL DEFAULT 1, '
+      'name TEXT NOT NULL CHECK (LENGTH(name) BETWEEN 1 AND 40), '
+      'PRIMARY KEY (id))',
+    );
+    await db.customStatement(
+      'CREATE TABLE document_label_links ('
+      'id TEXT NOT NULL, '
+      'created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, '
+      'deleted_at INTEGER NULL, rev INTEGER NOT NULL DEFAULT 1, '
+      'document_id TEXT NOT NULL, label_id TEXT NOT NULL, '
+      'PRIMARY KEY (id), '
+      'FOREIGN KEY (document_id) REFERENCES documents (id) '
+      'ON DELETE CASCADE, '
+      'FOREIGN KEY (label_id) REFERENCES document_labels (id) '
+      'ON DELETE CASCADE)',
+    );
+    await db.customStatement(
+      'CREATE UNIQUE INDEX uq_document_labels_name '
+      'ON document_labels (name COLLATE NOCASE) WHERE deleted_at IS NULL',
+    );
+    await db.customStatement(
+      'CREATE UNIQUE INDEX uq_document_label_links_pair '
+      'ON document_label_links (document_id, label_id) '
+      'WHERE deleted_at IS NULL',
+    );
+  },
 };
 
 /// Runs every step from [from] up to (not including) [to], in order.

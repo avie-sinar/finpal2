@@ -63,6 +63,8 @@ class ReceiptDraft {
     this.notes,
     this.ocrStatus = OcrStatus.done,
     this.ocrConfidence,
+    this.flags = const <DocumentFlag>{},
+    this.labelIds = const <String>{},
   });
 
   final DocumentKind kind;
@@ -82,6 +84,8 @@ class ReceiptDraft {
   final String? notes;
   final OcrStatus ocrStatus;
   final int? ocrConfidence;
+  final Set<DocumentFlag> flags;
+  final Set<String> labelIds;
 
   /// An empty draft for when no text could be read.
   factory ReceiptDraft.blank({
@@ -194,6 +198,8 @@ class ReceiptDraft {
     ocrStatus: ocrStatus,
     ocrConfidence: ocrConfidence,
     notes: notes,
+    flags: flags,
+    labelIds: labelIds,
   );
 
   /// The expense this receipt records.

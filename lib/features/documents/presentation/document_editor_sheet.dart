@@ -4,6 +4,7 @@ import 'package:finance_planner/core/widgets/date_field.dart';
 import 'package:finance_planner/core/widgets/field_errors.dart';
 import 'package:finance_planner/features/documents/data/document_providers.dart';
 import 'package:finance_planner/features/documents/domain/document_models.dart';
+import 'package:finance_planner/features/documents/presentation/document_labels_editor.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -27,6 +28,8 @@ class _DocumentEditorSheetState extends ConsumerState<DocumentEditorSheet> {
   late final TextEditingController _total;
   late final TextEditingController _notes;
   late DocumentKind _kind;
+  late Set<DocumentFlag> _flags;
+  late Set<String> _labelIds;
   DateTime? _date;
   String? _error;
   String? _amountsError;
@@ -45,6 +48,8 @@ class _DocumentEditorSheetState extends ConsumerState<DocumentEditorSheet> {
     _total = TextEditingController(text: _plain(d.totalMinor));
     _notes = TextEditingController(text: d.notes);
     _kind = d.kind;
+    _flags = {...d.flags};
+    _labelIds = {for (final l in d.labels) l.id};
     _date = d.documentDate == null ? null : parseIsoDate(d.documentDate!);
   }
 
@@ -114,6 +119,8 @@ class _DocumentEditorSheetState extends ConsumerState<DocumentEditorSheet> {
             ocrStatus: d.ocrStatus,
             ocrConfidence: d.ocrConfidence,
             notes: _notes.text,
+            flags: _flags,
+            labelIds: _labelIds,
           ),
         );
     if (!mounted) return;
@@ -164,6 +171,15 @@ class _DocumentEditorSheetState extends ConsumerState<DocumentEditorSheet> {
                     onSelected: (_) => setState(() => _kind = kind),
                   ),
               ],
+            ),
+            const SizedBox(height: 20),
+            Text('Labels', style: label),
+            const SizedBox(height: 8),
+            DocumentLabelsEditor(
+              flags: _flags,
+              labelIds: _labelIds,
+              onFlagsChanged: (value) => setState(() => _flags = value),
+              onLabelIdsChanged: (value) => setState(() => _labelIds = value),
             ),
             const SizedBox(height: 20),
             Text('Details', style: label),

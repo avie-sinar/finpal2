@@ -42,12 +42,13 @@ void main() {
         merchant: 'Shop',
         documentDate: '2026-03-04',
         totalMinor: 1999,
+        flags: {DocumentFlag.warranty, DocumentFlag.tax},
       ),
     ]);
     final lines = csv.trimRight().split('\r\n');
     expect(lines, hasLength(2));
     expect(lines.first, startsWith('Merchant,Type,Document number'));
-    expect(lines[1], 'Shop,Receipt,,2026-03-04,,,19.99,MYR,2,1,');
+    expect(lines[1], 'Shop,Receipt,,2026-03-04,,,19.99,MYR,2,1,Tax; Warranty,');
   });
 
   test('recurring income CSV has a header and one line each', () {

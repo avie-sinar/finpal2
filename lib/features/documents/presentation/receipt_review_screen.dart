@@ -22,6 +22,7 @@ import 'package:finance_planner/features/documents/data/scan_providers.dart';
 import 'package:finance_planner/features/documents/data/scan_session.dart';
 import 'package:finance_planner/features/documents/domain/document_models.dart';
 import 'package:finance_planner/features/documents/domain/receipt_draft.dart';
+import 'package:finance_planner/features/documents/presentation/document_labels_editor.dart';
 import 'package:finance_planner/features/foundation/data/profile_repository.dart';
 import 'package:finance_planner/features/transactions/data/transaction_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -75,6 +76,8 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
   late ScanSession _session;
   bool _ready = false;
   DocumentKind _kind = DocumentKind.receipt;
+  Set<DocumentFlag> _flags = {};
+  Set<String> _labelIds = {};
   DateTime? _date;
   String? _payment;
   String? _accountId;
@@ -95,6 +98,7 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
     _ready = true;
     final d = session.draft;
     _kind = d.kind;
+    _flags = {...d.flags};
     _date = d.date;
     _payment = d.paymentMethod;
     _merchant.text = d.merchant ?? '';
@@ -220,6 +224,8 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
       paymentMethod: _payment,
       items: items,
       notes: _notes.text,
+      flags: _flags,
+      labelIds: _labelIds,
       ocrStatus: _session.ocrStatus,
       ocrConfidence: _session.draft.ocrConfidence,
     );
@@ -775,6 +781,20 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
                   ),
                 ],
               ],
+              const SizedBox(height: 16),
+              Text(
+                'Labels',
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 8),
+              DocumentLabelsEditor(
+                flags: _flags,
+                labelIds: _labelIds,
+                onFlagsChanged: (value) => setState(() => _flags = value),
+                onLabelIdsChanged: (value) => setState(() => _labelIds = value),
+              ),
               const SizedBox(height: 16),
               TextField(
                 controller: _notes,

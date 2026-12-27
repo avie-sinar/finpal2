@@ -12,6 +12,7 @@ AppDatabase openAtVersion1() => AppDatabase(
       raw.execute('PRAGMA foreign_keys = ON');
       raw.execute('PRAGMA user_version = 1');
       raw.execute('CREATE TABLE app_files (id TEXT NOT NULL PRIMARY KEY)');
+      raw.execute('CREATE TABLE documents (id TEXT NOT NULL PRIMARY KEY)');
       raw.execute(
         'CREATE TABLE document_pages ('
         'id TEXT NOT NULL PRIMARY KEY, '
@@ -32,6 +33,8 @@ AppDatabase openAtVersion1() => AppDatabase(
 
 void main() {
   migrationTo3();
+  migrationTo4();
+  migrationTo5();
 
   test('1 -> 2 adds original_file_id and keeps existing pages', () async {
     final db = openAtVersion1();
@@ -121,6 +124,7 @@ AppDatabase openAtVersion2() => AppDatabase(
         'recurrence_rules',
         'accounts',
         'transactions',
+        'documents',
       ]) {
         raw.execute('CREATE TABLE $table (id TEXT NOT NULL PRIMARY KEY)');
       }
@@ -204,6 +208,97 @@ void migrationTo3() {
           'transaction_id',
         ]),
       );
+    });
+  });
+}
+
+/// A database that looks like schema 3 with a documents table that has one
+/// existing row, so drift runs the real 3 -> 4 upgrade.
+AppDatabase openAtVersion3() => AppDatabase(
+  NativeDatabase.memory(
+    setup: (raw) {
+      raw.execute('PRAGMA user_version = 3');
+      raw.execute(
+        'CREATE TABLE documents ('
+        'id TEXT NOT NULL PRIMARY KEY, '
+        'created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, '
+        'deleted_at INTEGER NULL, rev INTEGER NOT NULL DEFAULT 1, '
+        'kind TEXT NOT NULL)',
+      );
+      raw.execute(
+        'INSERT INTO documents (id, created_at, updated_at, kind) '
+        "VALUES ('d1', 1, 1, 'receipt')",
+      );
+    },
+  ),
+);
+
+void migrationTo4() {
+  group('3 -> 4 document flags', () {
+    test('adds flags as 0 to existing documents', () async {
+      final db = openAtVersion3();
+      addTearDown(db.close);
+      final row = await db
+          .customSelect(
+            'SELECT flags FROM documents WHERE id = ?',
+            variables: [Variable.withString('d1')],
+          )
+          .getSingle();
+      expect(row.read<int>('flags'), 0);
+    });
+
+    test('a negative value is refused', () async {
+      final db = openAtVersion3();
+      addTearDown(db.close);
+      await expectLater(
+        db.customStatement('UPDATE documents SET flags = -1'),
+        throwsA(isA<Object>()),
+      );
+    });
+  });
+}
+
+void migrationTo5() {
+  group('4 -> 5 own document labels', () {
+    AppDatabase openAtVersion4() => AppDatabase(
+      NativeDatabase.memory(
+        setup: (raw) {
+          raw.execute('PRAGMA foreign_keys = ON');
+          raw.execute('PRAGMA user_version = 4');
+          raw.execute('CREATE TABLE documents (id TEXT NOT NULL PRIMARY KEY)');
+          raw.execute("INSERT INTO documents (id) VALUES ('d1')");
+        },
+      ),
+    );
+
+    test('creates both tables; a name is unique ignoring case', () async {
+      final db = openAtVersion4();
+      addTearDown(db.close);
+      Future<void> add(String id, String name) => db.customStatement(
+        'INSERT INTO document_labels (id, created_at, updated_at, name) '
+        "VALUES ('$id', 1, 1, '$name')",
+      );
+      await add('l1', 'Gadgets');
+      await expectLater(add('l2', 'gadgets'), throwsA(isA<Object>()));
+    });
+
+    test('links follow their document and label', () async {
+      final db = openAtVersion4();
+      addTearDown(db.close);
+      await db.customStatement(
+        'INSERT INTO document_labels (id, created_at, updated_at, name) '
+        "VALUES ('l1', 1, 1, 'Gadgets')",
+      );
+      await db.customStatement(
+        'INSERT INTO document_label_links '
+        '(id, created_at, updated_at, document_id, label_id) '
+        "VALUES ('k1', 1, 1, 'd1', 'l1')",
+      );
+      await db.customStatement("DELETE FROM documents WHERE id = 'd1'");
+      final rows = await db
+          .customSelect('SELECT COUNT(*) AS c FROM document_label_links')
+          .getSingle();
+      expect(rows.read<int>('c'), 0);
     });
   });
 }
