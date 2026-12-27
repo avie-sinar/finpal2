@@ -4,6 +4,8 @@
 /// calendar days stored as `YYYY-MM-DD`.
 library;
 
+import 'package:finance_planner/core/dates/local_date.dart';
+
 enum DocumentKind {
   receipt('Receipt'),
   invoice('Invoice'),
@@ -34,6 +36,30 @@ enum DocumentFlag {
   final int bit;
   final String label;
   final String hint;
+}
+
+/// How close a document's warranty or return deadline is.
+enum DeadlineStatus { later, soon, passed }
+
+/// How many days ahead a deadline counts as "soon".
+const int deadlineSoonDays = 30;
+
+/// A warranty or return-by date on a document.
+class DocumentDeadline {
+  const DocumentDeadline({required this.flag, required this.date});
+
+  /// [DocumentFlag.warranty] or [DocumentFlag.returnPolicy].
+  final DocumentFlag flag;
+  final DateTime date;
+
+  String get label => flag == DocumentFlag.warranty ? 'Warranty' : 'Return by';
+
+  DeadlineStatus statusOn(DateTime today) {
+    final day = DateTime(today.year, today.month, today.day);
+    if (date.isBefore(day)) return DeadlineStatus.passed;
+    final soon = DateTime(day.year, day.month, day.day + deadlineSoonDays);
+    return date.isAfter(soon) ? DeadlineStatus.later : DeadlineStatus.soon;
+  }
 }
 
 /// Packs flags into the stored number.
@@ -96,6 +122,8 @@ class LedgerDocument {
     this.notes,
     this.flags = const <DocumentFlag>{},
     this.labels = const <UserLabel>[],
+    this.warrantyUntil,
+    this.returnBy,
   });
 
   final String id;
@@ -119,11 +147,32 @@ class LedgerDocument {
 
   /// The user's own labels, by name.
   final List<UserLabel> labels;
+
+  /// `YYYY-MM-DD`, set only with the matching flag.
+  final String? warrantyUntil;
+  final String? returnBy;
   final int pageCount;
   final int linkedTransactionCount;
 
   /// UTC epoch milliseconds.
   final int createdAt;
+
+  /// The warranty and return dates this document has, soonest first.
+  List<DocumentDeadline> get deadlines {
+    final list = <DocumentDeadline>[
+      if (warrantyUntil != null && flags.contains(DocumentFlag.warranty))
+        DocumentDeadline(
+          flag: DocumentFlag.warranty,
+          date: parseIsoDate(warrantyUntil!),
+        ),
+      if (returnBy != null && flags.contains(DocumentFlag.returnPolicy))
+        DocumentDeadline(
+          flag: DocumentFlag.returnPolicy,
+          date: parseIsoDate(returnBy!),
+        ),
+    ]..sort((a, b) => a.date.compareTo(b.date));
+    return list;
+  }
 }
 
 /// One page of a document and where its file lives (relative path).
@@ -203,6 +252,8 @@ class DocumentInput {
     this.notes,
     this.flags = const <DocumentFlag>{},
     this.labelIds = const <String>{},
+    this.warrantyUntil,
+    this.returnBy,
   });
 
   final DocumentKind kind;
@@ -218,6 +269,22 @@ class DocumentInput {
   final String? notes;
   final Set<DocumentFlag> flags;
   final Set<String> labelIds;
+
+  /// Only kept while the matching flag is set.
+  final DateTime? warrantyUntil;
+  final DateTime? returnBy;
+}
+
+/// Which documents to show by their warranty and return dates.
+enum DocumentExpiry {
+  /// A deadline in the next [deadlineSoonDays] days.
+  soon('Expiring soon'),
+
+  /// A deadline already behind us.
+  passed('Expired');
+
+  const DocumentExpiry(this.label);
+  final String label;
 }
 
 /// Search and filters for the library list.
@@ -230,6 +297,7 @@ class DocumentFilter {
     this.unlinkedOnly = false,
     this.flags = const <DocumentFlag>{},
     this.labelIds = const <String>{},
+    this.expiry,
     this.limit = defaultLimit,
   });
 
@@ -250,6 +318,7 @@ class DocumentFilter {
 
   /// Only documents that carry every one of these own labels.
   final Set<String> labelIds;
+  final DocumentExpiry? expiry;
   final int limit;
 
   bool get isFiltered =>
@@ -259,7 +328,8 @@ class DocumentFilter {
       to != null ||
       unlinkedOnly ||
       flags.isNotEmpty ||
-      labelIds.isNotEmpty;
+      labelIds.isNotEmpty ||
+      expiry != null;
 
   DocumentFilter copyWith({
     String? query,
@@ -271,6 +341,8 @@ class DocumentFilter {
     bool? unlinkedOnly,
     Set<DocumentFlag>? flags,
     Set<String>? labelIds,
+    DocumentExpiry? expiry,
+    bool clearExpiry = false,
     int? limit,
   }) => DocumentFilter(
     query: query ?? this.query,
@@ -280,6 +352,7 @@ class DocumentFilter {
     unlinkedOnly: unlinkedOnly ?? this.unlinkedOnly,
     flags: flags ?? this.flags,
     labelIds: labelIds ?? this.labelIds,
+    expiry: clearExpiry ? null : (expiry ?? this.expiry),
     limit: limit ?? this.limit,
   );
 }

@@ -35,6 +35,11 @@ class Documents extends Table with SyncColumns {
       .withDefault(const Constant(0))
       .check(flags.isBiggerOrEqualValue(0))();
 
+  /// `YYYY-MM-DD`: the last day the warranty / the return policy applies.
+  /// Only kept while the matching flag is set.
+  TextColumn get warrantyUntil => text().nullable()();
+  TextColumn get returnBy => text().nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
 }

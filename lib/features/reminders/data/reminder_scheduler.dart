@@ -109,7 +109,7 @@ class LocalNotificationScheduler implements ReminderScheduler {
         scheduledDate: tz.TZDateTime.from(reminder.at.toUtc(), tz.UTC),
         notificationDetails: _details,
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-        payload: reminder.commitmentId,
+        payload: reminder.notificationPayload,
       );
     }
   }

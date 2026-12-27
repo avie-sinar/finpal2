@@ -4,6 +4,7 @@ import 'package:finance_planner/core/widgets/date_field.dart';
 import 'package:finance_planner/core/widgets/field_errors.dart';
 import 'package:finance_planner/features/documents/data/document_providers.dart';
 import 'package:finance_planner/features/documents/domain/document_models.dart';
+import 'package:finance_planner/features/documents/presentation/document_flag_widgets.dart';
 import 'package:finance_planner/features/documents/presentation/document_labels_editor.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -30,6 +31,8 @@ class _DocumentEditorSheetState extends ConsumerState<DocumentEditorSheet> {
   late DocumentKind _kind;
   late Set<DocumentFlag> _flags;
   late Set<String> _labelIds;
+  DateTime? _warrantyUntil;
+  DateTime? _returnBy;
   DateTime? _date;
   String? _error;
   String? _amountsError;
@@ -50,6 +53,10 @@ class _DocumentEditorSheetState extends ConsumerState<DocumentEditorSheet> {
     _kind = d.kind;
     _flags = {...d.flags};
     _labelIds = {for (final l in d.labels) l.id};
+    _warrantyUntil = d.warrantyUntil == null
+        ? null
+        : parseIsoDate(d.warrantyUntil!);
+    _returnBy = d.returnBy == null ? null : parseIsoDate(d.returnBy!);
     _date = d.documentDate == null ? null : parseIsoDate(d.documentDate!);
   }
 
@@ -121,6 +128,8 @@ class _DocumentEditorSheetState extends ConsumerState<DocumentEditorSheet> {
             notes: _notes.text,
             flags: _flags,
             labelIds: _labelIds,
+            warrantyUntil: _warrantyUntil,
+            returnBy: _returnBy,
           ),
         );
     if (!mounted) return;
@@ -180,6 +189,13 @@ class _DocumentEditorSheetState extends ConsumerState<DocumentEditorSheet> {
               labelIds: _labelIds,
               onFlagsChanged: (value) => setState(() => _flags = value),
               onLabelIdsChanged: (value) => setState(() => _labelIds = value),
+            ),
+            DocumentDeadlineFields(
+              flags: _flags,
+              warrantyUntil: _warrantyUntil,
+              returnBy: _returnBy,
+              onWarrantyChanged: (v) => setState(() => _warrantyUntil = v),
+              onReturnByChanged: (v) => setState(() => _returnBy = v),
             ),
             const SizedBox(height: 20),
             Text('Details', style: label),

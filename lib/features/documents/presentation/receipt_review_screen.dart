@@ -22,6 +22,7 @@ import 'package:finance_planner/features/documents/data/scan_providers.dart';
 import 'package:finance_planner/features/documents/data/scan_session.dart';
 import 'package:finance_planner/features/documents/domain/document_models.dart';
 import 'package:finance_planner/features/documents/domain/receipt_draft.dart';
+import 'package:finance_planner/features/documents/presentation/document_flag_widgets.dart';
 import 'package:finance_planner/features/documents/presentation/document_labels_editor.dart';
 import 'package:finance_planner/features/foundation/data/profile_repository.dart';
 import 'package:finance_planner/features/transactions/data/transaction_repository.dart';
@@ -78,6 +79,8 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
   DocumentKind _kind = DocumentKind.receipt;
   Set<DocumentFlag> _flags = {};
   Set<String> _labelIds = {};
+  DateTime? _warrantyUntil;
+  DateTime? _returnBy;
   DateTime? _date;
   String? _payment;
   String? _accountId;
@@ -226,6 +229,8 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
       notes: _notes.text,
       flags: _flags,
       labelIds: _labelIds,
+      warrantyUntil: _warrantyUntil,
+      returnBy: _returnBy,
       ocrStatus: _session.ocrStatus,
       ocrConfidence: _session.draft.ocrConfidence,
     );
@@ -794,6 +799,13 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
                 labelIds: _labelIds,
                 onFlagsChanged: (value) => setState(() => _flags = value),
                 onLabelIdsChanged: (value) => setState(() => _labelIds = value),
+              ),
+              DocumentDeadlineFields(
+                flags: _flags,
+                warrantyUntil: _warrantyUntil,
+                returnBy: _returnBy,
+                onWarrantyChanged: (v) => setState(() => _warrantyUntil = v),
+                onReturnByChanged: (v) => setState(() => _returnBy = v),
               ),
               const SizedBox(height: 16),
               TextField(

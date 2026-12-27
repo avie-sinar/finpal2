@@ -1,3 +1,5 @@
+import 'package:finance_planner/core/dates/local_date.dart';
+import 'package:finance_planner/core/widgets/date_field.dart';
 import 'package:finance_planner/features/documents/domain/document_models.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -83,6 +85,91 @@ class DocumentFlagIcons extends StatelessWidget {
               ),
             ),
       ],
+    );
+  }
+}
+
+/// Colour of a deadline's status: calm, soon, or passed.
+Color deadlineColor(BuildContext context, DeadlineStatus status) =>
+    switch (status) {
+      DeadlineStatus.later => Theme.of(context).colorScheme.onSurfaceVariant,
+      DeadlineStatus.soon => const Color(0xFFF59E0B),
+      DeadlineStatus.passed => Theme.of(context).colorScheme.error,
+    };
+
+/// "Warranty until 12 Mar 2027", "Return by 5 Jan" or "Warranty ended ...".
+String deadlineText(DocumentDeadline deadline, DateTime today) {
+  final date = formatShortDate(deadline.date);
+  final passed = deadline.statusOn(today) == DeadlineStatus.passed;
+  return switch (deadline.flag) {
+    DocumentFlag.warranty =>
+      passed ? 'Warranty ended $date' : 'Warranty until $date',
+    _ => passed ? 'Return period ended $date' : 'Return by $date',
+  };
+}
+
+/// The warranty and return dates, shown only for the labels that are on.
+class DocumentDeadlineFields extends StatelessWidget {
+  const DocumentDeadlineFields({
+    required this.flags,
+    required this.warrantyUntil,
+    required this.returnBy,
+    required this.onWarrantyChanged,
+    required this.onReturnByChanged,
+    super.key,
+  });
+
+  final Set<DocumentFlag> flags;
+  final DateTime? warrantyUntil;
+  final DateTime? returnBy;
+  final ValueChanged<DateTime?> onWarrantyChanged;
+  final ValueChanged<DateTime?> onReturnByChanged;
+
+  Future<void> _pick(
+    BuildContext context,
+    DateTime? current,
+    ValueChanged<DateTime?> onChanged,
+  ) async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: current ?? now,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(now.year + 30, 12, 31),
+    );
+    if (picked != null) onChanged(dateOnly(picked));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final warranty = flags.contains(DocumentFlag.warranty);
+    final returns = flags.contains(DocumentFlag.returnPolicy);
+    if (!warranty && !returns) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Column(
+        children: [
+          if (warranty)
+            DateField(
+              label: 'Warranty until',
+              value: warrantyUntil,
+              placeholder: 'Not set',
+              icon: documentFlagIcon(DocumentFlag.warranty),
+              onTap: () => _pick(context, warrantyUntil, onWarrantyChanged),
+              onClear: () => onWarrantyChanged(null),
+            ),
+          if (warranty && returns) const SizedBox(height: 12),
+          if (returns)
+            DateField(
+              label: 'Return by',
+              value: returnBy,
+              placeholder: 'Not set',
+              icon: documentFlagIcon(DocumentFlag.returnPolicy),
+              onTap: () => _pick(context, returnBy, onReturnByChanged),
+              onClear: () => onReturnByChanged(null),
+            ),
+        ],
+      ),
     );
   }
 }

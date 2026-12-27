@@ -35,6 +35,7 @@ void main() {
   migrationTo3();
   migrationTo4();
   migrationTo5();
+  migrationTo6();
 
   test('1 -> 2 adds original_file_id and keeps existing pages', () async {
     final db = openAtVersion1();
@@ -300,5 +301,25 @@ void migrationTo5() {
           .getSingle();
       expect(rows.read<int>('c'), 0);
     });
+  });
+}
+
+void migrationTo6() {
+  test('5 -> 6 adds warranty and return dates, empty for old rows', () async {
+    final db = AppDatabase(
+      NativeDatabase.memory(
+        setup: (raw) {
+          raw.execute('PRAGMA user_version = 5');
+          raw.execute('CREATE TABLE documents (id TEXT NOT NULL PRIMARY KEY)');
+          raw.execute("INSERT INTO documents (id) VALUES ('d1')");
+        },
+      ),
+    );
+    addTearDown(db.close);
+    final row = await db
+        .customSelect('SELECT warranty_until, return_by FROM documents')
+        .getSingle();
+    expect(row.readNullable<String>('warranty_until'), isNull);
+    expect(row.readNullable<String>('return_by'), isNull);
   });
 }

@@ -1,9 +1,12 @@
 import 'dart:io';
 
 import 'package:finance_planner/core/database/database_provider.dart';
+import 'package:finance_planner/core/dates/local_date.dart';
 import 'package:finance_planner/features/documents/data/document_repository.dart';
 import 'package:finance_planner/features/documents/data/file_store.dart';
 import 'package:finance_planner/features/documents/domain/document_models.dart';
+import 'package:finance_planner/features/reminders/domain/reminder_models.dart'
+    show DocumentDeadlineCandidate;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -47,10 +50,15 @@ class DocumentFilterNotifier extends Notifier<DocumentFilter> {
     state = state.copyWith(labelIds: next);
   }
 
+  void toggleExpiry(DocumentExpiry expiry) => state = state.expiry == expiry
+      ? state.copyWith(clearExpiry: true)
+      : state.copyWith(expiry: expiry);
+
   /// Clears the built-in and the own label filters.
   void clearFlags() => state = state.copyWith(
     flags: const <DocumentFlag>{},
     labelIds: const <String>{},
+    clearExpiry: true,
   );
 
   void loadMore() =>
@@ -66,6 +74,18 @@ final documentListProvider = StreamProvider<List<LedgerDocument>>((ref) {
   final filter = ref.watch(documentFilterProvider);
   return ref.watch(documentRepositoryProvider).watch(filter);
 });
+
+/// Warranty and return dates coming up, so reminders can follow changes.
+final documentDeadlinesProvider =
+    StreamProvider<List<DocumentDeadlineCandidate>>((ref) {
+      final today = dateOnly(DateTime.now());
+      return ref
+          .watch(documentRepositoryProvider)
+          .watchDeadlineCandidates(
+            from: today,
+            to: DateTime(today.year, today.month, today.day + 150),
+          );
+    });
 
 /// The user's own labels, with how many documents use each.
 final documentLabelsProvider = StreamProvider<List<UserLabel>>(

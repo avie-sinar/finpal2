@@ -109,6 +109,15 @@ final Map<int, MigrationStep> migrationSteps = <int, MigrationStep>{
       'WHERE deleted_at IS NULL',
     );
   },
+  // 5 -> 6: warranty and return-by dates on documents.
+  5: (m, db) async {
+    await db.customStatement(
+      'ALTER TABLE documents ADD COLUMN warranty_until TEXT NULL',
+    );
+    await db.customStatement(
+      'ALTER TABLE documents ADD COLUMN return_by TEXT NULL',
+    );
+  },
 };
 
 /// Runs every step from [from] up to (not including) [to], in order.

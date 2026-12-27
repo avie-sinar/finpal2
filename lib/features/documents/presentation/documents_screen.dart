@@ -320,6 +320,23 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
               child: Row(
                 children: [
+                  for (final expiry in DocumentExpiry.values) ...[
+                    FilterChip(
+                      avatar: Icon(
+                        expiry == DocumentExpiry.soon
+                            ? Icons.schedule
+                            : Icons.event_busy_outlined,
+                        size: 18,
+                        color: expiry == DocumentExpiry.soon
+                            ? const Color(0xFFF59E0B)
+                            : Theme.of(context).colorScheme.error,
+                      ),
+                      label: Text(expiry.label),
+                      selected: filter.expiry == expiry,
+                      onSelected: (_) => notifier.toggleExpiry(expiry),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
                   for (final flag in DocumentFlag.values) ...[
                     FilterChip(
                       avatar: Icon(
@@ -346,7 +363,9 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
                     ),
                     const SizedBox(width: 8),
                   ],
-                  if (filter.flags.isNotEmpty || filter.labelIds.isNotEmpty)
+                  if (filter.flags.isNotEmpty ||
+                      filter.labelIds.isNotEmpty ||
+                      filter.expiry != null)
                     TextButton(
                       onPressed: notifier.clearFlags,
                       child: const Text('Clear'),
@@ -434,26 +453,45 @@ class _DocumentTile extends StatelessWidget {
       ),
       title: doc.merchant ?? 'Unnamed ${doc.kind.label.toLowerCase()}',
       subtitle: '$date · ${doc.kind.label} · $pages',
-      footer: doc.labels.isEmpty
+      footer: doc.labels.isEmpty && doc.deadlines.isEmpty
           ? null
-          : Wrap(
-              spacing: 4,
-              runSpacing: 2,
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                for (final label in doc.labels)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 1,
+                for (final deadline in doc.deadlines)
+                  Text(
+                    deadlineText(deadline, DateTime.now()),
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: deadlineColor(
+                        context,
+                        deadline.statusOn(DateTime.now()),
+                      ),
+                      fontWeight: FontWeight.w600,
                     ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF0EA5E9).withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      label.name,
-                      style: Theme.of(context).textTheme.labelSmall,
-                    ),
+                  ),
+                if (doc.labels.isNotEmpty)
+                  Wrap(
+                    spacing: 4,
+                    runSpacing: 2,
+                    children: [
+                      for (final label in doc.labels)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 1,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(
+                              0xFF0EA5E9,
+                            ).withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            label.name,
+                            style: Theme.of(context).textTheme.labelSmall,
+                          ),
+                        ),
+                    ],
                   ),
               ],
             ),

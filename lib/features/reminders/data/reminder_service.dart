@@ -3,8 +3,11 @@ import 'dart:async';
 import 'package:finance_planner/core/dates/local_date.dart';
 import 'package:finance_planner/features/commitments/data/commitment_providers.dart';
 import 'package:finance_planner/features/commitments/data/commitment_repository.dart';
+import 'package:finance_planner/features/documents/data/document_providers.dart';
+import 'package:finance_planner/features/documents/data/document_repository.dart';
 import 'package:finance_planner/features/reminders/data/notification_settings_repository.dart';
 import 'package:finance_planner/features/reminders/data/reminder_scheduler.dart';
+import 'package:finance_planner/features/reminders/domain/reminder_models.dart';
 import 'package:finance_planner/features/reminders/domain/reminder_planner.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -18,9 +21,11 @@ class ReminderService {
     required NotificationSettingsRepository settings,
     required CommitmentRepository commitments,
     required ReminderScheduler scheduler,
+    DocumentRepository? documents,
     DateTime Function()? clock,
   }) : _settings = settings,
        _commitments = commitments,
+       _documents = documents,
        _scheduler = scheduler,
        _clock = clock ?? DateTime.now;
 
@@ -31,6 +36,7 @@ class ReminderService {
   final NotificationSettingsRepository _settings;
   final CommitmentRepository _commitments;
   final ReminderScheduler _scheduler;
+  final DocumentRepository? _documents;
   final DateTime Function() _clock;
 
   Future<void>? _running;
@@ -67,8 +73,17 @@ class ReminderService {
         from: DateTime(today.year, today.month, today.day - 1),
         to: DateTime(today.year, today.month, today.day + lookAheadDays),
       );
+      final deadlines = await _documents?.deadlineCandidates(
+        from: today,
+        to: DateTime(
+          today.year,
+          today.month,
+          today.day + lookAheadDays + CommitmentReminderPrefs.maxLeadDays,
+        ),
+      );
       final planned = const ReminderPlanner().plan(
         candidates: candidates,
+        documentDeadlines: deadlines ?? const [],
         settings: settings,
         now: now,
       );
@@ -94,6 +109,7 @@ final reminderServiceProvider = Provider<ReminderService>(
     settings: ref.watch(notificationSettingsRepositoryProvider),
     commitments: ref.watch(commitmentRepositoryProvider),
     scheduler: ref.watch(reminderSchedulerProvider),
+    documents: ref.watch(documentRepositoryProvider),
   ),
 );
 
@@ -113,6 +129,7 @@ final reminderAutoSyncProvider = Provider<void>((ref) {
   ref
     ..listen(commitmentListProvider, (previous, next) => schedule())
     ..listen(reminderSettingsProvider, (previous, next) => schedule())
+    ..listen(documentDeadlinesProvider, (previous, next) => schedule())
     ..onDispose(() => timer?.cancel());
   schedule();
 });

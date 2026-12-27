@@ -26,6 +26,7 @@ class ReminderPlanner {
 
   List<PlannedReminder> plan({
     required List<ReminderCandidate> candidates,
+    List<DocumentDeadlineCandidate> documentDeadlines = const [],
     required ReminderSettings settings,
     required DateTime now,
     int limit = defaultLimit,
@@ -70,6 +71,35 @@ class ReminderPlanner {
             NotificationKind.commitmentOverdue,
             _at(due, 1, late.time),
             'Overdue since ${formatShortDate(due)}',
+          ),
+        );
+      }
+    }
+
+    final expiry = settings.of(NotificationKind.documentExpiry);
+    if (expiry.enabled) {
+      for (final deadline in documentDeadlines) {
+        final date = dateOnly(deadline.date);
+        final lead = expiry.leadDays;
+        final what = deadline.isWarranty ? 'Warranty ends' : 'Return by';
+        final body = switch (lead) {
+          0 => '$what today',
+          1 => '$what tomorrow, ${formatShortDate(date)}',
+          _ => '$what in $lead days, ${formatShortDate(date)}',
+        };
+        final key =
+            '${deadline.documentId}:'
+            '${deadline.isWarranty ? 'warranty' : 'return'}';
+        planned.add(
+          PlannedReminder(
+            id: reminderId(key, NotificationKind.documentExpiry),
+            at: _at(date, -lead, expiry.time),
+            title: deadline.title,
+            body: body,
+            commitmentId: '',
+            scheduleId: key,
+            kind: NotificationKind.documentExpiry,
+            payload: '$documentPayloadPrefix${deadline.documentId}',
           ),
         );
       }

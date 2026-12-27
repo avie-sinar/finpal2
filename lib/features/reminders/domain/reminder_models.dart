@@ -7,7 +7,8 @@ enum NotificationKind {
   commitmentDue('commitment_due', 'On the due date'),
   commitmentOverdue('commitment_overdue', 'When it becomes overdue'),
   budgetNearLimit('budget_near_limit', 'A budget is nearly used up'),
-  budgetExceeded('budget_exceeded', 'A budget is exceeded');
+  budgetExceeded('budget_exceeded', 'A budget is exceeded'),
+  documentExpiry('document_expiry', 'Warranty and return deadlines');
 
   const NotificationKind(this.dbName, this.label);
   final String dbName;
@@ -25,6 +26,10 @@ enum NotificationKind {
     budgetNearLimit,
     budgetExceeded,
   ];
+
+  /// Whether the kind is planned some days before a date, with a setting
+  /// for how many.
+  bool get hasLeadDays => this == commitmentUpcoming || this == documentExpiry;
 
   static NotificationKind? fromDb(String name) {
     for (final kind in values) {
@@ -81,8 +86,8 @@ class KindSetting {
   final NotificationKind kind;
   final bool enabled;
 
-  /// Days before the due date. Used only by
-  /// [NotificationKind.commitmentUpcoming]; 0 means no early reminder.
+  /// Days before the date. Used only by kinds with
+  /// [NotificationKind.hasLeadDays]; 0 means no early reminder.
   final int leadDays;
   final ReminderTime time;
 
@@ -119,6 +124,12 @@ class ReminderSettings {
       kind: NotificationKind.commitmentOverdue,
       enabled: true,
       leadDays: 0,
+      time: ReminderTime(9, 0),
+    ),
+    NotificationKind.documentExpiry: const KindSetting(
+      kind: NotificationKind.documentExpiry,
+      enabled: true,
+      leadDays: 7,
       time: ReminderTime(9, 0),
     ),
     NotificationKind.budgetNearLimit: const KindSetting(
@@ -210,6 +221,28 @@ class ReminderCandidate {
   final CommitmentReminderPrefs prefs;
 }
 
+/// A warranty or return-by date a reminder can be planned for.
+class DocumentDeadlineCandidate {
+  const DocumentDeadlineCandidate({
+    required this.documentId,
+    required this.title,
+    required this.isWarranty,
+    required this.date,
+  });
+
+  final String documentId;
+
+  /// The merchant, or the kind of document when there is none.
+  final String title;
+
+  /// True for a warranty, false for a return deadline.
+  final bool isWarranty;
+  final DateTime date;
+}
+
+/// The payload of a document notification; tapping it opens the document.
+const String documentPayloadPrefix = 'document:';
+
 /// A notification to hand to the operating system.
 ///
 /// The text carries the commitment name and a date only. Amounts are never
@@ -223,7 +256,13 @@ class PlannedReminder {
     required this.commitmentId,
     required this.scheduleId,
     required this.kind,
+    this.payload,
   });
+
+  /// What tapping the notification opens; the commitment by default.
+  final String? payload;
+
+  String get notificationPayload => payload ?? commitmentId;
 
   /// A stable id for this schedule row and kind, so replanning replaces the
   /// same notification instead of adding another.

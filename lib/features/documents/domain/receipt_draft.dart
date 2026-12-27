@@ -65,6 +65,8 @@ class ReceiptDraft {
     this.ocrConfidence,
     this.flags = const <DocumentFlag>{},
     this.labelIds = const <String>{},
+    this.warrantyUntil,
+    this.returnBy,
   });
 
   final DocumentKind kind;
@@ -86,6 +88,8 @@ class ReceiptDraft {
   final int? ocrConfidence;
   final Set<DocumentFlag> flags;
   final Set<String> labelIds;
+  final DateTime? warrantyUntil;
+  final DateTime? returnBy;
 
   /// An empty draft for when no text could be read.
   factory ReceiptDraft.blank({
@@ -200,6 +204,8 @@ class ReceiptDraft {
     notes: notes,
     flags: flags,
     labelIds: labelIds,
+    warrantyUntil: warrantyUntil,
+    returnBy: returnBy,
   );
 
   /// The expense this receipt records.

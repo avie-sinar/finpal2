@@ -182,6 +182,37 @@ class DocumentDetailScreen extends ConsumerWidget {
                             for (final label in doc.labels) label.name,
                           ].join(', '),
                   ),
+                  for (final deadline in doc.deadlines)
+                    InfoRow(
+                      label: deadline.flag == DocumentFlag.warranty
+                          ? 'Warranty until'
+                          : 'Return by',
+                      trailing: Text.rich(
+                        TextSpan(
+                          children: [
+                            TextSpan(text: formatShortDate(deadline.date)),
+                            if (deadline.statusOn(DateTime.now()) !=
+                                DeadlineStatus.later)
+                              TextSpan(
+                                text:
+                                    deadline.statusOn(DateTime.now()) ==
+                                        DeadlineStatus.soon
+                                    ? '  Soon'
+                                    : '  Ended',
+                                style: TextStyle(
+                                  color: deadlineColor(
+                                    context,
+                                    deadline.statusOn(DateTime.now()),
+                                  ),
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                          ],
+                        ),
+                        textAlign: TextAlign.end,
+                        style: Theme.of(context).textTheme.bodyLarge,
+                      ),
+                    ),
                   InfoRow(label: 'Text recognition', value: _ocrLabel(doc)),
                   InfoRow(label: 'Notes', value: doc.notes),
                 ],

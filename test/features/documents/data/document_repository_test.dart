@@ -693,4 +693,98 @@ void main() {
       expect((await repo.createLabel('Tech')).isOk, isTrue);
     });
   });
+
+  group('warranty and return dates', () {
+    DateTime day(int offset) {
+      final now = DateTime.now();
+      return DateTime(now.year, now.month, now.day + offset);
+    }
+
+    DocumentInput dated(
+      String merchant, {
+      Set<DocumentFlag> flags = const {},
+      DateTime? warranty,
+      DateTime? returnBy,
+    }) => DocumentInput(
+      kind: DocumentKind.receipt,
+      merchant: merchant,
+      documentDate: DateTime(2026, 12, 17),
+      totalMinor: 100,
+      flags: flags,
+      warrantyUntil: warranty,
+      returnBy: returnBy,
+    );
+
+    test('are kept only while their label is on', () async {
+      final doc = await create(
+        dated(
+          'Shop',
+          flags: {DocumentFlag.warranty},
+          warranty: DateTime(2027, 3, 12),
+          returnBy: DateTime(2027, 1, 5),
+        ),
+      );
+      expect(doc.warrantyUntil, '2027-03-12');
+      expect(doc.returnBy, isNull);
+      expect(doc.deadlines.single.flag, DocumentFlag.warranty);
+
+      // Taking the label off drops the date.
+      final updated = expectOk(
+        await repo.update(
+          doc.id,
+          dated('Shop', warranty: DateTime(2027, 3, 12)),
+        ),
+      );
+      expect(updated.warrantyUntil, isNull);
+      expect(updated.deadlines, isEmpty);
+    });
+
+    test('expiring soon and expired filters', () async {
+      await create(
+        dated('Soon', flags: {DocumentFlag.warranty}, warranty: day(10)),
+      );
+      await create(
+        dated('Later', flags: {DocumentFlag.warranty}, warranty: day(200)),
+      );
+      await create(
+        dated('Gone', flags: {DocumentFlag.returnPolicy}, returnBy: day(-3)),
+      );
+      await create(dated('None'));
+
+      final soon = await repo
+          .watch(const DocumentFilter(expiry: DocumentExpiry.soon))
+          .first;
+      expect(soon.map((d) => d.merchant), ['Soon']);
+      final passed = await repo
+          .watch(const DocumentFilter(expiry: DocumentExpiry.passed))
+          .first;
+      expect(passed.map((d) => d.merchant), ['Gone']);
+    });
+
+    test('deadline candidates for reminders', () async {
+      await create(
+        dated(
+          'Shop',
+          flags: {DocumentFlag.warranty, DocumentFlag.returnPolicy},
+          warranty: day(40),
+          returnBy: day(5),
+        ),
+      );
+      final found = await repo.deadlineCandidates(from: day(0), to: day(30));
+      expect(found, hasLength(1));
+      expect(found.single.isWarranty, isFalse);
+      expect(found.single.title, 'Shop');
+    });
+
+    test('status is soon within 30 days, passed before today', () {
+      DeadlineStatus status(int offset) => DocumentDeadline(
+        flag: DocumentFlag.warranty,
+        date: day(offset),
+      ).statusOn(DateTime.now());
+      expect(status(-1), DeadlineStatus.passed);
+      expect(status(0), DeadlineStatus.soon);
+      expect(status(30), DeadlineStatus.soon);
+      expect(status(31), DeadlineStatus.later);
+    });
+  });
 }

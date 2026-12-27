@@ -123,8 +123,8 @@ void main() {
     });
 
     test('every version below the current one has a migration step', () {
-      expect(db.schemaVersion, 5);
-      expect(migrationSteps.keys, [1, 2, 3, 4]);
+      expect(db.schemaVersion, 6);
+      expect(migrationSteps.keys, [1, 2, 3, 4, 5]);
     });
 
     test('Dart inserts generate UUID v7 ids and timestamps', () async {

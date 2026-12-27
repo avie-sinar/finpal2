@@ -264,6 +264,95 @@ void main() {
     });
   });
 
+  group('document deadlines', () {
+    final deadline = DocumentDeadlineCandidate(
+      documentId: 'doc-1',
+      title: 'Gadget Shop',
+      isWarranty: true,
+      date: DateTime(2027, 3, 12),
+    );
+    final now = DateTime(2027, 1, 1, 8);
+
+    test('one reminder, lead days before, opening the document', () {
+      final result = const ReminderPlanner().plan(
+        candidates: const [],
+        documentDeadlines: [deadline],
+        settings: ReminderSettings.defaults(),
+        now: now,
+      );
+      final reminder = result.single;
+      expect(reminder.at, DateTime(2027, 3, 5, 9));
+      expect(reminder.title, 'Gadget Shop');
+      expect(reminder.body, startsWith('Warranty ends in 7 days'));
+      expect(reminder.notificationPayload, 'document:doc-1');
+      expect(reminder.kind, NotificationKind.documentExpiry);
+    });
+
+    test('a return deadline says so, and lead 1 says tomorrow', () {
+      final defaults = ReminderSettings.defaults();
+      final result = const ReminderPlanner().plan(
+        candidates: const [],
+        documentDeadlines: [
+          DocumentDeadlineCandidate(
+            documentId: 'doc-2',
+            title: 'Shop',
+            isWarranty: false,
+            date: DateTime(2027, 3, 12),
+          ),
+        ],
+        settings: defaults.overriddenBy([
+          defaults.of(NotificationKind.documentExpiry).copyWith(leadDays: 1),
+        ]),
+        now: now,
+      );
+      expect(result.single.body, startsWith('Return by tomorrow'));
+    });
+
+    test('warranty and return of one document get different ids', () {
+      final result = const ReminderPlanner().plan(
+        candidates: const [],
+        documentDeadlines: [
+          deadline,
+          DocumentDeadlineCandidate(
+            documentId: 'doc-1',
+            title: 'Gadget Shop',
+            isWarranty: false,
+            date: DateTime(2027, 3, 12),
+          ),
+        ],
+        settings: ReminderSettings.defaults(),
+        now: now,
+      );
+      expect(result.map((r) => r.id).toSet(), hasLength(2));
+    });
+
+    test('a past reminder time and a disabled kind plan nothing', () {
+      final defaults = ReminderSettings.defaults();
+      expect(
+        const ReminderPlanner().plan(
+          candidates: const [],
+          documentDeadlines: [deadline],
+          settings: defaults,
+          now: DateTime(2027, 3, 6),
+        ),
+        isEmpty,
+      );
+      expect(
+        const ReminderPlanner().plan(
+          candidates: const [],
+          documentDeadlines: [deadline],
+          settings: defaults.overriddenBy([
+            defaults
+                .of(NotificationKind.documentExpiry)
+                .copyWith(enabled: false),
+          ]),
+          now: now,
+        ),
+        isEmpty,
+      );
+    });
+  });
+
   group('CommitmentReminderPrefs', () {
     test('no value means the defaults and stores nothing', () {
       final prefs = CommitmentReminderPrefs.fromJson(null);

@@ -6,6 +6,8 @@ import 'package:finance_planner/core/errors/result.dart';
 import 'package:finance_planner/core/search/amount_query.dart';
 import 'package:finance_planner/features/documents/data/file_store.dart';
 import 'package:finance_planner/features/documents/domain/document_models.dart';
+import 'package:finance_planner/features/reminders/domain/reminder_models.dart'
+    show DocumentDeadlineCandidate;
 import 'package:finance_planner/features/transactions/data/transaction_repository.dart'
     show escapeLike;
 
@@ -22,7 +24,7 @@ class DocumentRepository {
   static const String _selectDocument =
       'SELECT d.id, d.kind, d.merchant, d.document_number, d.document_date, '
       'd.currency_code, d.subtotal_minor, d.tax_minor, d.total_minor, '
-      'd.ocr_status, d.ocr_confidence, d.content_hash, d.notes, d.flags, d.created_at, '
+      'd.ocr_status, d.ocr_confidence, d.content_hash, d.notes, d.flags, d.warranty_until, d.return_by, d.created_at, '
       '(SELECT GROUP_CONCAT(l.id || char(31) || l.name, char(30)) '
       '  FROM document_label_links k '
       '  JOIN document_labels l ON l.id = k.label_id '
@@ -122,6 +124,31 @@ class DocumentRepository {
         'AND k.deleted_at IS NULL)',
       );
       vars.add(Variable.withString(labelId));
+    }
+    if (filter.expiry != null) {
+      final today = dateOnly(DateTime.now());
+      final todayText = formatIsoDate(today);
+      if (filter.expiry == DocumentExpiry.soon) {
+        final lastText = formatIsoDate(
+          DateTime(today.year, today.month, today.day + deadlineSoonDays),
+        );
+        where.write(
+          ' AND ((d.warranty_until BETWEEN ? AND ?) '
+          'OR (d.return_by BETWEEN ? AND ?))',
+        );
+        vars.addAll([
+          Variable.withString(todayText),
+          Variable.withString(lastText),
+          Variable.withString(todayText),
+          Variable.withString(lastText),
+        ]);
+      } else {
+        where.write(' AND (d.warranty_until < ? OR d.return_by < ?)');
+        vars.addAll([
+          Variable.withString(todayText),
+          Variable.withString(todayText),
+        ]);
+      }
     }
     if (filter.unlinkedOnly) {
       where.write(
@@ -407,6 +434,8 @@ class DocumentRepository {
       contentHash: Value(contentHash),
       notes: Value(_clean(input.notes)),
       flags: Value(flagsToMask(input.flags)),
+      warrantyUntil: Value(_deadlineText(input, DocumentFlag.warranty)),
+      returnBy: Value(_deadlineText(input, DocumentFlag.returnPolicy)),
     );
   }
 
@@ -444,11 +473,108 @@ class DocumentRepository {
         ocrConfidence: Value(input.ocrConfidence),
         notes: Value(_clean(input.notes)),
         flags: Value(flagsToMask(input.flags)),
+        warrantyUntil: Value(_deadlineText(input, DocumentFlag.warranty)),
+        returnBy: Value(_deadlineText(input, DocumentFlag.returnPolicy)),
         updatedAt: Value(nowUtcMillis()),
         rev: Value(existing.rev + 1),
       ),
     );
     return Result.ok((await _find(id))!);
+  }
+
+  // --------------------------------------------------------------------
+  // Warranty and return deadlines
+  // --------------------------------------------------------------------
+
+  static const String _deadlineSql =
+      'SELECT d.id, d.merchant, d.kind, d.warranty_until, d.return_by '
+      'FROM documents d WHERE d.deleted_at IS NULL '
+      'AND ((d.warranty_until BETWEEN ? AND ?) '
+      '  OR (d.return_by BETWEEN ? AND ?)) '
+      'ORDER BY d.id';
+
+  List<DocumentDeadlineCandidate> _deadlinesFrom(
+    List<QueryRow> rows,
+    String from,
+    String to,
+  ) {
+    bool inside(String? v) =>
+        v != null && v.compareTo(from) >= 0 && v.compareTo(to) <= 0;
+    final result = <DocumentDeadlineCandidate>[];
+    for (final r in rows) {
+      final id = r.read<String>('id');
+      final merchant = r.readNullable<String>('merchant');
+      final title = merchant == null || merchant.trim().isEmpty
+          ? DocumentKind.fromName(r.read<String>('kind')).label
+          : merchant;
+      final warranty = r.readNullable<String>('warranty_until');
+      final returnBy = r.readNullable<String>('return_by');
+      if (inside(warranty)) {
+        result.add(
+          DocumentDeadlineCandidate(
+            documentId: id,
+            title: title,
+            isWarranty: true,
+            date: parseIsoDate(warranty!),
+          ),
+        );
+      }
+      if (inside(returnBy)) {
+        result.add(
+          DocumentDeadlineCandidate(
+            documentId: id,
+            title: title,
+            isWarranty: false,
+            date: parseIsoDate(returnBy!),
+          ),
+        );
+      }
+    }
+    return result;
+  }
+
+  /// Warranty and return dates between [from] and [to], for reminders.
+  Future<List<DocumentDeadlineCandidate>> deadlineCandidates({
+    required DateTime from,
+    required DateTime to,
+  }) async {
+    final f = formatIsoDate(from);
+    final t = formatIsoDate(to);
+    final rows = await _db
+        .customSelect(
+          _deadlineSql,
+          variables: [
+            Variable.withString(f),
+            Variable.withString(t),
+            Variable.withString(f),
+            Variable.withString(t),
+          ],
+        )
+        .get();
+    return _deadlinesFrom(rows, f, t);
+  }
+
+  /// The same, kept up to date, so reminders can be planned again when a
+  /// date changes.
+  Stream<List<DocumentDeadlineCandidate>> watchDeadlineCandidates({
+    required DateTime from,
+    required DateTime to,
+  }) {
+    final f = formatIsoDate(from);
+    final t = formatIsoDate(to);
+    return _db
+        .customSelect(
+          _deadlineSql,
+          variables: [
+            Variable.withString(f),
+            Variable.withString(t),
+            Variable.withString(f),
+            Variable.withString(t),
+          ],
+          readsFrom: {_db.documents},
+        )
+        .watch()
+        .map((rows) => _deadlinesFrom(rows, f, t));
   }
 
   // --------------------------------------------------------------------
@@ -1035,6 +1161,15 @@ class DocumentRepository {
     return null;
   }
 
+  /// The date to store for [flag]: only while that flag is set.
+  static String? _deadlineText(DocumentInput input, DocumentFlag flag) {
+    final date = flag == DocumentFlag.warranty
+        ? input.warrantyUntil
+        : input.returnBy;
+    if (date == null || !input.flags.contains(flag)) return null;
+    return formatIsoDate(date);
+  }
+
   static List<UserLabel> _parseLabels(String? data) {
     if (data == null || data.isEmpty) return const <UserLabel>[];
     final labels = <UserLabel>[];
@@ -1065,6 +1200,8 @@ class DocumentRepository {
     notes: r.readNullable<String>('notes'),
     flags: flagsFromMask(r.read<int>('flags')),
     labels: _parseLabels(r.readNullable<String>('label_data')),
+    warrantyUntil: r.readNullable<String>('warranty_until'),
+    returnBy: r.readNullable<String>('return_by'),
     pageCount: r.read<int>('page_count'),
     linkedTransactionCount: r.read<int>('linked_count'),
     createdAt: r.read<int>('created_at'),

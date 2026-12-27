@@ -99,7 +99,10 @@ class ReminderSettingsScreen extends ConsumerWidget {
                   ),
           ),
           const SizedBox(height: 16),
-          for (final kind in NotificationKind.commitmentKinds) ...[
+          for (final kind in [
+            ...NotificationKind.commitmentKinds,
+            NotificationKind.documentExpiry,
+          ]) ...[
             _KindSection(
               setting: settings.of(kind),
               onChanged: (value) => _save(ref, value),
@@ -138,7 +141,8 @@ class ReminderSettingsScreen extends ConsumerWidget {
               'Budget alerts are shown when you add or change a transaction '
               'that crosses a line, once per category and level each month, '
               'and show only the category name. '
-              'Reminders show the commitment name and date, never amounts. '
+              'Reminders show the commitment or document name and date, never '
+              'amounts. '
               'Dates that are paid or skipped are not reminded. Android may '
               'deliver a reminder a few minutes late to save battery. You can '
               'mute one commitment, or change its early reminder, when you '
@@ -168,12 +172,16 @@ class _KindSection extends StatelessWidget {
       const Color(0xFF3B82F6),
     ),
     NotificationKind.commitmentDue => (Icons.alarm, const Color(0xFFF59E0B)),
+    NotificationKind.documentExpiry => (
+      Icons.verified_user_outlined,
+      const Color(0xFF22C55E),
+    ),
     _ => (Icons.warning_amber_rounded, const Color(0xFFEF4444)),
   };
 
   @override
   Widget build(BuildContext context) {
-    final upcoming = setting.kind == NotificationKind.commitmentUpcoming;
+    final upcoming = setting.kind.hasLeadDays;
     final lead = _leadChoices.contains(setting.leadDays)
         ? setting.leadDays
         : _leadChoices.first;
