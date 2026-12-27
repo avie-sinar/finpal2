@@ -306,3 +306,140 @@ class _ManageLabelsSheet extends ConsumerWidget {
     );
   }
 }
+
+/// What to do to the labels of the selected documents.
+class BulkLabelChange {
+  const BulkLabelChange({
+    required this.add,
+    required this.flags,
+    required this.labelIds,
+  });
+
+  /// True to put the labels on, false to take them off.
+  final bool add;
+  final Set<DocumentFlag> flags;
+  final Set<String> labelIds;
+}
+
+/// Asks which labels to add to, or remove from, [count] documents.
+Future<BulkLabelChange?> showBulkLabelsSheet(
+  BuildContext context, {
+  required int count,
+}) {
+  return showModalBottomSheet<BulkLabelChange>(
+    context: context,
+    useRootNavigator: true,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (_) => _BulkLabelsSheet(count: count),
+  );
+}
+
+class _BulkLabelsSheet extends ConsumerStatefulWidget {
+  const _BulkLabelsSheet({required this.count});
+
+  final int count;
+
+  @override
+  ConsumerState<_BulkLabelsSheet> createState() => _BulkLabelsSheetState();
+}
+
+class _BulkLabelsSheetState extends ConsumerState<_BulkLabelsSheet> {
+  bool _add = true;
+  Set<DocumentFlag> _flags = {};
+  Set<String> _labelIds = {};
+
+  @override
+  Widget build(BuildContext context) {
+    final own =
+        ref.watch(documentLabelsProvider).asData?.value ?? const <UserLabel>[];
+    final documents = widget.count == 1
+        ? '1 document'
+        : '${widget.count} documents';
+    final nothing = _flags.isEmpty && _labelIds.isEmpty;
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(
+          16,
+          0,
+          16,
+          16 + MediaQuery.of(context).viewInsets.bottom,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Labels for $documents',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 12),
+            SegmentedButton<bool>(
+              segments: const [
+                ButtonSegment(
+                  value: true,
+                  icon: Icon(Icons.add),
+                  label: Text('Add'),
+                ),
+                ButtonSegment(
+                  value: false,
+                  icon: Icon(Icons.remove),
+                  label: Text('Remove'),
+                ),
+              ],
+              selected: {_add},
+              onSelectionChanged: (value) => setState(() => _add = value.first),
+            ),
+            const SizedBox(height: 16),
+            DocumentFlagPicker(
+              flags: _flags,
+              onChanged: (value) => setState(() => _flags = value),
+            ),
+            if (own.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final label in own)
+                    FilterChip(
+                      avatar: const Icon(
+                        Icons.label_outline,
+                        size: 18,
+                        color: _labelColor,
+                      ),
+                      label: Text(label.name),
+                      selected: _labelIds.contains(label.id),
+                      onSelected: (on) => setState(
+                        () => _labelIds = on
+                            ? {..._labelIds, label.id}
+                            : ({..._labelIds}..remove(label.id)),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+            const SizedBox(height: 20),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: nothing
+                    ? null
+                    : () => Navigator.of(context).pop(
+                        BulkLabelChange(
+                          add: _add,
+                          flags: _flags,
+                          labelIds: _labelIds,
+                        ),
+                      ),
+                child: Text(
+                  _add ? 'Add to $documents' : 'Remove from $documents',
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

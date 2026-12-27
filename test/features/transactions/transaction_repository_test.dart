@@ -536,6 +536,59 @@ void main() {
     });
   });
 
+  group('changing categories in bulk', () {
+    Future<String> income() async => expectOk(
+      await env.transactions.create(
+        TransactionInput(
+          title: 'Pay',
+          type: TxType.income,
+          occurredOn: DateTime(2026, 12, 17),
+          accountId: cash,
+          categoryId: salary,
+          manualAmountMinor: 5000,
+        ),
+      ),
+    );
+
+    test('changes fitting transactions, skips the rest, and undoes', () async {
+      final fuel = await env.categoryId('Fuel', CategoryKind.expense);
+      final a = expectOk(await env.transactions.create(expense(title: 'A')));
+      final b = expectOk(await env.transactions.create(expense(title: 'B')));
+      final pay = await income();
+
+      final change = expectOk(
+        await env.transactions.changeCategory([a, b, pay], fuel),
+      );
+      expect(change.changed, 2);
+      expect(change.skipped, 1); // income does not fit an expense category
+      expect((await env.transactions.getById(a))!.categoryId, fuel);
+      expect((await env.transactions.getById(pay))!.categoryId, salary);
+
+      await env.transactions.undoCategoryChange(change.previous);
+      expect((await env.transactions.getById(a))!.categoryId, groceries);
+      expect((await env.transactions.getById(b))!.categoryId, groceries);
+    });
+
+    test('a category can be cleared, and a missing one is refused', () async {
+      final a = expectOk(await env.transactions.create(expense()));
+      expectOk(await env.transactions.changeCategory([a], null));
+      expect((await env.transactions.getById(a))!.categoryId, isNull);
+      expect(
+        expectErr(await env.transactions.changeCategory([a], 'nope')),
+        isA<ValidationFailure>(),
+      );
+    });
+
+    test('already having the category is not a change', () async {
+      final a = expectOk(await env.transactions.create(expense()));
+      final change = expectOk(
+        await env.transactions.changeCategory([a], groceries),
+      );
+      expect(change.changed, 0);
+      expect(change.skipped, 0);
+    });
+  });
+
   test('escapeLike escapes wildcards and backslashes', () {
     expect(escapeLike(r'50%_\'), r'50\%\_\\');
   });

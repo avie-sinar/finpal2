@@ -4,6 +4,9 @@ import 'package:finance_planner/core/widgets/feedback.dart';
 import 'package:finance_planner/core/widgets/list_widgets.dart';
 import 'package:finance_planner/core/widgets/menu_group.dart';
 import 'package:finance_planner/core/widgets/selection.dart';
+import 'package:finance_planner/features/categories/data/category_repository.dart';
+import 'package:finance_planner/features/categories/domain/category.dart';
+import 'package:finance_planner/features/categories/presentation/category_field.dart';
 import 'package:finance_planner/features/documents/data/document_exporter.dart';
 import 'package:finance_planner/features/reports/data/report_exporter.dart';
 import 'package:finance_planner/features/transactions/data/transaction_providers.dart';
@@ -101,6 +104,78 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     );
   }
 
+  Future<void> _changeCategory() async {
+    final ids = _selected.toList();
+    final shown = ref.read(transactionListProvider).asData?.value ?? const [];
+    final types = {
+      for (final tx in shown)
+        if (_selected.contains(tx.id)) tx.type,
+    };
+    if (types.isNotEmpty && types.every((t) => t == TxType.transfer)) {
+      showMessage(
+        context,
+        'Transfers do not have a category.',
+        kind: MessageKind.error,
+      );
+      return;
+    }
+    final all = await ref.read(categoryRepositoryProvider).getAll();
+    if (!mounted) return;
+    final onlyIncome =
+        types.isNotEmpty &&
+        types.every((t) => t == TxType.income || t == TxType.transfer);
+    final onlyExpense =
+        types.isNotEmpty &&
+        types.every((t) => t == TxType.expense || t == TxType.transfer);
+    final categories = [
+      for (final c in all)
+        if (onlyIncome
+            ? c.kind == CategoryKind.income
+            : onlyExpense
+            ? c.kind != CategoryKind.income
+            : true)
+          c,
+    ];
+    final choice = await showDialog<_CategoryChoice>(
+      context: context,
+      builder: (_) =>
+          _CategoryChoiceDialog(categories: categories, count: ids.length),
+    );
+    if (choice == null || !mounted) return;
+    final repository = ref.read(transactionRepositoryProvider);
+    final result = await repository.changeCategory(ids, choice.categoryId);
+    if (!mounted) return;
+    result.when(
+      ok: (change) {
+        _clearSelection();
+        final skipped = change.skipped == 0
+            ? ''
+            : ' ${change.skipped} left as they are (transfers, or a '
+                  'category that does not fit).';
+        if (change.changed == 0) {
+          showMessage(
+            context,
+            change.skipped == 0
+                ? 'Nothing needed changing.'
+                : 'Nothing changed.$skipped',
+            kind: change.skipped == 0 ? MessageKind.info : MessageKind.error,
+          );
+          return;
+        }
+        showMessage(
+          context,
+          '${change.changed} '
+          '${change.changed == 1 ? 'transaction' : 'transactions'} '
+          'changed.$skipped',
+          actionLabel: 'Undo',
+          onAction: () => repository.undoCategoryChange(change.previous),
+        );
+      },
+      err: (failure) =>
+          showMessage(context, failure.message, kind: MessageKind.error),
+    );
+  }
+
   Future<void> _exportSelected() async {
     final ids = _selected.toList();
     final say = MessageSender.of(context);
@@ -171,6 +246,11 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                 onClose: _clearSelection,
                 onToggleAll: _toggleAll,
                 actions: [
+                  IconButton(
+                    tooltip: 'Change category',
+                    icon: const Icon(Icons.category_outlined),
+                    onPressed: _changeCategory,
+                  ),
                   IconButton(
                     tooltip: 'Export to CSV',
                     icon: const Icon(Icons.ios_share),
@@ -437,6 +517,63 @@ class _TransactionList extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
       children: children,
+    );
+  }
+}
+
+/// The category picked in [_CategoryChoiceDialog]; null id = no category.
+class _CategoryChoice {
+  const _CategoryChoice(this.categoryId);
+  final String? categoryId;
+}
+
+class _CategoryChoiceDialog extends StatefulWidget {
+  const _CategoryChoiceDialog({required this.categories, required this.count});
+
+  final List<FinanceCategory> categories;
+  final int count;
+
+  @override
+  State<_CategoryChoiceDialog> createState() => _CategoryChoiceDialogState();
+}
+
+class _CategoryChoiceDialogState extends State<_CategoryChoiceDialog> {
+  String? _categoryId;
+  bool _picked = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(
+        widget.count == 1
+            ? 'Change category'
+            : 'Change category of ${widget.count} transactions',
+      ),
+      content: SizedBox(
+        width: double.maxFinite,
+        child: CategoryField(
+          categories: widget.categories,
+          value: _categoryId,
+          emptyLabel: 'No category',
+          placeholder: 'Choose a category',
+          onChanged: (value) => setState(() {
+            _categoryId = value;
+            _picked = true;
+          }),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: _picked
+              ? () => Navigator.of(context).pop(_CategoryChoice(_categoryId))
+              : null,
+          child: const Text('Apply'),
+        ),
+      ],
     );
   }
 }

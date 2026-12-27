@@ -787,4 +787,69 @@ void main() {
       expect(status(31), DeadlineStatus.later);
     });
   });
+
+  group('changing labels in bulk', () {
+    DocumentInput base(String merchant, {Set<DocumentFlag> flags = const {}}) =>
+        DocumentInput(
+          kind: DocumentKind.receipt,
+          merchant: merchant,
+          documentDate: DateTime(2026, 12, 17),
+          totalMinor: 100,
+          flags: flags,
+        );
+
+    test('adds and removes built-in and own labels', () async {
+      final own = expectOk(await repo.createLabel('Gadgets')).id;
+      final a = await create(base('A', flags: {DocumentFlag.tax}));
+      final b = await create(base('B'));
+
+      final added = expectOk(
+        await repo.changeLabels(
+          [a.id, b.id],
+          addFlags: {DocumentFlag.warranty},
+          addLabelIds: {own},
+        ),
+      );
+      expect(added, 2);
+      final afterAdd = (await repo.get(a.id))!.document;
+      expect(afterAdd.flags, {DocumentFlag.tax, DocumentFlag.warranty});
+      expect(afterAdd.labels.single.name, 'Gadgets');
+      expect((await repo.get(b.id))!.document.flags, {DocumentFlag.warranty});
+
+      // Nothing new to add: no document changes.
+      expect(
+        expectOk(await repo.changeLabels([a.id], addFlags: {DocumentFlag.tax})),
+        0,
+      );
+
+      expectOk(
+        await repo.changeLabels(
+          [a.id, b.id],
+          removeFlags: {DocumentFlag.warranty},
+          removeLabelIds: {own},
+        ),
+      );
+      final afterRemove = (await repo.get(a.id))!.document;
+      expect(afterRemove.flags, {DocumentFlag.tax});
+      expect(afterRemove.labels, isEmpty);
+    });
+
+    test('removing a label drops its date', () async {
+      final doc = await create(
+        DocumentInput(
+          kind: DocumentKind.receipt,
+          merchant: 'A',
+          documentDate: DateTime(2026, 12, 17),
+          totalMinor: 100,
+          flags: {DocumentFlag.warranty},
+          warrantyUntil: DateTime(2027, 3, 12),
+        ),
+      );
+      expect(doc.warrantyUntil, '2027-03-12');
+      expectOk(
+        await repo.changeLabels([doc.id], removeFlags: {DocumentFlag.warranty}),
+      );
+      expect((await repo.get(doc.id))!.document.warrantyUntil, isNull);
+    });
+  });
 }

@@ -46,6 +46,19 @@ class _Prepared {
   final TransactionTotals totals;
 }
 
+/// The outcome of [TransactionRepository.changeCategory].
+class CategoryChange {
+  const CategoryChange({required this.previous, required this.skipped});
+
+  /// The category each changed transaction had before (null = none).
+  final Map<String, String?> previous;
+
+  /// How many were left alone: transfers and ones the category does not fit.
+  final int skipped;
+
+  int get changed => previous.length;
+}
+
 class TransactionRepository {
   TransactionRepository(this._db, this._profiles);
 
@@ -319,6 +332,93 @@ class TransactionRepository {
       }
     });
     return const Result.ok(null);
+  }
+
+  /// Gives every transaction in [ids] the category [categoryId] (null clears
+  /// it). Transfers, and transactions the category does not fit (an expense
+  /// category on income, say), are skipped and counted. Returns what each
+  /// changed transaction had before, so the change can be undone.
+  Future<Result<CategoryChange>> changeCategory(
+    List<String> ids,
+    String? categoryId,
+  ) async {
+    CategoryKind? kind;
+    if (categoryId != null) {
+      final category = await _liveCategory(categoryId);
+      if (category == null) {
+        return const Result.err(
+          ValidationFailure('The chosen category no longer exists'),
+        );
+      }
+      kind = CategoryKind.fromDb(category.kind);
+    }
+    final previous = <String, String?>{};
+    var skipped = 0;
+    await _db.transaction(() async {
+      for (final id in ids) {
+        final row =
+            await (_db.select(_db.transactions)
+                  ..where((t) => t.id.equals(id) & t.deletedAt.isNull()))
+                .getSingleOrNull();
+        if (row == null) {
+          skipped++;
+          continue;
+        }
+        final type = TxType.values.firstWhere(
+          (t) => t.name == row.txType,
+          orElse: () => TxType.transfer,
+        );
+        final fits = switch (type) {
+          TxType.transfer => false,
+          TxType.income => kind == null || kind == CategoryKind.income,
+          TxType.expense =>
+            kind == null ||
+                kind == CategoryKind.expense ||
+                kind == CategoryKind.commitment,
+        };
+        if (!fits) {
+          skipped++;
+          continue;
+        }
+        if (row.categoryId == categoryId) continue;
+        previous[id] = row.categoryId;
+        await (_db.update(
+          _db.transactions,
+        )..where((t) => t.id.equals(id))).write(
+          TransactionsCompanion(
+            categoryId: Value(categoryId),
+            updatedAt: Value(nowUtcMillis()),
+            rev: Value(row.rev + 1),
+          ),
+        );
+      }
+    });
+    return Result.ok(CategoryChange(previous: previous, skipped: skipped));
+  }
+
+  /// Puts back the categories saved by [changeCategory]. A category that has
+  /// been deleted since is left cleared.
+  Future<void> undoCategoryChange(Map<String, String?> previous) async {
+    await _db.transaction(() async {
+      for (final entry in previous.entries) {
+        final row =
+            await (_db.select(_db.transactions)
+                  ..where((t) => t.id.equals(entry.key) & t.deletedAt.isNull()))
+                .getSingleOrNull();
+        if (row == null) continue;
+        final back = entry.value;
+        final usable = back != null && await _liveCategory(back) != null;
+        await (_db.update(
+          _db.transactions,
+        )..where((t) => t.id.equals(entry.key))).write(
+          TransactionsCompanion(
+            categoryId: Value(usable ? back : null),
+            updatedAt: Value(nowUtcMillis()),
+            rev: Value(row.rev + 1),
+          ),
+        );
+      }
+    });
   }
 
   /// Soft delete: the row is kept (tombstoned) so a later sync can tell other

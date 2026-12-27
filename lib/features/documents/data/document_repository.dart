@@ -747,6 +747,53 @@ class DocumentRepository {
     }
   }
 
+  /// Adds and removes labels on every document in [ids] in one go. Returns
+  /// how many documents changed. Taking the Warranty or Return policy label
+  /// off also drops its date.
+  Future<Result<int>> changeLabels(
+    List<String> ids, {
+    Set<DocumentFlag> addFlags = const {},
+    Set<DocumentFlag> removeFlags = const {},
+    Set<String> addLabelIds = const {},
+    Set<String> removeLabelIds = const {},
+  }) async {
+    var changed = 0;
+    await _db.transaction(() async {
+      for (final id in ids) {
+        final row =
+            await (_db.select(_db.documents)
+                  ..where((t) => t.id.equals(id) & t.deletedAt.isNull()))
+                .getSingleOrNull();
+        if (row == null) continue;
+        final flags = {...flagsFromMask(row.flags), ...addFlags}
+          ..removeAll(removeFlags);
+        final labels = {...await labelIdsOf(id), ...addLabelIds}
+          ..removeAll(removeLabelIds);
+        final before = await labelIdsOf(id);
+        final sameFlags = flagsToMask(flags) == row.flags;
+        final sameLabels =
+            before.length == labels.length && before.containsAll(labels);
+        if (sameFlags && sameLabels) continue;
+        await _replaceLabels(id, labels);
+        await (_db.update(_db.documents)..where((t) => t.id.equals(id))).write(
+          DocumentsCompanion(
+            flags: Value(flagsToMask(flags)),
+            warrantyUntil: flags.contains(DocumentFlag.warranty)
+                ? const Value.absent()
+                : const Value(null),
+            returnBy: flags.contains(DocumentFlag.returnPolicy)
+                ? const Value.absent()
+                : const Value(null),
+            updatedAt: Value(nowUtcMillis()),
+            rev: Value(row.rev + 1),
+          ),
+        );
+        changed++;
+      }
+    });
+    return Result.ok(changed);
+  }
+
   /// The ids of the own labels a document has.
   Future<Set<String>> labelIdsOf(String documentId) async {
     final rows = await _db

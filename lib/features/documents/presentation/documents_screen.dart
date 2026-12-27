@@ -63,6 +63,37 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
     });
   }
 
+  Future<void> _changeLabels() async {
+    final ids = _selected.toList();
+    final change = await showBulkLabelsSheet(context, count: ids.length);
+    if (change == null || !mounted) return;
+    final result = await ref
+        .read(documentRepositoryProvider)
+        .changeLabels(
+          ids,
+          addFlags: change.add ? change.flags : const {},
+          removeFlags: change.add ? const {} : change.flags,
+          addLabelIds: change.add ? change.labelIds : const {},
+          removeLabelIds: change.add ? const {} : change.labelIds,
+        );
+    if (!mounted) return;
+    result.when(
+      ok: (changed) {
+        _clearSelection();
+        showMessage(
+          context,
+          changed == 0
+              ? 'Nothing needed changing'
+              : (changed == 1
+                    ? 'Labels changed on 1 document'
+                    : 'Labels changed on $changed documents'),
+        );
+      },
+      err: (failure) =>
+          showMessage(context, failure.message, kind: MessageKind.error),
+    );
+  }
+
   Future<void> _deleteSelected() async {
     final ids = _selected.toList();
     final confirmed = await confirmAction(
@@ -218,6 +249,11 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
                 onClose: _clearSelection,
                 onToggleAll: _toggleAll,
                 actions: [
+                  IconButton(
+                    tooltip: 'Labels',
+                    icon: const Icon(Icons.label_outline),
+                    onPressed: _changeLabels,
+                  ),
                   IconButton(
                     tooltip: 'Delete',
                     icon: const Icon(Icons.delete_outline),
