@@ -2,8 +2,10 @@ import 'package:finance_planner/core/errors/result.dart';
 import 'package:finance_planner/core/money/money.dart';
 import 'package:finance_planner/core/widgets/currency_field.dart';
 import 'package:finance_planner/core/widgets/feedback.dart';
+import 'package:finance_planner/core/widgets/picker_field.dart';
 import 'package:finance_planner/features/accounts/data/account_repository.dart';
 import 'package:finance_planner/features/accounts/domain/finance_account.dart';
+import 'package:finance_planner/features/accounts/presentation/account_field.dart';
 import 'package:finance_planner/features/foundation/data/profile_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -165,12 +167,17 @@ class _AccountEditorSheetState extends ConsumerState<AccountEditorSheet> {
               ),
             ),
             const SizedBox(height: 8),
-            DropdownButtonFormField<AccountType>(
-              initialValue: _type,
-              decoration: const InputDecoration(labelText: 'Type'),
-              items: [
+            PickerField<AccountType>(
+              label: 'Type',
+              value: _type,
+              options: [
                 for (final type in AccountType.values)
-                  DropdownMenuItem(value: type, child: Text(type.label)),
+                  PickerOption(
+                    value: type,
+                    label: type.label,
+                    icon: accountTypeIcon(type),
+                    color: accountTypeColor(type),
+                  ),
               ],
               onChanged: (value) {
                 if (value != null) setState(() => _type = value);

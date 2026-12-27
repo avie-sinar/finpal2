@@ -12,6 +12,7 @@ import 'package:finance_planner/core/widgets/field_errors.dart';
 import 'package:finance_planner/core/widgets/payment_method_field.dart';
 import 'package:finance_planner/features/accounts/data/account_repository.dart';
 import 'package:finance_planner/features/accounts/domain/finance_account.dart';
+import 'package:finance_planner/features/accounts/presentation/account_field.dart';
 import 'package:finance_planner/features/categories/data/category_repository.dart';
 import 'package:finance_planner/features/categories/domain/category.dart';
 import 'package:finance_planner/features/categories/presentation/category_field.dart';
@@ -741,20 +742,10 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
                     ],
                   )
                 else
-                  DropdownButtonFormField<String>(
-                    key: ValueKey('account-$_accountId-${accounts.length}'),
-                    initialValue: _accountId,
-                    decoration: InputDecoration(
-                      labelText: 'Account',
-                      errorText: _fieldErrors['account'],
-                    ),
-                    items: [
-                      for (final a in accounts)
-                        DropdownMenuItem(
-                          value: a.id,
-                          child: Text('${a.name} (${a.currencyCode})'),
-                        ),
-                    ],
+                  AccountField(
+                    accounts: accounts,
+                    value: _accountId,
+                    errorText: _fieldErrors['account'],
                     onChanged: (v) => setState(() {
                       _accountId = v;
                       _fieldErrors.remove('account');

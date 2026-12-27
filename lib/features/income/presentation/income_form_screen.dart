@@ -3,8 +3,10 @@ import 'package:finance_planner/core/money/money.dart';
 import 'package:finance_planner/core/widgets/date_field.dart';
 import 'package:finance_planner/core/widgets/field_errors.dart';
 import 'package:finance_planner/core/widgets/form_section.dart';
+import 'package:finance_planner/core/widgets/picker_field.dart';
 import 'package:finance_planner/features/accounts/data/account_repository.dart';
 import 'package:finance_planner/features/accounts/domain/finance_account.dart';
+import 'package:finance_planner/features/accounts/presentation/account_field.dart';
 import 'package:finance_planner/features/categories/data/category_repository.dart';
 import 'package:finance_planner/features/categories/domain/category.dart';
 import 'package:finance_planner/features/categories/presentation/category_field.dart';
@@ -334,13 +336,17 @@ class _IncomeFormScreenState extends ConsumerState<IncomeFormScreen> {
               color: const Color(0xFFA855F7),
               title: 'Schedule',
               children: [
-                DropdownButtonFormField<CommitmentFrequency>(
-                  key: ValueKey('frequency-$_frequency'),
-                  initialValue: _frequency,
-                  decoration: const InputDecoration(labelText: 'Repeats'),
-                  items: [
+                PickerField<CommitmentFrequency>(
+                  label: 'Repeats',
+                  value: _frequency,
+                  options: [
                     for (final f in _frequencies)
-                      DropdownMenuItem(value: f, child: Text(f.label)),
+                      PickerOption(
+                        value: f,
+                        label: f.label,
+                        icon: Icons.event_repeat,
+                        color: const Color(0xFFA855F7),
+                      ),
                   ],
                   onChanged: (value) =>
                       setState(() => _frequency = value ?? _frequency),
@@ -400,21 +406,12 @@ class _IncomeFormScreenState extends ConsumerState<IncomeFormScreen> {
                   ),
                   FieldErrorText(_fieldErrors['account']),
                 ] else
-                  DropdownButtonFormField<String>(
-                    key: ValueKey('account-$accountId-${accounts.length}'),
-                    initialValue: accountId,
-                    decoration: InputDecoration(
-                      labelText: 'Received into',
-                      helperText: 'Sets the currency of this income.',
-                      errorText: _fieldErrors['account'],
-                    ),
-                    items: [
-                      for (final item in accounts)
-                        DropdownMenuItem<String>(
-                          value: item.id,
-                          child: Text('${item.name} (${item.currencyCode})'),
-                        ),
-                    ],
+                  AccountField(
+                    accounts: accounts,
+                    value: accountId,
+                    label: 'Received into',
+                    helperText: 'Sets the currency of this income.',
+                    errorText: _fieldErrors['account'],
                     onChanged: (value) => setState(() {
                       _accountId = value;
                       _fieldErrors.remove('account');

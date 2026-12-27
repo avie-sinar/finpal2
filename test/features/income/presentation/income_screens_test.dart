@@ -1,6 +1,7 @@
 import 'package:finance_planner/core/dates/local_date.dart';
 import 'package:finance_planner/core/theme/app_theme.dart';
 import 'package:finance_planner/core/theme/appearance_settings.dart';
+import 'package:finance_planner/core/widgets/picker_field.dart';
 import 'package:finance_planner/features/accounts/data/account_repository.dart';
 import 'package:finance_planner/features/accounts/domain/finance_account.dart';
 import 'package:finance_planner/features/categories/data/category_repository.dart';
@@ -234,9 +235,10 @@ void main() {
     ) async {
       await pump(tester);
       expect(find.text('This is my salary'), findsOneWidget);
-      await tester.tap(
-        find.byType(DropdownButtonFormField<CommitmentFrequency>),
-      );
+      tester.view.physicalSize = const Size(800, 1800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.tap(find.byType(PickerField<CommitmentFrequency>));
       await tester.pumpAndSettle();
       expect(find.text('Custom'), findsNothing);
       expect(find.text('Monthly'), findsWidgets);

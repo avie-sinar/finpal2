@@ -12,6 +12,7 @@ import 'package:finance_planner/core/widgets/money_text.dart';
 import 'package:finance_planner/core/widgets/payment_method_field.dart';
 import 'package:finance_planner/features/accounts/data/account_repository.dart';
 import 'package:finance_planner/features/accounts/domain/finance_account.dart';
+import 'package:finance_planner/features/accounts/presentation/account_field.dart';
 import 'package:finance_planner/features/categories/data/category_repository.dart';
 import 'package:finance_planner/features/categories/domain/category.dart';
 import 'package:finance_planner/features/categories/presentation/category_field.dart';
@@ -579,22 +580,13 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
                     style: TextStyle(color: scheme.error),
                   )
                 else
-                  DropdownButtonFormField<String>(
-                    key: ValueKey('account-$accountId-${accounts.length}'),
-                    initialValue: accountId,
-                    decoration: InputDecoration(
-                      errorText: _fieldErrors['account'],
-                      labelText: _type == TxType.transfer
-                          ? 'From account'
-                          : 'Account',
-                    ),
-                    items: [
-                      for (final item in accounts)
-                        DropdownMenuItem(
-                          value: item.id,
-                          child: Text('${item.name} (${item.currencyCode})'),
-                        ),
-                    ],
+                  AccountField(
+                    accounts: accounts,
+                    value: accountId,
+                    errorText: _fieldErrors['account'],
+                    label: _type == TxType.transfer
+                        ? 'From account'
+                        : 'Account',
                     onChanged: (value) => setState(() {
                       _accountId = value;
                       if (_toAccountId == value) _toAccountId = null;
@@ -605,23 +597,17 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
                   ),
                 if (_type == TxType.transfer) ...[
                   const SizedBox(height: 16),
-                  DropdownButtonFormField<String>(
-                    key: ValueKey('to-$_toAccountId-$accountId'),
-                    initialValue: _toAccountId,
-                    decoration: InputDecoration(
-                      labelText: 'To account',
-                      helperText: 'Must use the same currency',
-                      errorText: _fieldErrors['toAccount'],
-                    ),
-                    items: [
+                  AccountField(
+                    accounts: [
                       for (final item in accounts)
                         if (item.id != accountId &&
                             item.currencyCode == currency)
-                          DropdownMenuItem(
-                            value: item.id,
-                            child: Text('${item.name} ($currency)'),
-                          ),
+                          item,
                     ],
+                    value: _toAccountId,
+                    label: 'To account',
+                    helperText: 'Must use the same currency',
+                    errorText: _fieldErrors['toAccount'],
                     onChanged: (value) => setState(() {
                       _toAccountId = value;
                       _fieldErrors.remove('toAccount');

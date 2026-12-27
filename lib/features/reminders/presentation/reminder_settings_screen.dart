@@ -1,4 +1,5 @@
 import 'package:finance_planner/core/widgets/menu_group.dart';
+import 'package:finance_planner/core/widgets/picker_field.dart';
 import 'package:finance_planner/features/reminders/data/notification_settings_repository.dart';
 import 'package:finance_planner/features/reminders/data/reminder_scheduler.dart';
 import 'package:finance_planner/features/reminders/data/reminder_service.dart';
@@ -200,15 +201,19 @@ class _KindSection extends StatelessWidget {
                   onTap: onPickTime,
                 ),
                 if (upcoming)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.event_outlined),
-                    title: const Text('Days before'),
-                    trailing: DropdownButton<int>(
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: PickerField<int>(
+                      label: 'Days before',
                       value: lead,
-                      items: [
+                      options: [
                         for (final days in _leadChoices)
-                          DropdownMenuItem(value: days, child: Text('$days')),
+                          PickerOption(
+                            value: days,
+                            label: '$days day${days == 1 ? '' : 's'}',
+                            icon: Icons.event_outlined,
+                            color: const Color(0xFF3B82F6),
+                          ),
                       ],
                       onChanged: (value) {
                         if (value != null) {

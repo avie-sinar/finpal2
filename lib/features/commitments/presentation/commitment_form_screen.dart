@@ -6,8 +6,10 @@ import 'package:finance_planner/core/widgets/date_field.dart';
 import 'package:finance_planner/core/widgets/field_errors.dart';
 import 'package:finance_planner/core/widgets/form_section.dart';
 import 'package:finance_planner/core/widgets/payment_method_field.dart';
+import 'package:finance_planner/core/widgets/picker_field.dart';
 import 'package:finance_planner/features/accounts/data/account_repository.dart';
 import 'package:finance_planner/features/accounts/domain/finance_account.dart';
+import 'package:finance_planner/features/accounts/presentation/account_field.dart';
 import 'package:finance_planner/features/categories/data/category_repository.dart';
 import 'package:finance_planner/features/categories/domain/category.dart';
 import 'package:finance_planner/features/categories/presentation/category_field.dart';
@@ -386,13 +388,17 @@ class _CommitmentFormScreenState extends ConsumerState<CommitmentFormScreen> {
               color: const Color(0xFFA855F7),
               title: 'Schedule',
               children: [
-                DropdownButtonFormField<CommitmentFrequency>(
-                  key: ValueKey('frequency-$_frequency'),
-                  initialValue: _frequency,
-                  decoration: const InputDecoration(labelText: 'Repeats'),
-                  items: [
+                PickerField<CommitmentFrequency>(
+                  label: 'Repeats',
+                  value: _frequency,
+                  options: [
                     for (final f in CommitmentFrequency.values)
-                      DropdownMenuItem(value: f, child: Text(f.label)),
+                      PickerOption(
+                        value: f,
+                        label: f.label,
+                        icon: Icons.event_repeat,
+                        color: const Color(0xFFA855F7),
+                      ),
                   ],
                   onChanged: (value) =>
                       setState(() => _frequency = value ?? _frequency),
@@ -414,26 +420,33 @@ class _CommitmentFormScreenState extends ConsumerState<CommitmentFormScreen> {
                       ),
                       const SizedBox(width: 12),
                       Expanded(
-                        child: DropdownButtonFormField<RecurrenceUnit>(
-                          key: ValueKey('unit-$_customUnit'),
-                          initialValue: _customUnit,
-                          decoration: const InputDecoration(),
-                          items: const [
-                            DropdownMenuItem(
+                        child: PickerField<RecurrenceUnit>(
+                          label: 'Unit',
+                          value: _customUnit,
+                          options: const [
+                            PickerOption(
                               value: RecurrenceUnit.daily,
-                              child: Text('day(s)'),
+                              label: 'day(s)',
+                              icon: Icons.today_outlined,
+                              color: Color(0xFFA855F7),
                             ),
-                            DropdownMenuItem(
+                            PickerOption(
                               value: RecurrenceUnit.weekly,
-                              child: Text('week(s)'),
+                              label: 'week(s)',
+                              icon: Icons.view_week_outlined,
+                              color: Color(0xFFA855F7),
                             ),
-                            DropdownMenuItem(
+                            PickerOption(
                               value: RecurrenceUnit.monthly,
-                              child: Text('month(s)'),
+                              label: 'month(s)',
+                              icon: Icons.calendar_month_outlined,
+                              color: Color(0xFFA855F7),
                             ),
-                            DropdownMenuItem(
+                            PickerOption(
                               value: RecurrenceUnit.yearly,
-                              child: Text('year(s)'),
+                              label: 'year(s)',
+                              icon: Icons.event_repeat,
+                              color: Color(0xFFA855F7),
                             ),
                           ],
                           onChanged: (value) => setState(
@@ -458,22 +471,27 @@ class _CommitmentFormScreenState extends ConsumerState<CommitmentFormScreen> {
                 ),
                 if (!oneTime) ...[
                   const SizedBox(height: 16),
-                  DropdownButtonFormField<_EndMode>(
-                    key: ValueKey('end-$_endMode'),
-                    initialValue: _endMode,
-                    decoration: const InputDecoration(labelText: 'Ends'),
-                    items: const [
-                      DropdownMenuItem(
+                  PickerField<_EndMode>(
+                    label: 'Ends',
+                    value: _endMode,
+                    options: const [
+                      PickerOption(
                         value: _EndMode.never,
-                        child: Text('Never'),
+                        label: 'Never',
+                        icon: Icons.all_inclusive,
+                        color: Color(0xFF64748B),
                       ),
-                      DropdownMenuItem(
+                      PickerOption(
                         value: _EndMode.onDate,
-                        child: Text('On a date'),
+                        label: 'On a date',
+                        icon: Icons.event_busy_outlined,
+                        color: Color(0xFFEF4444),
                       ),
-                      DropdownMenuItem(
+                      PickerOption(
                         value: _EndMode.afterCount,
-                        child: Text('After a number of payments'),
+                        label: 'After a number of payments',
+                        icon: Icons.format_list_numbered,
+                        color: Color(0xFFF59E0B),
                       ),
                     ],
                     onChanged: (value) =>
@@ -523,26 +541,14 @@ class _CommitmentFormScreenState extends ConsumerState<CommitmentFormScreen> {
                 if (accounts.isEmpty)
                   const Text('No accounts yet. You can still add one later.')
                 else
-                  DropdownButtonFormField<String?>(
-                    key: ValueKey('account-$_accountId-${accounts.length}'),
-                    initialValue: _accountId,
-                    decoration: InputDecoration(
-                      errorText: _fieldErrors['account'],
-                      labelText: 'Pay from (optional)',
-                      helperText:
-                          'Sets the currency. You can pick another when paying.',
-                    ),
-                    items: [
-                      const DropdownMenuItem<String?>(
-                        value: null,
-                        child: Text('Choose when paying'),
-                      ),
-                      for (final item in accounts)
-                        DropdownMenuItem<String?>(
-                          value: item.id,
-                          child: Text('${item.name} (${item.currencyCode})'),
-                        ),
-                    ],
+                  AccountField(
+                    accounts: accounts,
+                    value: _accountId,
+                    errorText: _fieldErrors['account'],
+                    label: 'Pay from (optional)',
+                    emptyLabel: 'Choose when paying',
+                    helperText:
+                        'Sets the currency. You can pick another when paying.',
                     onChanged: (value) => setState(() {
                       _accountId = value;
                       _fieldErrors.remove('account');
@@ -599,42 +605,25 @@ class _CommitmentFormScreenState extends ConsumerState<CommitmentFormScreen> {
                   onChanged: (value) => setState(() => _remind = value),
                 ),
                 if (_remind)
-                  DropdownButtonFormField<int?>(
-                    key: ValueKey('lead-$_leadOverride'),
-                    initialValue: _leadOverride,
-                    decoration: const InputDecoration(
-                      labelText: 'Early reminder',
-                    ),
-                    items: const [
-                      DropdownMenuItem<int?>(
-                        value: null,
-                        child: Text('Use my default'),
+                  PickerField<int>(
+                    label: 'Early reminder',
+                    value: _leadOverride,
+                    emptyLabel: 'Use my default',
+                    emptyIcon: Icons.notifications_none,
+                    options: [
+                      const PickerOption(
+                        value: 0,
+                        label: 'None',
+                        icon: Icons.notifications_off_outlined,
+                        color: Color(0xFF64748B),
                       ),
-                      DropdownMenuItem<int?>(value: 0, child: Text('None')),
-                      DropdownMenuItem<int?>(
-                        value: 1,
-                        child: Text('1 day before'),
-                      ),
-                      DropdownMenuItem<int?>(
-                        value: 2,
-                        child: Text('2 days before'),
-                      ),
-                      DropdownMenuItem<int?>(
-                        value: 3,
-                        child: Text('3 days before'),
-                      ),
-                      DropdownMenuItem<int?>(
-                        value: 5,
-                        child: Text('5 days before'),
-                      ),
-                      DropdownMenuItem<int?>(
-                        value: 7,
-                        child: Text('7 days before'),
-                      ),
-                      DropdownMenuItem<int?>(
-                        value: 14,
-                        child: Text('14 days before'),
-                      ),
+                      for (final days in const [1, 2, 3, 5, 7, 14])
+                        PickerOption(
+                          value: days,
+                          label: '$days day${days == 1 ? '' : 's'} before',
+                          icon: Icons.notifications_active_outlined,
+                          color: const Color(0xFF3B82F6),
+                        ),
                     ],
                     onChanged: (value) => setState(() => _leadOverride = value),
                   ),

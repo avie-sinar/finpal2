@@ -1,5 +1,6 @@
 import 'package:finance_planner/core/dates/local_date.dart';
 import 'package:finance_planner/features/accounts/data/account_repository.dart';
+import 'package:finance_planner/features/accounts/presentation/account_field.dart';
 import 'package:finance_planner/features/categories/data/category_repository.dart';
 import 'package:finance_planner/features/categories/domain/category.dart';
 import 'package:finance_planner/features/categories/presentation/category_field.dart';
@@ -162,21 +163,11 @@ class _TransactionFilterSheetState
             }),
           ),
           const SizedBox(height: 16),
-          DropdownButtonFormField<String?>(
-            key: ValueKey('filter-account-${_draft.accountId}'),
-            initialValue: _draft.accountId,
-            decoration: const InputDecoration(labelText: 'Account'),
-            items: [
-              const DropdownMenuItem<String?>(
-                value: null,
-                child: Text('Any account'),
-              ),
-              for (final item in accounts)
-                DropdownMenuItem<String?>(
-                  value: item.account.id,
-                  child: Text(item.account.name),
-                ),
-            ],
+          AccountField(
+            accounts: [for (final item in accounts) item.account],
+            value: _draft.accountId,
+            showCurrency: false,
+            emptyLabel: 'Any account',
             onChanged: (value) => setState(() {
               _draft = value == null
                   ? _draft.copyWith(clearAccount: true)

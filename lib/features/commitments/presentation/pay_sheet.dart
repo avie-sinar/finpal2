@@ -3,6 +3,7 @@ import 'package:finance_planner/core/money/money.dart';
 import 'package:finance_planner/core/widgets/date_field.dart';
 import 'package:finance_planner/features/accounts/data/account_repository.dart';
 import 'package:finance_planner/features/accounts/domain/finance_account.dart';
+import 'package:finance_planner/features/accounts/presentation/account_field.dart';
 import 'package:finance_planner/features/commitments/data/commitment_providers.dart';
 import 'package:finance_planner/features/commitments/domain/commitment_models.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -163,17 +164,11 @@ class _PaySheetState extends ConsumerState<PaySheet> {
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
               )
             else
-              DropdownButtonFormField<String>(
-                key: ValueKey('pay-account-$selected'),
-                initialValue: selected,
-                decoration: const InputDecoration(labelText: 'Paid from'),
-                items: [
-                  for (final account in accounts)
-                    DropdownMenuItem(
-                      value: account.id,
-                      child: Text(account.name),
-                    ),
-                ],
+              AccountField(
+                accounts: accounts,
+                value: selected,
+                label: 'Paid from',
+                showCurrency: false,
                 onChanged: (value) => setState(() => _accountId = value),
               ),
             const SizedBox(height: 16),
