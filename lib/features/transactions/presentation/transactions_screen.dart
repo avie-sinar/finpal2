@@ -206,21 +206,34 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     setState(() => _searching = false);
   }
 
-  Future<void> _delete(LedgerTransaction tx) async {
+  /// Swipe to delete, after asking. The row only leaves when the delete
+  /// worked; otherwise (cancelled or refused) it springs back.
+  Future<bool> _delete(LedgerTransaction tx) async {
+    final confirmed = await confirmAction(
+      context,
+      title: 'Delete this transaction?',
+      message:
+          'It will be removed from your accounts and reports. You can undo '
+          'this right after.',
+      confirmLabel: 'Delete',
+    );
+    if (!confirmed || !mounted) return false;
     final repository = ref.read(transactionRepositoryProvider);
     final result = await repository.softDelete(tx.id);
-    if (!mounted) return;
-    result.when(
-      ok: (_) => showMessage(
-        context,
-        'Transaction deleted',
-        actionLabel: 'Undo',
-        onAction: () => repository.restore(tx.id),
-      ),
+    if (!mounted) return false;
+    return result.when(
+      ok: (_) {
+        showMessage(
+          context,
+          'Transaction deleted',
+          actionLabel: 'Undo',
+          onAction: () => repository.restore(tx.id),
+        );
+        return true;
+      },
       err: (failure) {
-        // The row was swiped away but not deleted; reload the list.
-        ref.invalidate(transactionListProvider);
         showMessage(context, failure.message, kind: MessageKind.error);
+        return false;
       },
     );
   }
@@ -439,7 +452,9 @@ class _TransactionList extends ConsumerWidget {
 
   final List<LedgerTransaction> items;
   final int limit;
-  final Future<void> Function(LedgerTransaction tx) onDelete;
+
+  /// Deletes the transaction; true when it was deleted, so the row may go.
+  final Future<bool> Function(LedgerTransaction tx) onDelete;
   final Set<String> selected;
   final void Function(String id) onToggle;
   final void Function(String id) onStart;
@@ -490,7 +505,7 @@ class _TransactionList extends ConsumerWidget {
                         color: scheme.onErrorContainer,
                       ),
                     ),
-                    onDismissed: (_) => onDelete(tx),
+                    confirmDismiss: (_) => onDelete(tx),
                     child: TransactionTile(
                       transaction: tx,
                       onTap: () => selecting
