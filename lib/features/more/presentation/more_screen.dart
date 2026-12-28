@@ -58,6 +58,13 @@ class MoreScreen extends ConsumerWidget {
                 route: AppRoutes.planner,
               ),
               MenuTile(
+                icon: Icons.calendar_month_outlined,
+                color: Color(0xFF6366F1),
+                title: 'Financial calendar',
+                subtitle: 'Dues, income and spending by day',
+                route: AppRoutes.calendar,
+              ),
+              MenuTile(
                 icon: Icons.savings_outlined,
                 color: Color(0xFF10B981),
                 title: 'Recurring income',

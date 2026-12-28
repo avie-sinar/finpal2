@@ -4,6 +4,7 @@ import 'package:finance_planner/features/accounts/presentation/accounts_screen.d
 import 'package:finance_planner/features/backup/presentation/backup_screen.dart';
 import 'package:finance_planner/features/backup/presentation/drive_sync_screen.dart';
 import 'package:finance_planner/features/budgets/presentation/budgets_screen.dart';
+import 'package:finance_planner/features/calendar/presentation/calendar_screen.dart';
 import 'package:finance_planner/features/categories/presentation/categories_screen.dart';
 import 'package:finance_planner/features/commitments/presentation/commitment_detail_screen.dart';
 import 'package:finance_planner/features/commitments/presentation/commitment_form_screen.dart';
@@ -44,6 +45,7 @@ abstract final class AppRoutes {
   static const more = '/more';
   static const planner = '/more/planner';
   static const budgets = '/more/budgets';
+  static const calendar = '/more/calendar';
   static const incomes = '/more/income';
   static const reports = '/more/reports';
   static const categories = '/more/categories';
@@ -133,6 +135,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'income',
                     builder: (context, state) => const IncomeScreen(),
+                  ),
+                  GoRoute(
+                    path: 'calendar',
+                    builder: (context, state) => const CalendarScreen(),
                   ),
                   GoRoute(
                     path: 'budgets',
