@@ -31,6 +31,10 @@ import 'package:finance_planner/features/more/presentation/more_screen.dart';
 import 'package:finance_planner/features/planner/presentation/planner_screen.dart';
 import 'package:finance_planner/features/reminders/presentation/reminder_settings_screen.dart';
 import 'package:finance_planner/features/reports/presentation/reports_screen.dart';
+import 'package:finance_planner/features/savings/domain/savings_models.dart';
+import 'package:finance_planner/features/savings/presentation/goal_detail_screen.dart';
+import 'package:finance_planner/features/savings/presentation/goal_editor_screen.dart';
+import 'package:finance_planner/features/savings/presentation/savings_goals_screen.dart';
 import 'package:finance_planner/features/settings/presentation/about_screen.dart';
 import 'package:finance_planner/features/settings/presentation/appearance_screen.dart';
 import 'package:finance_planner/features/settings/presentation/default_currency_screen.dart';
@@ -56,6 +60,10 @@ abstract final class AppRoutes {
   static const budgets = '/more/budgets';
   static const calendar = '/more/calendar';
   static const calculators = '/more/calculators';
+  static const savings = '/more/savings';
+  static const savingsNew = '/more/savings/new';
+  static String savingsGoal(String id) => '/more/savings/$id';
+  static String savingsEdit(String id) => '/more/savings/$id/edit';
   static const calcInterest = '/more/calculators/interest';
   static const calcRates = '/more/calculators/rates';
   static const calcLoan = '/more/calculators/loan';
@@ -159,6 +167,32 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'calendar',
                     builder: (context, state) => const CalendarScreen(),
+                  ),
+                  GoRoute(
+                    path: 'savings',
+                    builder: (context, state) => const SavingsGoalsScreen(),
+                    routes: [
+                      GoRoute(
+                        path: 'new',
+                        builder: (context, state) => GoalEditorScreen(
+                          prefill: state.extra as GoalInput?,
+                        ),
+                      ),
+                      GoRoute(
+                        path: ':id',
+                        builder: (context, state) => GoalDetailScreen(
+                          goalId: state.pathParameters['id']!,
+                        ),
+                        routes: [
+                          GoRoute(
+                            path: 'edit',
+                            builder: (context, state) => GoalEditorScreen(
+                              goalId: state.pathParameters['id'],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
                   GoRoute(
                     path: 'calculators',

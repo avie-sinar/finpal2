@@ -395,4 +395,69 @@ void main() {
       }
     });
   });
+
+  group('savings top-up', () {
+    List<PlannedReminder> topups(
+      SavingsReminderInfo? info, {
+      ReminderSettings? settings,
+      DateTime? at,
+    }) => [
+      for (final r in planner.plan(
+        candidates: const [],
+        savings: info,
+        settings: settings ?? defaults,
+        now: at ?? now,
+      ))
+        if (r.kind == NotificationKind.savingsTopup) r,
+    ];
+
+    test('is planned for the coming months on the chosen day', () {
+      final result = topups(const SavingsReminderInfo(openGoals: 2));
+      expect(result.map((r) => r.at), [
+        DateTime(2027, 1, 1, 9),
+        DateTime(2027, 2, 1, 9),
+      ]);
+      expect(result.first.body, 'Time to add to your 2 goals');
+      expect(result.first.notificationPayload, savingsPayload);
+    });
+
+    test('names the goal when there is only one', () {
+      final result = topups(
+        const SavingsReminderInfo(openGoals: 1, onlyGoalName: 'Holiday'),
+      );
+      expect(result.first.body, 'Time to add to Holiday');
+    });
+
+    test('uses the day and time from the settings', () {
+      final settings = defaults.overriddenBy([
+        defaults
+            .of(NotificationKind.savingsTopup)
+            .copyWith(leadDays: 25, time: const ReminderTime(18, 30)),
+      ]);
+      final result = topups(
+        const SavingsReminderInfo(openGoals: 1),
+        settings: settings,
+      );
+      expect(result.first.at, DateTime(2026, 12, 25, 18, 30));
+    });
+
+    test('is not planned without goals, or when switched off', () {
+      expect(topups(const SavingsReminderInfo(openGoals: 0)), isEmpty);
+      expect(topups(null), isEmpty);
+      final off = defaults.overriddenBy([
+        defaults.of(NotificationKind.savingsTopup).copyWith(enabled: false),
+      ]);
+      expect(
+        topups(const SavingsReminderInfo(openGoals: 1), settings: off),
+        isEmpty,
+      );
+    });
+
+    test('never contains an amount', () {
+      final result = topups(const SavingsReminderInfo(openGoals: 3));
+      for (final r in result) {
+        expect(r.body, isNot(contains('RM')));
+      }
+    });
+  });
 }

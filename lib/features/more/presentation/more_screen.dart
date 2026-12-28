@@ -65,6 +65,13 @@ class MoreScreen extends ConsumerWidget {
                 route: AppRoutes.calendar,
               ),
               MenuTile(
+                icon: Icons.flag_outlined,
+                color: Color(0xFF14B8A6),
+                title: 'Savings goals',
+                subtitle: 'Save towards something, track the progress',
+                route: AppRoutes.savings,
+              ),
+              MenuTile(
                 icon: Icons.calculate_outlined,
                 color: Color(0xFF0EA5E9),
                 title: 'Calculators',

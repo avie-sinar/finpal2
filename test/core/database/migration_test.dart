@@ -36,6 +36,7 @@ void main() {
   migrationTo4();
   migrationTo5();
   migrationTo6();
+  migrationTo7();
 
   test('1 -> 2 adds original_file_id and keeps existing pages', () async {
     final db = openAtVersion1();
@@ -321,5 +322,53 @@ void migrationTo6() {
         .getSingle();
     expect(row.readNullable<String>('warranty_until'), isNull);
     expect(row.readNullable<String>('return_by'), isNull);
+  });
+}
+
+void migrationTo7() {
+  test('6 -> 7 creates the savings goal tables', () async {
+    final db = AppDatabase(
+      NativeDatabase.memory(
+        setup: (raw) {
+          raw.execute('PRAGMA foreign_keys = ON');
+          raw.execute('PRAGMA user_version = 6');
+        },
+      ),
+    );
+    addTearDown(db.close);
+    await db.customStatement(
+      'INSERT INTO savings_goals (id, created_at, updated_at, name, '
+      "target_minor) VALUES ('g1', 1, 1, 'Holiday', 100000)",
+    );
+    await db.customStatement(
+      'INSERT INTO savings_goal_entries (id, created_at, updated_at, '
+      "goal_id, amount_minor, entry_date) VALUES ('e1', 1, 1, 'g1', 5000, "
+      "'2026-12-01')",
+    );
+    final goal = await db
+        .customSelect(
+          'SELECT currency_code, start_minor, is_archived '
+          'FROM savings_goals',
+        )
+        .getSingle();
+    expect(goal.read<String>('currency_code'), 'MYR');
+    expect(goal.read<int>('start_minor'), 0);
+    expect(goal.read<int>('is_archived'), 0);
+    // A goal needs a positive target and an entry cannot be zero.
+    expect(
+      () => db.customStatement(
+        'INSERT INTO savings_goals (id, created_at, updated_at, name, '
+        "target_minor) VALUES ('g2', 1, 1, 'Bad', 0)",
+      ),
+      throwsA(anything),
+    );
+    expect(
+      () => db.customStatement(
+        'INSERT INTO savings_goal_entries (id, created_at, updated_at, '
+        "goal_id, amount_minor, entry_date) VALUES ('e2', 1, 1, 'g1', 0, "
+        "'2026-12-01')",
+      ),
+      throwsA(anything),
+    );
   });
 }

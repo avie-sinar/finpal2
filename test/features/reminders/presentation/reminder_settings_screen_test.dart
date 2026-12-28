@@ -57,7 +57,9 @@ void main() {
     expect(find.text('3 days before, at 09:00'), findsOneWidget);
     expect(find.text('7 days before, at 09:00'), findsOneWidget);
     expect(find.text('Days before'), findsNWidgets(2));
-    expect(find.text('Time'), findsNWidgets(4));
+    expect(find.text('Day of the month'), findsOneWidget);
+    expect(find.text('On day 1 of each month, at 09:00'), findsOneWidget);
+    expect(find.text('Time'), findsNWidgets(5));
   });
 
   testWidgets('a disabled kind hides its time controls', (tester) async {
@@ -72,8 +74,8 @@ void main() {
         defaults.of(NotificationKind.commitmentDue).copyWith(enabled: false),
       ]),
     );
-    // The early reminder and the warranty and return deadlines.
-    expect(find.text('Time'), findsNWidgets(2));
+    // The early reminder, the deadlines and the savings top-up.
+    expect(find.text('Time'), findsNWidgets(3));
   });
 
   testWidgets('mentions that amounts are never shown', (tester) async {
@@ -89,6 +91,6 @@ void main() {
     expect(find.text('At 80% of the limit'), findsOneWidget);
     expect(find.text('When spending passes the limit'), findsOneWidget);
     // Only the commitment and deadline kinds have a time.
-    expect(find.text('Time'), findsNWidgets(4));
+    expect(find.text('Time'), findsNWidgets(5));
   });
 }

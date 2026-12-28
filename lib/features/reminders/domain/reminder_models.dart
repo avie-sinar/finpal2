@@ -8,7 +8,8 @@ enum NotificationKind {
   commitmentOverdue('commitment_overdue', 'When it becomes overdue'),
   budgetNearLimit('budget_near_limit', 'A budget is nearly used up'),
   budgetExceeded('budget_exceeded', 'A budget is exceeded'),
-  documentExpiry('document_expiry', 'Warranty and return deadlines');
+  documentExpiry('document_expiry', 'Warranty and return deadlines'),
+  savingsTopup('savings_topup', 'Monthly savings top-up');
 
   const NotificationKind(this.dbName, this.label);
   final String dbName;
@@ -31,6 +32,10 @@ enum NotificationKind {
   /// for how many.
   bool get hasLeadDays => this == commitmentUpcoming || this == documentExpiry;
 
+  /// Whether the kind is sent on one day of each month. The day is kept in
+  /// the setting's `leadDays` (1 to 28), so no extra column is needed.
+  bool get hasDayOfMonth => this == savingsTopup;
+
   static NotificationKind? fromDb(String name) {
     for (final kind in values) {
       if (kind.dbName == name) return kind;
@@ -42,6 +47,20 @@ enum NotificationKind {
 /// The payload of a budget notification; tapping it opens the budgets.
 /// (Commitment notifications carry the commitment id, which is never this.)
 const String budgetsPayload = 'budgets';
+
+/// The payload of a savings notification; tapping it opens the goals.
+const String savingsPayload = 'savings';
+
+/// What the savings top-up reminder needs to know: the goals still being
+/// saved for (not reached, not archived).
+class SavingsReminderInfo {
+  const SavingsReminderInfo({required this.openGoals, this.onlyGoalName});
+
+  final int openGoals;
+
+  /// The goal's name when there is exactly one.
+  final String? onlyGoalName;
+}
 
 /// A local time of day, stored as `HH:mm`.
 class ReminderTime {
@@ -130,6 +149,12 @@ class ReminderSettings {
       kind: NotificationKind.documentExpiry,
       enabled: true,
       leadDays: 7,
+      time: ReminderTime(9, 0),
+    ),
+    NotificationKind.savingsTopup: const KindSetting(
+      kind: NotificationKind.savingsTopup,
+      enabled: true,
+      leadDays: 1,
       time: ReminderTime(9, 0),
     ),
     NotificationKind.budgetNearLimit: const KindSetting(

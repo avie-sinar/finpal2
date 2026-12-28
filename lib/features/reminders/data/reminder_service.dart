@@ -9,6 +9,8 @@ import 'package:finance_planner/features/reminders/data/notification_settings_re
 import 'package:finance_planner/features/reminders/data/reminder_scheduler.dart';
 import 'package:finance_planner/features/reminders/domain/reminder_models.dart';
 import 'package:finance_planner/features/reminders/domain/reminder_planner.dart';
+import 'package:finance_planner/features/savings/data/savings_repository.dart';
+import 'package:finance_planner/features/savings/domain/savings_models.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Plans reminders from the database and hands them to the scheduler.
@@ -22,8 +24,10 @@ class ReminderService {
     required CommitmentRepository commitments,
     required ReminderScheduler scheduler,
     DocumentRepository? documents,
+    SavingsRepository? savings,
     DateTime Function()? clock,
   }) : _settings = settings,
+       _savings = savings,
        _commitments = commitments,
        _documents = documents,
        _scheduler = scheduler,
@@ -37,6 +41,7 @@ class ReminderService {
   final CommitmentRepository _commitments;
   final ReminderScheduler _scheduler;
   final DocumentRepository? _documents;
+  final SavingsRepository? _savings;
   final DateTime Function() _clock;
 
   Future<void>? _running;
@@ -81,9 +86,18 @@ class ReminderService {
           today.day + lookAheadDays + CommitmentReminderPrefs.maxLeadDays,
         ),
       );
+      final goals = await _savings?.watchGoals().first;
+      final open = [
+        for (final goal in goals ?? const <GoalSummary>[])
+          if (!goal.isReached) goal,
+      ];
       final planned = const ReminderPlanner().plan(
         candidates: candidates,
         documentDeadlines: deadlines ?? const [],
+        savings: SavingsReminderInfo(
+          openGoals: open.length,
+          onlyGoalName: open.length == 1 ? open.first.name : null,
+        ),
         settings: settings,
         now: now,
       );
@@ -110,6 +124,7 @@ final reminderServiceProvider = Provider<ReminderService>(
     commitments: ref.watch(commitmentRepositoryProvider),
     scheduler: ref.watch(reminderSchedulerProvider),
     documents: ref.watch(documentRepositoryProvider),
+    savings: ref.watch(savingsRepositoryProvider),
   ),
 );
 
@@ -130,13 +145,14 @@ final reminderAutoSyncProvider = Provider<void>((ref) {
     ..listen(commitmentListProvider, (previous, next) => schedule())
     ..listen(reminderSettingsProvider, (previous, next) => schedule())
     ..listen(documentDeadlinesProvider, (previous, next) => schedule())
+    ..listen(savingsGoalsProvider, (previous, next) => schedule())
     ..onDispose(() => timer?.cancel());
   schedule();
 });
 
 /// Starts reminders after the database is ready: keeps the plan up to date and
 /// calls [open] with the notification's payload (a commitment id, or
-/// [budgetsPayload]) when one is tapped, also
+/// [budgetsPayload] or [savingsPayload]) when one is tapped, also
 /// when it started the app. Never throws.
 void startReminders(Ref ref, {required void Function(String) open}) {
   try {

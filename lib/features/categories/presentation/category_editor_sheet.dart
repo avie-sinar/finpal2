@@ -187,7 +187,7 @@ class _CategoryEditorSheetState extends ConsumerState<CategoryEditorSheet> {
               children: [
                 for (final entry in categoryIconOptions.entries)
                   Semantics(
-                    label: entry.key.replaceAll('_', ' '),
+                    label: iconLabelForKey(entry.key),
                     selected: _iconKey == entry.key,
                     button: true,
                     child: InkResponse(

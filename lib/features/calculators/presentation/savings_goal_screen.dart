@@ -1,6 +1,9 @@
+import 'package:finance_planner/app/router/app_router.dart';
 import 'package:finance_planner/features/calculators/domain/finance_math.dart';
 import 'package:finance_planner/features/calculators/presentation/calculator_widgets.dart';
+import 'package:finance_planner/features/savings/domain/savings_models.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// How much to save each month to reach a goal, or how long it will take.
@@ -95,6 +98,26 @@ class _SavingsGoalScreenState extends ConsumerState<SavingsGoalScreen> {
           ],
         ),
         ..._result(currency, common, target, current, rate, months, monthly),
+        if (common)
+          OutlinedButton.icon(
+            onPressed: () => context.push(
+              AppRoutes.savingsNew,
+              extra: GoalInput(
+                name: '',
+                targetMinor: target,
+                currencyCode: currency,
+                startMinor: current,
+                returnPct: rate,
+                targetDate: _findMonthly && months != null && months >= 1
+                    ? DateTime.now().add(
+                        Duration(days: (months * 30.4375).round()),
+                      )
+                    : null,
+              ),
+            ),
+            icon: const Icon(Icons.flag_outlined),
+            label: const Text('Save as a goal'),
+          ),
       ],
     );
   }

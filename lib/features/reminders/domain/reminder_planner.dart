@@ -27,6 +27,7 @@ class ReminderPlanner {
   List<PlannedReminder> plan({
     required List<ReminderCandidate> candidates,
     List<DocumentDeadlineCandidate> documentDeadlines = const [],
+    SavingsReminderInfo? savings,
     required ReminderSettings settings,
     required DateTime now,
     int limit = defaultLimit,
@@ -100,6 +101,34 @@ class ReminderPlanner {
             scheduleId: key,
             kind: NotificationKind.documentExpiry,
             payload: '$documentPayloadPrefix${deadline.documentId}',
+          ),
+        );
+      }
+    }
+
+    final topup = settings.of(NotificationKind.savingsTopup);
+    if (topup.enabled && savings != null && savings.openGoals > 0) {
+      final day = topup.leadDays < 1
+          ? 1
+          : topup.leadDays > 28
+          ? 28
+          : topup.leadDays;
+      final first = dateOnly(now);
+      for (var offset = 0; offset < 3; offset++) {
+        final date = DateTime(first.year, first.month + offset, day);
+        final key = 'savings:${date.year}-${date.month}';
+        planned.add(
+          PlannedReminder(
+            id: reminderId(key, NotificationKind.savingsTopup),
+            at: _at(date, 0, topup.time),
+            title: 'Savings goals',
+            body: savings.openGoals == 1 && savings.onlyGoalName != null
+                ? 'Time to add to ${savings.onlyGoalName}'
+                : 'Time to add to your ${savings.openGoals} goals',
+            commitmentId: '',
+            scheduleId: key,
+            kind: NotificationKind.savingsTopup,
+            payload: savingsPayload,
           ),
         );
       }

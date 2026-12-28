@@ -16,6 +16,9 @@ import 'package:finance_planner/features/dashboard/data/dashboard_providers.dart
 import 'package:finance_planner/features/dashboard/domain/dashboard_models.dart';
 import 'package:finance_planner/features/income/data/income_repository.dart';
 import 'package:finance_planner/features/income/domain/income_models.dart';
+import 'package:finance_planner/features/savings/data/savings_repository.dart';
+import 'package:finance_planner/features/savings/domain/savings_models.dart';
+import 'package:finance_planner/features/savings/presentation/savings_goals_screen.dart';
 import 'package:finance_planner/features/transactions/data/transaction_providers.dart';
 import 'package:finance_planner/features/transactions/presentation/transaction_tile.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -38,6 +41,9 @@ class DashboardScreen extends ConsumerWidget {
     final dueSoon = ref.watch(dueSoonProvider).asData?.value ?? const [];
     final budgets = ref.watch(currentBudgetViewProvider).asData?.value;
     final income = ref.watch(expectedIncomeProvider).asData?.value ?? const [];
+    final goal = nearestGoal(
+      ref.watch(savingsGoalsProvider).asData?.value ?? const [],
+    );
     final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
     final gap = context.appStyle.space(16);
@@ -83,6 +89,14 @@ class DashboardScreen extends ConsumerWidget {
           if (budgets != null && budgets.data.lines.isNotEmpty) ...[
             SizedBox(height: gap),
             _BudgetCard(budgets),
+          ],
+          if (goal != null) ...[
+            SectionHeader(
+              title: 'Savings goal',
+              actionLabel: 'See all',
+              onAction: () => context.push(AppRoutes.savings),
+            ),
+            GoalCard(goal: goal, today: dateOnly(DateTime.now())),
           ],
           const SectionHeader(title: 'Where it went'),
           AppCard(

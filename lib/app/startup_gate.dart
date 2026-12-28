@@ -46,6 +46,8 @@ final databaseReadyProvider = FutureProvider<void>((ref) async {
           .push<void>(
             payload == budgetsPayload
                 ? AppRoutes.budgets
+                : payload == savingsPayload
+                ? AppRoutes.savings
                 : payload.startsWith(documentPayloadPrefix)
                 ? AppRoutes.document(
                     payload.substring(documentPayloadPrefix.length),

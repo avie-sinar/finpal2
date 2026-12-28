@@ -54,6 +54,12 @@ const List<int> categoryColorOptions = [
   0xFF757575,
 ];
 
+/// A readable name for an icon key: `local_cafe` becomes `Local cafe`.
+String iconLabelForKey(String key) {
+  final words = key.replaceAll('_', ' ');
+  return words.isEmpty ? words : words[0].toUpperCase() + words.substring(1);
+}
+
 IconData iconForKey(String? key) =>
     categoryIconOptions[key] ?? Icons.category_outlined;
 

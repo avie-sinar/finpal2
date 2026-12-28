@@ -118,6 +118,37 @@ final Map<int, MigrationStep> migrationSteps = <int, MigrationStep>{
       'ALTER TABLE documents ADD COLUMN return_by TEXT NULL',
     );
   },
+  // 6 -> 7: savings goals and the deposits made towards them.
+  6: (m, db) async {
+    await db.customStatement(
+      'CREATE TABLE savings_goals ('
+      'id TEXT NOT NULL, '
+      'created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, '
+      'deleted_at INTEGER NULL, rev INTEGER NOT NULL DEFAULT 1, '
+      'name TEXT NOT NULL CHECK (LENGTH(name) BETWEEN 1 AND 60), '
+      'target_minor INTEGER NOT NULL CHECK (target_minor > 0), '
+      "currency_code TEXT NOT NULL DEFAULT 'MYR', "
+      'target_date TEXT NULL, '
+      'start_minor INTEGER NOT NULL DEFAULT 0 CHECK (start_minor >= 0), '
+      'return_pct REAL NOT NULL DEFAULT 0, '
+      "icon_key TEXT NOT NULL DEFAULT 'savings', "
+      'color_value INTEGER NULL, note TEXT NULL, '
+      'is_archived INTEGER NOT NULL DEFAULT 0 CHECK (is_archived IN (0, 1)), '
+      'PRIMARY KEY (id))',
+    );
+    await db.customStatement(
+      'CREATE TABLE savings_goal_entries ('
+      'id TEXT NOT NULL, '
+      'created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, '
+      'deleted_at INTEGER NULL, rev INTEGER NOT NULL DEFAULT 1, '
+      'goal_id TEXT NOT NULL, '
+      'amount_minor INTEGER NOT NULL CHECK (NOT (amount_minor = 0)), '
+      'entry_date TEXT NOT NULL, note TEXT NULL, '
+      'PRIMARY KEY (id), '
+      'FOREIGN KEY (goal_id) REFERENCES savings_goals (id) '
+      'ON DELETE CASCADE)',
+    );
+  },
 };
 
 /// Runs every step from [from] up to (not including) [to], in order.

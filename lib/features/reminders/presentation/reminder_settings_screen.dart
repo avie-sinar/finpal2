@@ -19,6 +19,7 @@ final notificationsAllowedProvider = FutureProvider.autoDispose<bool>((
 });
 
 const List<int> _leadChoices = [1, 2, 3, 5, 7, 10, 14];
+const List<int> _dayChoices = [1, 5, 10, 15, 20, 25, 28];
 
 /// Settings > Reminders: permission, and when each kind of reminder arrives.
 class ReminderSettingsScreen extends ConsumerWidget {
@@ -102,6 +103,7 @@ class ReminderSettingsScreen extends ConsumerWidget {
           for (final kind in [
             ...NotificationKind.commitmentKinds,
             NotificationKind.documentExpiry,
+            NotificationKind.savingsTopup,
           ]) ...[
             _KindSection(
               setting: settings.of(kind),
@@ -142,7 +144,8 @@ class ReminderSettingsScreen extends ConsumerWidget {
               'that crosses a line, once per category and level each month, '
               'and show only the category name. '
               'Reminders show the commitment or document name and date, never '
-              'amounts. '
+              'amounts. The monthly savings reminder only appears while a goal '
+              'is still being saved for. '
               'Dates that are paid or skipped are not reminded. Android may '
               'deliver a reminder a few minutes late to save battery. You can '
               'mute one commitment, or change its early reminder, when you '
@@ -176,12 +179,18 @@ class _KindSection extends StatelessWidget {
       Icons.verified_user_outlined,
       const Color(0xFF22C55E),
     ),
+    NotificationKind.savingsTopup => (
+      Icons.flag_outlined,
+      const Color(0xFF14B8A6),
+    ),
     _ => (Icons.warning_amber_rounded, const Color(0xFFEF4444)),
   };
 
   @override
   Widget build(BuildContext context) {
     final upcoming = setting.kind.hasLeadDays;
+    final monthly = setting.kind.hasDayOfMonth;
+    final day = _dayChoices.contains(setting.leadDays) ? setting.leadDays : 1;
     final lead = _leadChoices.contains(setting.leadDays)
         ? setting.leadDays
         : _leadChoices.first;
@@ -190,7 +199,9 @@ class _KindSection extends StatelessWidget {
       icon: icon,
       color: color,
       title: setting.kind.label,
-      subtitle: upcoming
+      subtitle: monthly
+          ? 'On day $day of each month, at ${setting.time.format()}'
+          : upcoming
           ? '$lead day${lead == 1 ? '' : 's'} before, at '
                 '${setting.time.format()}'
           : 'At ${setting.time.format()}',
@@ -208,6 +219,28 @@ class _KindSection extends StatelessWidget {
                   trailing: Text(setting.time.format()),
                   onTap: onPickTime,
                 ),
+                if (monthly)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: PickerField<int>(
+                      label: 'Day of the month',
+                      value: day,
+                      options: [
+                        for (final d in _dayChoices)
+                          PickerOption(
+                            value: d,
+                            label: 'Day $d',
+                            icon: Icons.event_outlined,
+                            color: const Color(0xFF14B8A6),
+                          ),
+                      ],
+                      onChanged: (value) {
+                        if (value != null) {
+                          onChanged(setting.copyWith(leadDays: value));
+                        }
+                      },
+                    ),
+                  ),
                 if (upcoming)
                   Padding(
                     padding: const EdgeInsets.only(top: 8),
