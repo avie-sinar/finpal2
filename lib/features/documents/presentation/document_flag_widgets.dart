@@ -23,6 +23,52 @@ Color documentFlagColor(DocumentFlag flag) => switch (flag) {
   DocumentFlag.reimbursable => const Color(0xFF14B8A6),
 };
 
+IconData documentKindIcon(DocumentKind kind) => switch (kind) {
+  DocumentKind.receipt => Icons.receipt_long_outlined,
+  DocumentKind.invoice => Icons.description_outlined,
+  DocumentKind.bill => Icons.request_quote_outlined,
+  DocumentKind.other => Icons.insert_drive_file_outlined,
+};
+
+Color documentKindColor(DocumentKind kind) => switch (kind) {
+  DocumentKind.receipt => const Color(0xFFEF4444),
+  DocumentKind.invoice => const Color(0xFF6366F1),
+  DocumentKind.bill => const Color(0xFFF97316),
+  DocumentKind.other => const Color(0xFF94A3B8),
+};
+
+/// One chip to pick a document type (or "All" when [kind] is null), in the
+/// same style as the label chips.
+class DocumentKindChip extends StatelessWidget {
+  const DocumentKindChip({
+    required this.kind,
+    required this.selected,
+    required this.onSelected,
+    super.key,
+  });
+
+  final DocumentKind? kind;
+  final bool selected;
+  final VoidCallback onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final kind = this.kind;
+    return FilterChip(
+      avatar: Icon(
+        kind == null ? Icons.apps : documentKindIcon(kind),
+        size: 18,
+        color: kind == null
+            ? Theme.of(context).colorScheme.primary
+            : documentKindColor(kind),
+      ),
+      label: Text(kind?.label ?? 'All'),
+      selected: selected,
+      onSelected: (_) => onSelected(),
+    );
+  }
+}
+
 /// Chips to switch flags on and off, for a form.
 class DocumentFlagPicker extends StatelessWidget {
   const DocumentFlagPicker({

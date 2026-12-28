@@ -620,12 +620,13 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
               const SizedBox(height: 16),
               Wrap(
                 spacing: 8,
+                runSpacing: 8,
                 children: [
                   for (final kind in DocumentKind.values)
-                    ChoiceChip(
-                      label: Text(kind.label),
+                    DocumentKindChip(
+                      kind: kind,
                       selected: _kind == kind,
-                      onSelected: (_) => setState(() => _kind = kind),
+                      onSelected: () => setState(() => _kind = kind),
                     ),
                 ],
               ),

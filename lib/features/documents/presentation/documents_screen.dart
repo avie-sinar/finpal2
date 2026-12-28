@@ -19,12 +19,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-IconData documentKindIcon(DocumentKind kind) => switch (kind) {
-  DocumentKind.receipt => Icons.receipt_long_outlined,
-  DocumentKind.invoice => Icons.description_outlined,
-  DocumentKind.bill => Icons.request_quote_outlined,
-  DocumentKind.other => Icons.insert_drive_file_outlined,
-};
+export 'package:finance_planner/features/documents/presentation/document_flag_widgets.dart'
+    show documentKindIcon;
 
 /// The document library: search, filter by kind, open a document.
 class DocumentsScreen extends ConsumerStatefulWidget {
@@ -335,17 +331,17 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               child: Row(
                 children: [
-                  ChoiceChip(
-                    label: const Text('All'),
+                  DocumentKindChip(
+                    kind: null,
                     selected: filter.kind == null,
-                    onSelected: (_) => notifier.setKind(null),
+                    onSelected: () => notifier.setKind(null),
                   ),
                   for (final kind in DocumentKind.values) ...[
                     const SizedBox(width: 8),
-                    ChoiceChip(
-                      label: Text(kind.label),
+                    DocumentKindChip(
+                      kind: kind,
                       selected: filter.kind == kind,
-                      onSelected: (_) => notifier.setKind(kind),
+                      onSelected: () => notifier.setKind(kind),
                     ),
                   ],
                 ],
