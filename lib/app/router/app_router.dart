@@ -4,10 +4,13 @@ import 'package:finance_planner/features/accounts/presentation/accounts_screen.d
 import 'package:finance_planner/features/backup/presentation/backup_screen.dart';
 import 'package:finance_planner/features/backup/presentation/drive_sync_screen.dart';
 import 'package:finance_planner/features/budgets/presentation/budgets_screen.dart';
+import 'package:finance_planner/features/calculators/presentation/affordability_screen.dart';
 import 'package:finance_planner/features/calculators/presentation/calculators_screen.dart';
 import 'package:finance_planner/features/calculators/presentation/epf_calculator_screen.dart';
+import 'package:finance_planner/features/calculators/presentation/inflation_screen.dart';
 import 'package:finance_planner/features/calculators/presentation/interest_calculator_screen.dart';
 import 'package:finance_planner/features/calculators/presentation/loan_calculator_screen.dart';
+import 'package:finance_planner/features/calculators/presentation/property_costs_screen.dart';
 import 'package:finance_planner/features/calculators/presentation/rate_converter_screen.dart';
 import 'package:finance_planner/features/calculators/presentation/savings_goal_screen.dart';
 import 'package:finance_planner/features/calendar/presentation/calendar_screen.dart';
@@ -60,6 +63,9 @@ abstract final class AppRoutes {
   static const calcCar = '/more/calculators/car';
   static const calcEpf = '/more/calculators/epf';
   static const calcSavings = '/more/calculators/savings';
+  static const calcAffordability = '/more/calculators/affordability';
+  static const calcInflation = '/more/calculators/inflation';
+  static const calcPropertyCosts = '/more/calculators/property-costs';
   static const incomes = '/more/income';
   static const reports = '/more/reports';
   static const categories = '/more/categories';
@@ -191,6 +197,20 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                       GoRoute(
                         path: 'savings',
                         builder: (context, state) => const SavingsGoalScreen(),
+                      ),
+                      GoRoute(
+                        path: 'affordability',
+                        builder: (context, state) =>
+                            const AffordabilityScreen(),
+                      ),
+                      GoRoute(
+                        path: 'inflation',
+                        builder: (context, state) => const InflationScreen(),
+                      ),
+                      GoRoute(
+                        path: 'property-costs',
+                        builder: (context, state) =>
+                            const PropertyCostsScreen(),
                       ),
                     ],
                   ),

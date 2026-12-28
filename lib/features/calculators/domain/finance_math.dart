@@ -393,9 +393,8 @@ double epfEmployerRate(int wageMinor, EpfAgeGroup age) {
   return wageMinor <= epfEmployerThresholdMinor ? 13 : 12;
 }
 
-double epfDefaultEmployeeRate(EpfAgeGroup age) => age == EpfAgeGroup.below60
-    ? epfEmployeeRateBelow60
-    : epfEmployeeRateFrom60;
+double epfDefaultEmployeeRate(EpfAgeGroup age) =>
+    age == EpfAgeGroup.below60 ? epfEmployeeRateBelow60 : epfEmployeeRateFrom60;
 
 class EpfContribution {
   const EpfContribution({

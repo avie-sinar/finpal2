@@ -1,9 +1,12 @@
 import 'package:finance_planner/core/theme/app_theme.dart';
 import 'package:finance_planner/core/theme/appearance_settings.dart';
+import 'package:finance_planner/features/calculators/presentation/affordability_screen.dart';
 import 'package:finance_planner/features/calculators/presentation/calculators_screen.dart';
 import 'package:finance_planner/features/calculators/presentation/epf_calculator_screen.dart';
+import 'package:finance_planner/features/calculators/presentation/inflation_screen.dart';
 import 'package:finance_planner/features/calculators/presentation/interest_calculator_screen.dart';
 import 'package:finance_planner/features/calculators/presentation/loan_calculator_screen.dart';
+import 'package:finance_planner/features/calculators/presentation/property_costs_screen.dart';
 import 'package:finance_planner/features/calculators/presentation/rate_converter_screen.dart';
 import 'package:finance_planner/features/calculators/presentation/savings_goal_screen.dart';
 import 'package:finance_planner/features/foundation/data/profile_repository.dart';
@@ -45,6 +48,9 @@ void main() {
       'Car loan calculator',
       'EPF calculator',
       'Savings goal',
+      'Home buying costs',
+      'Loan affordability (DSR)',
+      'Inflation calculator',
     ]) {
       expect(find.text(title), findsOneWidget);
     }
@@ -169,5 +175,41 @@ void main() {
     await _type(tester, 'Saved each month (MYR)', '1000');
     expect(find.text('Time to reach the goal'), findsOneWidget);
     expect(find.text('1 year'), findsOneWidget);
+  });
+
+  testWidgets('affordability finds the room for a new loan', (tester) async {
+    await _pump(tester, const AffordabilityScreen());
+    await _type(tester, 'Monthly income (MYR)', '5000');
+    await _type(tester, 'Debt payments each month now (MYR)', '1000');
+    await _type(tester, 'Interest rate (% per year)', '4.5');
+    await _type(tester, 'Term (years)', '30');
+    expect(find.text('You could borrow about'), findsOneWidget);
+    expect(find.text('RM 2,500.00'), findsWidgets);
+  });
+
+  testWidgets('affordability can check the DSR of a loan', (tester) async {
+    await _pump(tester, const AffordabilityScreen());
+    await tester.tap(find.text('Check my DSR'));
+    await tester.pumpAndSettle();
+    await _type(tester, 'Monthly income (MYR)', '4000');
+    await _type(tester, 'Debt payments each month now (MYR)', '1000');
+    await _type(tester, 'Monthly payment of the new loan (MYR)', '600');
+    expect(find.text('DSR with this loan'), findsOneWidget);
+    expect(find.text('40.0%'), findsOneWidget);
+  });
+
+  testWidgets('inflation shows the future cost', (tester) async {
+    await _pump(tester, const InflationScreen());
+    await _type(tester, 'Amount today (MYR)', '1000');
+    await _type(tester, 'Years from now', '10');
+    expect(find.text('RM 1,343.92'), findsOneWidget);
+  });
+
+  testWidgets('home buying costs add up', (tester) async {
+    await _pump(tester, const PropertyCostsScreen());
+    await _type(tester, 'Property price (MYR)', '500000');
+    expect(find.text('RM 24,085.00'), findsWidgets);
+    expect(find.text('RM 11,260.00'), findsOneWidget);
+    expect(find.text('RM 9,000.00'), findsWidgets);
   });
 }
