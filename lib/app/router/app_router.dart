@@ -4,6 +4,12 @@ import 'package:finance_planner/features/accounts/presentation/accounts_screen.d
 import 'package:finance_planner/features/backup/presentation/backup_screen.dart';
 import 'package:finance_planner/features/backup/presentation/drive_sync_screen.dart';
 import 'package:finance_planner/features/budgets/presentation/budgets_screen.dart';
+import 'package:finance_planner/features/calculators/presentation/calculators_screen.dart';
+import 'package:finance_planner/features/calculators/presentation/epf_calculator_screen.dart';
+import 'package:finance_planner/features/calculators/presentation/interest_calculator_screen.dart';
+import 'package:finance_planner/features/calculators/presentation/loan_calculator_screen.dart';
+import 'package:finance_planner/features/calculators/presentation/rate_converter_screen.dart';
+import 'package:finance_planner/features/calculators/presentation/savings_goal_screen.dart';
 import 'package:finance_planner/features/calendar/presentation/calendar_screen.dart';
 import 'package:finance_planner/features/categories/presentation/categories_screen.dart';
 import 'package:finance_planner/features/commitments/presentation/commitment_detail_screen.dart';
@@ -46,6 +52,14 @@ abstract final class AppRoutes {
   static const planner = '/more/planner';
   static const budgets = '/more/budgets';
   static const calendar = '/more/calendar';
+  static const calculators = '/more/calculators';
+  static const calcInterest = '/more/calculators/interest';
+  static const calcRates = '/more/calculators/rates';
+  static const calcLoan = '/more/calculators/loan';
+  static const calcMortgage = '/more/calculators/mortgage';
+  static const calcCar = '/more/calculators/car';
+  static const calcEpf = '/more/calculators/epf';
+  static const calcSavings = '/more/calculators/savings';
   static const incomes = '/more/income';
   static const reports = '/more/reports';
   static const categories = '/more/categories';
@@ -139,6 +153,46 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'calendar',
                     builder: (context, state) => const CalendarScreen(),
+                  ),
+                  GoRoute(
+                    path: 'calculators',
+                    builder: (context, state) => const CalculatorsScreen(),
+                    routes: [
+                      GoRoute(
+                        path: 'interest',
+                        builder: (context, state) =>
+                            const InterestCalculatorScreen(),
+                      ),
+                      GoRoute(
+                        path: 'rates',
+                        builder: (context, state) =>
+                            const RateConverterScreen(),
+                      ),
+                      GoRoute(
+                        path: 'loan',
+                        builder: (context, state) =>
+                            const LoanCalculatorScreen(kind: LoanKind.personal),
+                      ),
+                      GoRoute(
+                        path: 'mortgage',
+                        builder: (context, state) =>
+                            const LoanCalculatorScreen(kind: LoanKind.mortgage),
+                      ),
+                      GoRoute(
+                        path: 'car',
+                        builder: (context, state) =>
+                            const LoanCalculatorScreen(kind: LoanKind.car),
+                      ),
+                      GoRoute(
+                        path: 'epf',
+                        builder: (context, state) =>
+                            const EpfCalculatorScreen(),
+                      ),
+                      GoRoute(
+                        path: 'savings',
+                        builder: (context, state) => const SavingsGoalScreen(),
+                      ),
+                    ],
                   ),
                   GoRoute(
                     path: 'budgets',

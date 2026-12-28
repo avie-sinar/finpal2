@@ -65,6 +65,13 @@ class MoreScreen extends ConsumerWidget {
                 route: AppRoutes.calendar,
               ),
               MenuTile(
+                icon: Icons.calculate_outlined,
+                color: Color(0xFF0EA5E9),
+                title: 'Calculators',
+                subtitle: 'Loans, interest, EPF and savings goals',
+                route: AppRoutes.calculators,
+              ),
+              MenuTile(
                 icon: Icons.savings_outlined,
                 color: Color(0xFF10B981),
                 title: 'Recurring income',
