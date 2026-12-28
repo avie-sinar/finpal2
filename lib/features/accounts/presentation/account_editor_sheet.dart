@@ -1,5 +1,6 @@
 import 'package:finance_planner/core/errors/result.dart';
 import 'package:finance_planner/core/money/money.dart';
+import 'package:finance_planner/core/widgets/amount_field.dart';
 import 'package:finance_planner/core/widgets/currency_field.dart';
 import 'package:finance_planner/core/widgets/feedback.dart';
 import 'package:finance_planner/core/widgets/picker_field.dart';
@@ -190,12 +191,10 @@ class _AccountEditorSheetState extends ConsumerState<AccountEditorSheet> {
               onChanged: (value) => setState(() => _currency = value),
             ),
             const SizedBox(height: 16),
-            TextField(
+            AmountField(
               controller: _opening,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-                signed: true,
-              ),
+              decimals: currencyExponent(currency),
+              signed: true,
               onChanged: (_) => setState(() => _openingError = null),
               decoration: InputDecoration(
                 errorText: _openingError,

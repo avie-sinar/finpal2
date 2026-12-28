@@ -1,6 +1,7 @@
 import 'package:finance_planner/core/errors/result.dart';
 import 'package:finance_planner/core/money/money.dart';
 import 'package:finance_planner/core/money/money_input.dart';
+import 'package:finance_planner/core/widgets/amount_field.dart';
 import 'package:finance_planner/features/commitments/presentation/commitment_format.dart';
 import 'package:finance_planner/features/planner/data/plan_repository.dart';
 import 'package:finance_planner/features/planner/domain/plan_calculator.dart';
@@ -130,10 +131,10 @@ class _FiguresSheetState extends ConsumerState<FiguresSheet> {
     bool fromIncome = false,
   }) => Padding(
     padding: const EdgeInsets.only(bottom: 12),
-    child: TextField(
+    child: AmountField(
       controller: c,
       enabled: !fromIncome,
-      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      decimals: currencyExponent(_currency),
       onChanged: (_) => setState(() => _badFields.remove(c)),
       decoration: InputDecoration(
         labelText: '$label ($_currency)',
@@ -277,9 +278,9 @@ class _ItemSheetState extends ConsumerState<ItemSheet> {
         decoration: const InputDecoration(labelText: 'What for'),
       ),
       const SizedBox(height: 12),
-      TextField(
+      AmountField(
         controller: _amount,
-        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        decimals: currencyExponent(_currency),
         onChanged: (_) => setState(() => _amountError = null),
         decoration: InputDecoration(
           labelText: 'Amount ($_currency)',

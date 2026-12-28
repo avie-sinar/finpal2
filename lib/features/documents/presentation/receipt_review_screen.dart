@@ -5,6 +5,7 @@ import 'package:finance_planner/core/dates/local_date.dart';
 import 'package:finance_planner/core/money/exchange_rate.dart';
 import 'package:finance_planner/core/money/money.dart';
 import 'package:finance_planner/core/money/quantity.dart';
+import 'package:finance_planner/core/widgets/amount_field.dart';
 import 'package:finance_planner/core/widgets/app_card.dart';
 import 'package:finance_planner/core/widgets/date_field.dart';
 import 'package:finance_planner/core/widgets/feedback.dart';
@@ -405,42 +406,48 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
     required String errorKey,
     DraftField? field,
   }) {
-    return TextField(
+    return AmountField(
       key: _fieldErrors.keyFor(errorKey),
       controller: c,
+      decimals: currencyExponent(currency),
+      signed: true,
       onChanged: (_) => setState(() => _fieldErrors.remove(errorKey)),
       decoration: _decoration(
         '$label ($currency)',
         field: field,
         errorText: _fieldErrors[errorKey],
       ),
-      keyboardType: const TextInputType.numberWithOptions(
-        decimal: true,
-        signed: true,
-      ),
     );
   }
 
-  Widget _itemCard(BuildContext context, int i) {
+  Widget _itemCard(BuildContext context, int i, String currency) {
     final n = i + 1;
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
-    const decimal = TextInputType.numberWithOptions(decimal: true);
-    Widget field(
+    InputDecoration decoration(String name, String label) => InputDecoration(
+      labelText: label,
+      errorText: _fieldErrors['item$n.$name'],
+      errorMaxLines: 3,
+    );
+    Widget field(String name, TextEditingController controller, String label) =>
+        TextField(
+          key: _fieldErrors.keyFor('item$n.$name'),
+          controller: controller,
+          onChanged: (_) => setState(() => _fieldErrors.remove('item$n.$name')),
+          decoration: decoration(name, label),
+        );
+    Widget numberField(
       String name,
       TextEditingController controller,
       String label, {
-      TextInputType? keyboardType,
-    }) => TextField(
+      bool quantity = false,
+    }) => AmountField(
       key: _fieldErrors.keyFor('item$n.$name'),
       controller: controller,
+      decimals: quantity ? 3 : currencyExponent(currency),
+      trimZeros: quantity,
       onChanged: (_) => setState(() => _fieldErrors.remove('item$n.$name')),
-      keyboardType: keyboardType,
-      decoration: InputDecoration(
-        labelText: label,
-        errorText: _fieldErrors['item$n.$name'],
-        errorMaxLines: 3,
-      ),
+      decoration: decoration(name, label),
     );
     return Padding(
       padding: const EdgeInsets.only(top: 12),
@@ -482,31 +489,25 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
               children: [
                 Expanded(
                   flex: 2,
-                  child: field(
+                  child: numberField(
                     'quantity',
                     _items[i].quantity,
                     'Qty',
-                    keyboardType: decimal,
+                    quantity: true,
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   flex: 3,
-                  child: field(
-                    'price',
-                    _items[i].price,
-                    'Price',
-                    keyboardType: decimal,
-                  ),
+                  child: numberField('price', _items[i].price, 'Price'),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   flex: 3,
-                  child: field(
+                  child: numberField(
                     'discount',
                     _items[i].discount,
                     'Discount',
-                    keyboardType: decimal,
                   ),
                 ),
               ],
@@ -711,7 +712,8 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
                 ],
               ),
               const SizedBox(height: 4),
-              for (var i = 0; i < _items.length; i++) _itemCard(context, i),
+              for (var i = 0; i < _items.length; i++)
+                _itemCard(context, i, currency),
               const SizedBox(height: 12),
               SizedBox(
                 width: double.infinity,
@@ -771,17 +773,16 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
                 ),
                 if (foreign) ...[
                   const SizedBox(height: 16),
-                  TextField(
+                  AmountField(
                     key: _fieldErrors.keyFor('rate'),
                     controller: _rate,
+                    decimals: 6,
+                    trimZeros: true,
                     onChanged: (_) =>
                         setState(() => _fieldErrors.remove('rate')),
                     decoration: InputDecoration(
                       labelText: '1 $currency = ? $base',
                       errorText: _fieldErrors['rate'],
-                    ),
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
                     ),
                   ),
                 ],

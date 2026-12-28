@@ -3,6 +3,7 @@ import 'package:finance_planner/core/money/exchange_rate.dart';
 import 'package:finance_planner/core/money/money.dart';
 import 'package:finance_planner/core/money/money_math.dart';
 import 'package:finance_planner/core/money/quantity.dart';
+import 'package:finance_planner/core/widgets/amount_field.dart';
 import 'package:finance_planner/core/widgets/app_card.dart';
 import 'package:finance_planner/core/widgets/date_field.dart';
 import 'package:finance_planner/core/widgets/feedback.dart';
@@ -616,12 +617,10 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
                 ],
                 const SizedBox(height: 16),
                 if (!fromItems)
-                  TextField(
+                  AmountField(
                     key: _fieldErrors.keyFor('amount'),
                     controller: _amount,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
+                    decimals: currencyExponent(currency),
                     onChanged: (_) =>
                         setState(() => _fieldErrors.remove('amount')),
                     decoration: InputDecoration(
@@ -631,12 +630,11 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
                   ),
                 if (foreign) ...[
                   const SizedBox(height: 16),
-                  TextField(
+                  AmountField(
                     key: _fieldErrors.keyFor('rate'),
                     controller: _rate,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
+                    decimals: 6,
+                    trimZeros: true,
                     onChanged: (_) => setState(() {
                       _rateTouched = true;
                       _rateAutoFilled = false;
@@ -751,15 +749,13 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
                     ),
                     if (fromItems) ...[
                       const SizedBox(height: 8),
-                      TextField(
+                      AmountField(
                         key: _fieldErrors.keyFor('rounding'),
                         controller: _rounding,
+                        decimals: currencyExponent(currency),
+                        signed: true,
                         onChanged: (_) =>
                             setState(() => _fieldErrors.remove('rounding')),
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
-                          signed: true,
-                        ),
                         decoration: InputDecoration(
                           errorText: _fieldErrors['rounding'],
                           labelText: 'Rounding ($currency)',
@@ -870,24 +866,28 @@ class _ItemEditor extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const decimal = TextInputType.numberWithOptions(decimal: true);
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
-    Widget field(String name, TextEditingController controller, String label) =>
-        TextField(
-          key: errors.keyFor('item$number.$name'),
-          controller: controller,
-          keyboardType: decimal,
-          onChanged: (_) {
-            errors.remove('item$number.$name');
-            onChanged();
-          },
-          decoration: InputDecoration(
-            labelText: label,
-            errorText: errors['item$number.$name'],
-            errorMaxLines: 3,
-          ),
-        );
+    Widget field(
+      String name,
+      TextEditingController controller,
+      String label, {
+      bool quantity = false,
+    }) => AmountField(
+      key: errors.keyFor('item$number.$name'),
+      controller: controller,
+      decimals: quantity ? 3 : currencyExponent(currency),
+      trimZeros: quantity,
+      onChanged: (_) {
+        errors.remove('item$number.$name');
+        onChanged();
+      },
+      decoration: InputDecoration(
+        labelText: label,
+        errorText: errors['item$number.$name'],
+        errorMaxLines: 3,
+      ),
+    );
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: AppCard(
@@ -930,7 +930,12 @@ class _ItemEditor extends StatelessWidget {
               children: [
                 Expanded(
                   flex: 2,
-                  child: field('quantity', draft.quantity, 'Qty'),
+                  child: field(
+                    'quantity',
+                    draft.quantity,
+                    'Qty',
+                    quantity: true,
+                  ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(

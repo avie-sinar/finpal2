@@ -1,5 +1,6 @@
 import 'package:finance_planner/core/dates/local_date.dart';
 import 'package:finance_planner/core/money/money.dart';
+import 'package:finance_planner/core/widgets/amount_field.dart';
 import 'package:finance_planner/core/widgets/date_field.dart';
 import 'package:finance_planner/features/accounts/data/account_repository.dart';
 import 'package:finance_planner/features/accounts/domain/finance_account.dart';
@@ -144,11 +145,9 @@ class _ReceiveSheetState extends ConsumerState<ReceiveSheet> {
               style: Theme.of(context).textTheme.bodyMedium,
             ),
             const SizedBox(height: 16),
-            TextField(
+            AmountField(
               controller: _amount,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
+              decimals: currencyExponent(_currency),
               onChanged: (_) => setState(() => _amountError = null),
               decoration: InputDecoration(
                 errorText: _amountError,

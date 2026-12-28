@@ -1,12 +1,12 @@
 import 'package:finance_planner/core/dates/local_date.dart';
 import 'package:finance_planner/core/money/money.dart';
+import 'package:finance_planner/core/widgets/amount_field.dart';
 import 'package:finance_planner/core/widgets/date_field.dart';
 import 'package:finance_planner/core/widgets/field_errors.dart';
 import 'package:finance_planner/features/documents/data/document_providers.dart';
 import 'package:finance_planner/features/documents/domain/document_models.dart';
 import 'package:finance_planner/features/documents/presentation/document_flag_widgets.dart';
 import 'package:finance_planner/features/documents/presentation/document_labels_editor.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -144,9 +144,6 @@ class _DocumentEditorSheetState extends ConsumerState<DocumentEditorSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final amountFormatters = [
-      FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
-    ];
     final scheme = Theme.of(context).colorScheme;
     final label = Theme.of(
       context,
@@ -232,13 +229,10 @@ class _DocumentEditorSheetState extends ConsumerState<DocumentEditorSheet> {
                 ].indexed) ...[
                   if (index > 0) const SizedBox(width: 12),
                   Expanded(
-                    child: TextField(
+                    child: AmountField(
                       controller: entry.$2,
+                      decimals: currencyExponent(_currency),
                       decoration: InputDecoration(labelText: entry.$1),
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      inputFormatters: amountFormatters,
                       onChanged: (_) => setState(() => _amountsError = null),
                     ),
                   ),

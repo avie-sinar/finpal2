@@ -2,6 +2,7 @@ import 'package:finance_planner/app/router/app_router.dart';
 import 'package:finance_planner/core/dates/local_date.dart';
 import 'package:finance_planner/core/errors/result.dart';
 import 'package:finance_planner/core/money/money.dart';
+import 'package:finance_planner/core/widgets/amount_field.dart';
 import 'package:finance_planner/core/widgets/app_card.dart';
 import 'package:finance_planner/core/widgets/feedback.dart';
 import 'package:finance_planner/core/widgets/list_widgets.dart';
@@ -214,10 +215,10 @@ class _CommitmentDetailScreenState
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Amount for this date'),
-        content: TextField(
+        content: AmountField(
           controller: controller,
           autofocus: true,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decimals: currencyExponent(commitment.currencyCode),
           decoration: InputDecoration(
             labelText: 'Amount (${commitment.currencyCode})',
             helperText: 'Other dates keep the usual amount',

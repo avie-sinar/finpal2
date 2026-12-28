@@ -2,12 +2,12 @@ import 'package:finance_planner/app/router/app_router.dart';
 import 'package:finance_planner/core/money/currencies.dart';
 import 'package:finance_planner/core/money/exchange_rate.dart';
 import 'package:finance_planner/core/money/money.dart';
+import 'package:finance_planner/core/widgets/amount_field.dart';
 import 'package:finance_planner/core/widgets/app_card.dart';
 import 'package:finance_planner/core/widgets/currency_field.dart';
 import 'package:finance_planner/core/widgets/feedback.dart';
 import 'package:finance_planner/features/foundation/data/currency_change_service.dart';
 import 'package:finance_planner/features/foundation/data/profile_repository.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -179,15 +179,11 @@ class _DefaultCurrencyScreenState extends ConsumerState<DefaultCurrencyScreen> {
                   }),
                 ),
                 const SizedBox(height: 12),
-                TextField(
+                AmountField(
                   controller: _rate,
                   enabled: !_busy,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  inputFormatters: [
-                    FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
-                  ],
+                  decimals: 6,
+                  trimZeros: true,
                   onChanged: (_) => setState(() => _error = null),
                   decoration: InputDecoration(
                     labelText: target == null

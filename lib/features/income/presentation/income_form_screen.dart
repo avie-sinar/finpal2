@@ -1,5 +1,6 @@
 import 'package:finance_planner/core/dates/local_date.dart';
 import 'package:finance_planner/core/money/money.dart';
+import 'package:finance_planner/core/widgets/amount_field.dart';
 import 'package:finance_planner/core/widgets/date_field.dart';
 import 'package:finance_planner/core/widgets/field_errors.dart';
 import 'package:finance_planner/core/widgets/form_section.dart';
@@ -306,12 +307,10 @@ class _IncomeFormScreenState extends ConsumerState<IncomeFormScreen> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                TextField(
+                AmountField(
                   key: _fieldErrors.keyFor('amount'),
                   controller: _amount,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
+                  decimals: currencyExponent(currency),
                   onChanged: (_) =>
                       setState(() => _fieldErrors.remove('amount')),
                   decoration: InputDecoration(

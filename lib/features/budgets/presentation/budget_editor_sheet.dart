@@ -1,5 +1,6 @@
 import 'package:finance_planner/core/money/money.dart';
 import 'package:finance_planner/core/money/money_input.dart';
+import 'package:finance_planner/core/widgets/amount_field.dart';
 import 'package:finance_planner/features/budgets/data/budget_repository.dart';
 import 'package:finance_planner/features/categories/data/category_repository.dart';
 import 'package:finance_planner/features/categories/domain/category.dart';
@@ -159,12 +160,10 @@ class _BudgetEditorSheetState extends ConsumerState<BudgetEditorSheet> {
                   }),
                 ),
               if (!editing) const SizedBox(height: 12),
-              TextField(
+              AmountField(
                 controller: _amount,
                 autofocus: editing,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
+                decimals: currencyExponent(_view.currencyCode),
                 onChanged: (_) => setState(() => _amountError = null),
                 decoration: InputDecoration(
                   errorText: _amountError,
