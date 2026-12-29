@@ -37,6 +37,7 @@ void main() {
   migrationTo5();
   migrationTo6();
   migrationTo7();
+  migrationTo8();
 
   test('1 -> 2 adds original_file_id and keeps existing pages', () async {
     final db = openAtVersion1();
@@ -367,6 +368,35 @@ void migrationTo7() {
         'INSERT INTO savings_goal_entries (id, created_at, updated_at, '
         "goal_id, amount_minor, entry_date) VALUES ('e2', 1, 1, 'g1', 0, "
         "'2026-12-01')",
+      ),
+      throwsA(anything),
+    );
+  });
+}
+
+void migrationTo8() {
+  test('7 -> 8 creates the saved scenarios table', () async {
+    final db = AppDatabase(
+      NativeDatabase.memory(
+        setup: (raw) {
+          raw.execute('PRAGMA foreign_keys = ON');
+          raw.execute('PRAGMA user_version = 7');
+        },
+      ),
+    );
+    addTearDown(db.close);
+    await db.customStatement(
+      'INSERT INTO simulator_scenarios (id, created_at, updated_at, name, '
+      "levers_json) VALUES ('s1', 1, 1, 'Cut dining', '[]')",
+    );
+    final row = await db
+        .customSelect('SELECT months FROM simulator_scenarios')
+        .getSingle();
+    expect(row.read<int>('months'), 12);
+    expect(
+      () => db.customStatement(
+        'INSERT INTO simulator_scenarios (id, created_at, updated_at, name, '
+        "levers_json) VALUES ('s2', 1, 1, '', '[]')",
       ),
       throwsA(anything),
     );

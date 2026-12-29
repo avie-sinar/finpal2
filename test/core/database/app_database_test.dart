@@ -27,6 +27,7 @@ const _expectedTables = <String>{
   'monthly_plans',
   'planned_expenses',
   'savings_goals',
+  'simulator_scenarios',
   'savings_goal_entries',
   'notification_settings',
   'application_preferences',
@@ -125,8 +126,8 @@ void main() {
     });
 
     test('every version below the current one has a migration step', () {
-      expect(db.schemaVersion, 7);
-      expect(migrationSteps.keys, [1, 2, 3, 4, 5, 6]);
+      expect(db.schemaVersion, 8);
+      expect(migrationSteps.keys, [1, 2, 3, 4, 5, 6, 7]);
     });
 
     test('Dart inserts generate UUID v7 ids and timestamps', () async {

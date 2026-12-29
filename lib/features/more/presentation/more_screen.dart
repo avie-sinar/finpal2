@@ -72,6 +72,13 @@ class MoreScreen extends ConsumerWidget {
                 route: AppRoutes.savings,
               ),
               MenuTile(
+                icon: Icons.science_outlined,
+                color: Color(0xFF8B5CF6),
+                title: 'What-if simulator',
+                subtitle: 'Try a change and see how your balance would differ',
+                route: AppRoutes.simulator,
+              ),
+              MenuTile(
                 icon: Icons.calculate_outlined,
                 color: Color(0xFF0EA5E9),
                 title: 'Calculators',

@@ -10,6 +10,7 @@ import 'package:finance_planner/core/database/tables/foundation_tables.dart';
 import 'package:finance_planner/core/database/tables/income_tables.dart';
 import 'package:finance_planner/core/database/tables/planning_tables.dart';
 import 'package:finance_planner/core/database/tables/savings_tables.dart';
+import 'package:finance_planner/core/database/tables/simulator_tables.dart';
 import 'package:finance_planner/core/database/tables/system_tables.dart';
 import 'package:finance_planner/core/database/tables/transaction_tables.dart';
 
@@ -39,6 +40,7 @@ part 'app_database.g.dart';
     BudgetCategories,
     MonthlyPlans,
     PlannedExpenses,
+    SimulatorScenarios,
     SavingsGoals,
     SavingsGoalEntries,
     NotificationSettings,
@@ -52,7 +54,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   /// Current schema version. Bump together with a [migrationSteps] entry.
-  static const int currentSchemaVersion = 7;
+  static const int currentSchemaVersion = 8;
 
   @override
   int get schemaVersion => currentSchemaVersion;

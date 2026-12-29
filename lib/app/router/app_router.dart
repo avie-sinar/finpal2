@@ -39,6 +39,7 @@ import 'package:finance_planner/features/settings/presentation/about_screen.dart
 import 'package:finance_planner/features/settings/presentation/appearance_screen.dart';
 import 'package:finance_planner/features/settings/presentation/default_currency_screen.dart';
 import 'package:finance_planner/features/settings/presentation/settings_screen.dart';
+import 'package:finance_planner/features/simulator/presentation/simulator_screen.dart';
 import 'package:finance_planner/features/transactions/presentation/transaction_form_screen.dart';
 import 'package:finance_planner/features/transactions/presentation/transactions_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -61,6 +62,7 @@ abstract final class AppRoutes {
   static const calendar = '/more/calendar';
   static const calculators = '/more/calculators';
   static const savings = '/more/savings';
+  static const simulator = '/more/simulator';
   static const savingsNew = '/more/savings/new';
   static String savingsGoal(String id) => '/more/savings/$id';
   static String savingsEdit(String id) => '/more/savings/$id/edit';
@@ -167,6 +169,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'calendar',
                     builder: (context, state) => const CalendarScreen(),
+                  ),
+                  GoRoute(
+                    path: 'simulator',
+                    builder: (context, state) => const SimulatorScreen(),
                   ),
                   GoRoute(
                     path: 'savings',

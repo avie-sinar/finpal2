@@ -149,6 +149,19 @@ final Map<int, MigrationStep> migrationSteps = <int, MigrationStep>{
       'ON DELETE CASCADE)',
     );
   },
+  // 7 -> 8: saved what-if scenarios.
+  7: (m, db) async {
+    await db.customStatement(
+      'CREATE TABLE simulator_scenarios ('
+      'id TEXT NOT NULL, '
+      'created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, '
+      'deleted_at INTEGER NULL, rev INTEGER NOT NULL DEFAULT 1, '
+      'name TEXT NOT NULL CHECK (LENGTH(name) BETWEEN 1 AND 60), '
+      'months INTEGER NOT NULL DEFAULT 12, '
+      'levers_json TEXT NOT NULL, '
+      'PRIMARY KEY (id))',
+    );
+  },
 };
 
 /// Runs every step from [from] up to (not including) [to], in order.
